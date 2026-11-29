@@ -125,6 +125,17 @@ void main() {
       expect(boChip({'label': '', 'action': {'type': 'dismiss'}}, 'life'), isNull);
     });
 
+    test('chip labels are never cut: up to 18 characters kept, longer ones lose the trailing amount', () {
+      expect(boChipLabel('Bánh mì 20.000 ₫'), 'Bánh mì 20.000 ₫');
+      expect(boChipLabel('Cơm tấm sườn bì 45.000 ₫'), 'Cơm tấm sườn bì');
+      expect(boChipLabel('Phở bò tái nạm gầu - 65.000 ₫'), 'Phở bò tái nạm gầu');
+      expect(boChipLabel('Một nhãn rất dài không có số tiền'), 'Một nhãn rất dài không có số tiền');
+      for (final q in _now['quick_replies'] as List) {
+        final c = boChip(q, 'money');
+        if (c != null) expect('${c['label']}', isNot(contains('…')));
+      }
+    });
+
     test('unknown mood state falls back to idle', () {
       expect(boPayload({'lines': ['Chào'], 'mood_state': 'dancing'}, now: at, hidden: false)['state'], 'idle');
     });

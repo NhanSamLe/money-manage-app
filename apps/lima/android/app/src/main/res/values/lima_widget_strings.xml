@@ -28,7 +28,7 @@
     <string name="w_mood_4">Vui</string>
     <string name="w_mood_5">Tuyệt</string>
     <string name="w_quicklog_hint">Nhập việc bạn vừa làm</string>
-    <string name="w_checkin_sub">Ghi nơi bạn đang ở</string>
+    <string name="w_checkin_sub">Ghi nơi bạn đến</string>
     <string name="w_habits_empty">Chưa có thói quen</string>
     <string name="w_today_empty">Không còn việc nào</string>
 

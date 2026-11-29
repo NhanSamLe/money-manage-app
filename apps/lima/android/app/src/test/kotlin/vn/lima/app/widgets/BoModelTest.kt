@@ -54,4 +54,16 @@ class BoModelTest {
         val hidden = copy(now, hidden = true).put("poked_at", now).put("tip_i", 1)
         assertEquals(listOf("Bơ đây!", BoModel.TIPS[1]), BoModel.view(hidden, now, 10).lines)
     }
+
+    private fun chip(label: String) = BoChip(label, "app", "/bo", "", "life")
+
+    @Test fun chipsTwoPerRowOrStacked() {
+        // Short labels: [0 1] [2]; the lone third chip takes its whole row.
+        val short = BoModel.chipSlots(listOf(chip("Bánh mì 20.000 ₫"), chip("Xôi 15.000 ₫"), chip("Không ghi bữa này")))
+        assertEquals(listOf(0, 1, 2), short.map { it.first })
+        // A label over 18 characters: one per row, at most 2, full labels.
+        val long = BoModel.chipSlots(listOf(chip("Một nhãn rất dài không có số tiền"), chip("Để sau"), chip("Thừa")))
+        assertEquals(listOf(0, 2), long.map { it.first })
+        assertEquals("Một nhãn rất dài không có số tiền", long.first().second.label)
+    }
 }

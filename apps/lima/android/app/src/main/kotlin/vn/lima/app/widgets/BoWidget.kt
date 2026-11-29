@@ -77,6 +77,17 @@ object BoModel {
 
     fun quiet(hour: Int) = hour >= 23 || hour < 7
 
+    /** Up to the API's label size (about 18 characters) a chip fits half a 4x2 row on 2 lines; longer: one per row. */
+    const val PAIR_MAX = 18
+
+    /**
+     * Grid slots (0 1 / 2 3) for the 4x2 quick replies. Short labels: [c0 c1] [c2]. Any long label: [c0] [c1]
+     * (one per row, at most 2 so the card keeps its height). Labels are never truncated.
+     */
+    fun chipSlots(chips: List<BoChip>): List<Pair<Int, BoChip>> =
+        if (chips.any { it.label.length > PAIR_MAX }) chips.take(2).mapIndexed { i, c -> (i * 2) to c }
+        else chips.take(3).mapIndexed { i, c -> i to c }
+
     private fun chip(label: String, route: String, domain: String = "life") = BoChip(label, "app", route, "", domain)
 
     /** Local line when there is no fresh answer (offline, API missing). Same text as Dart's boFallback. */
@@ -324,14 +335,19 @@ class BoWidget : AppWidgetProvider() {
                 if (t != null) r.setTextViewText(id, t)
             }
             if (wide) {
-                val chipIds = listOf(R.id.w_c0, R.id.w_c1, R.id.w_c2)
+                // Quick replies are never cut: 2 per row, or one per row (at most 2) when a label is long.
+                val slots = listOf(R.id.w_c0, R.id.w_c1, R.id.w_c2, R.id.w_c3)
+                val placed = BoModel.chipSlots(v.chips)
                 r.setViewVisibility(R.id.w_chips, if (v.chips.isEmpty()) View.GONE else View.VISIBLE)
-                for ((i, id) in chipIds.withIndex()) {
-                    val c = v.chips.getOrNull(i)
+                r.setViewVisibility(R.id.w_cr1, if (placed.any { it.first >= 2 }) View.VISIBLE else View.GONE)
+                // Stacked chips need the room: drop the third line.
+                if (placed.any { it.first == 2 } && placed.none { it.first == 1 }) r.setViewVisibility(R.id.w_l2, View.GONE)
+                for ((s, id) in slots.withIndex()) {
+                    val c = placed.firstOrNull { it.first == s }?.second
                     r.setViewVisibility(id, if (c == null) View.GONE else View.VISIBLE)
                     if (c != null) {
                         r.setTextViewText(id, c.label)
-                        r.setOnClickPendingIntent(id, BoLinks.chip(ctx, c, 8172 + i))
+                        r.setOnClickPendingIntent(id, BoLinks.chip(ctx, c, 8172 + s))
                     }
                 }
             }

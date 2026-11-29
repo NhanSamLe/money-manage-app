@@ -59,6 +59,16 @@ const _lifeScreens = {'schedule': '/calendar', 'habits': '/habits', 'moments_new
 /// Where Bơ's chat lives for a domain: MoMa's assistant for money (LiMa when MoMa is missing, decided natively).
 String boChatRoute(String domain) => domain == 'money' ? 'moma:ai' : '/bo';
 
+/// Chip labels are never cut. The API keeps them to about 18 characters; a longer one loses its trailing amount
+/// ("Bánh mì 20.000 ₫" → "Bánh mì"), the rest is shown in full (the widget wraps it).
+const boChipMax = 18;
+String boChipLabel(String label) {
+  final l = label.trim();
+  if (l.length <= boChipMax) return l;
+  final bare = l.replaceFirst(RegExp(r'\s*[-:]?\s*\d{1,3}(?:\.\d{3})*\s*₫$'), '').trim();
+  return bare.isEmpty ? l : bare;
+}
+
 /// One quick reply → a widget chip: `app` (open a screen / the chat), `post` (server action, queued offline) or
 /// `dismiss`. Unknown actions are dropped. A reply that needs confirmation opens the chat instead of acting.
 Map<String, Object?>? boChip(Object? q, String domain) {
@@ -67,7 +77,7 @@ Map<String, Object?>? boChip(Object? q, String domain) {
   final action = q['action'];
   if (label.isEmpty || action is! Map) return null;
   final type = '${action['type'] ?? ''}';
-  final short = label.length > 40 ? '${label.substring(0, 39)}…' : label;
+  final short = boChipLabel(label);
   if (q['confirm'] == true && type != 'open' && type != 'chat' && type != 'dismiss') {
     return {'label': short, 'kind': 'app', 'route': boChatRoute(domain), 'domain': domain};
   }

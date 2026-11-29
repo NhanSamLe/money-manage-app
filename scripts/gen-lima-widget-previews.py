@@ -66,11 +66,22 @@ class Card:
         self.d = ImageDraw.Draw(self.img)
 
     def text(self, x, y, s, sp, color="ink", bold=False, anchor="la", maxw=None):
+        """Draws [s]; with [maxw] (dp) it wraps on words (2 lines max), never cuts with "…" (owner's rule)."""
         f = font(sp, bold)
-        if maxw:
-            while self.d.textlength(s, font=f) > maxw * S and len(s) > 2:
-                s = s[:-2] + "…"
-        self.d.text((x * S, y * S), s, fill=self.p.get(color, color), font=f, anchor=anchor)
+        lines = [s]
+        if maxw and self.d.textlength(s, font=f) > maxw * S:
+            words, lines = s.split(), [""]
+            for w in words:
+                t = (lines[-1] + " " + w).strip()
+                if self.d.textlength(t, font=f) <= maxw * S or not lines[-1]:
+                    lines[-1] = t
+                else:
+                    lines.append(w)
+        lh = sp * 1.3
+        if anchor == "mm" and len(lines) > 1:
+            y -= lh * (len(lines) - 1) / 2
+        for i, l in enumerate(lines[:2]):
+            self.d.text((x * S, (y + i * lh) * S), l, fill=self.p.get(color, color), font=f, anchor=anchor)
 
     def dot(self, x, y):
         paste_shape(self.img, (x * S, y * S, (x + 8) * S, (y + 8) * S), 0, fill_img=sunrise(8 * S, 8 * S), ellipse=True)
@@ -221,7 +232,7 @@ def checkin_widget(p):
     c.d.polygon([((px - 6) * S, (py - 1) * S), ((px + 6) * S, (py - 1) * S), (px * S, (py + 11) * S)], fill="#FFFFFF")
     c.circle(px - 2.5, py - 4.5, 5, sun=False, fill="#FF8E6B")
     c.text(60, 18, "Check-in", 15, "ink", True)
-    c.text(60, 38, "Ghi nơi bạn đang ở", 12, "muted", maxw=92)
+    c.text(60, 38, "Ghi nơi bạn đến", 12, "muted", maxw=92)
     return c
 
 
@@ -233,14 +244,18 @@ def bo_small(p):
 
 
 def bo_wide(p):
-    c = Card(320, 150, p)
-    c.bo(14, 22, 72, "bo_curious_emerald")
+    # Sample = the API doc's breakfast question; chips 2 per row, full labels (BoModel.chipSlots).
+    c = Card(320, 180, p)
+    c.bo(14, 16, 72, "bo_curious_emerald")
     x = 96
-    c.text(x, 30, "Sáng nay bạn ăn gì?", 15, "ink", True)
-    c.text(x, 52, "Chạm một cái là mình ghi liền.", 13, "ink", maxw=210)
-    for i, l in enumerate(["Bánh mì 20.000 ₫", "Xôi 15.000 ₫", "Không ghi"]):
-        w = (320 - 28 - 12) / 3
-        c.pill(14 + i * (w + 6), 102, w, 34, l, False)
+    c.text(x, 26, "Sáng nay bạn ăn gì?", 15, "ink", True)
+    c.text(x, 48, "Chạm một cái là mình ghi liền.", 13, "ink", maxw=210)
+    w = (320 - 28 - 6) / 2
+    labels = ["Bánh mì 20.000 ₫", "Xôi 15.000 ₫", "Không ghi bữa này"]
+    for i, l in enumerate(labels):
+        row, col = divmod(i, 2)
+        # A lone chip on the last row takes the whole row (its neighbour slot is GONE).
+        c.pill(14 + col * (w + 6), 98 + row * 38, w if i < 2 else 320 - 28, 32, l, False)
     return c
 
 
