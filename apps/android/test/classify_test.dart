@@ -250,6 +250,12 @@ void main() {
       );
       await tester.pumpWidget(_app(api, const QuickEntryPage()));
       await tester.pumpAndSettle();
+      // The "Bơ điền giúp" bar sits on top now: scroll the note into view first.
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextField, 'Nhập ghi chú'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.enterText(
         find.widgetWithText(TextField, 'Nhập ghi chú'),
         'grab đi làm',

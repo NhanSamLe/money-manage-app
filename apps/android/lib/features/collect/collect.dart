@@ -22,6 +22,7 @@ import '../banks/bank_connect_page.dart' show bankAccountsProvider;
 import '../banks/qr_share.dart' show renderReceiveCard, vietQrAccountNumber;
 import '../goals/goal_insights.dart' show goalsBoardProvider;
 import '../../core/ui/text_format.dart';
+import '../../core/bo/bo_assist.dart' show BoAlt, BoChips;
 
 // Debt collection + self-running goals (API migration 019, D-025): polite reminders with a QR of the exact amount,
 // one-tap confirmation of repayments MoMa recognised, "Trả ngay" for what the owner owes, and goal proposals.
@@ -518,6 +519,24 @@ class _ReminderPanelState extends ConsumerState<ReminderPanel> {
           minLines: 3,
           maxLines: 7,
           decoration: const InputDecoration(labelText: 'Tin nhắn (sửa được)'),
+        ),
+        // "Bơ điền giúp" layer 3: the same reminder in another tone, one tap (nothing is sent before Gửi).
+        BoChips(
+          label: 'Giọng khác',
+          items: [
+            BoAlt('MoMa gợi ý', r.message),
+            BoAlt(
+              'Nhẹ nhàng',
+              '${r.alias} ơi, khoản ${formatVnd(r.remaining)} hôm trước bạn tiện thì chuyển giúp mình nhé. Cảm ơn bạn nhiều!',
+            ),
+            BoAlt('Ngắn gọn', '${r.alias} ơi, nhắc nhẹ khoản ${formatVnd(r.remaining)} nha.'),
+            BoAlt(
+              'Lịch sự',
+              'Chào ${r.alias}, mình xin phép nhắc khoản ${formatVnd(r.remaining)}. Bạn quét mã QR đính kèm để chuyển giúp mình nhé.',
+            ),
+          ],
+          selected: _message.text,
+          onPick: (v) => setState(() => _message.text = '$v'),
         ),
         const SizedBox(height: 12),
         FutureBuilder<Uint8List?>(

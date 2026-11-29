@@ -338,7 +338,7 @@ void main() {
       await tester.pumpWidget(
         _host(const SingleChildScrollView(child: EventPlanSheet()), api),
       );
-      await tester.enterText(find.byType(TextField).first, 'Nhậu với nhóm Nam');
+      await tester.enterText(find.byType(TextField).at(1), 'Nhậu với nhóm Nam');
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
       expect(api.posts.first.$1, '/plans/events/estimate');

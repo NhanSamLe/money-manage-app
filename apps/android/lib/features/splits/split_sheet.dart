@@ -12,6 +12,8 @@ import '../../core/sheets.dart';
 import '../../core/ui/moma_switch.dart';
 import '../../core/ui/select_field.dart';
 import '../../core/widgets.dart';
+import '../../core/bo/bo_assist.dart';
+import '../../core/quick_parse.dart' show foldVietnamese;
 import 'split_api.dart';
 import 'split_models.dart';
 
@@ -100,12 +102,21 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
     }
   });
 
+  /// "lẩu với Nam, Hùng và Lan": everyone named joins the split (the owner reviews before confirming).
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) {
+    final names = r.get<List<String>>('people') ?? const <String>[];
+    for (final n in names) {
+      _newName.text = n;
+      _addName();
+    }
+  }
+
   void _addName() {
     final n = _newName.text.trim();
     if (n.isEmpty) return;
     final contacts = ref.read(contactsProvider).value ?? const <Contact>[];
     final known = contacts
-        .where((c) => c.alias.toLowerCase() == n.toLowerCase())
+        .where((c) => foldVietnamese(c.alias) == foldVietnamese(n))
         .firstOrNull;
     setState(() {
       if (known != null) {
@@ -198,6 +209,12 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
         Text(
           'Mỗi người được chọn sẽ nợ bạn phần của họ.',
           style: TextStyle(color: pal.muted, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        BoSentenceBar(
+          form: BoForm.split,
+          onFill: _applyBo,
+          example: 'chia với Nam, Hùng và Lan',
         ),
         const SizedBox(height: 12),
         if (contacts.isNotEmpty)

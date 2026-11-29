@@ -11,6 +11,7 @@ import '../../core/providers.dart';
 import '../../core/sheets.dart';
 import '../../core/ui/labeled_field.dart';
 import '../../core/widgets.dart';
+import '../../core/bo/bo_assist.dart';
 
 // AUTO-03 / CLS-01 (D-034): money the bank, a notification or the owner already recorded can BE a loan or a
 // repayment. The server reverses that transaction and books it again as the debt principal / the repayment (same
@@ -329,6 +330,15 @@ class _NameFormState extends State<_NameForm> {
           'Người mới',
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 12),
+        BoSentenceBar(
+          form: BoForm.contact,
+          onFill: (r, _, {required fromPhoto}) {
+            final name = r.get<String>('name');
+            if (name != null) setState(() => _name.text = name);
+          },
+          example: 'chị Hoa bán rau đầu hẻm',
         ),
         const SizedBox(height: 12),
         LabeledField(

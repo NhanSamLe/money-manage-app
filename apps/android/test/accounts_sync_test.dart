@@ -352,7 +352,8 @@ void main() {
         find.widgetWithText(TextField, '250.000'),
         '200.000',
       );
-      final last4 = find.byType(TextField).at(2);
+      // at(0) is the "Bơ điền giúp" sentence field.
+      final last4 = find.byType(TextField).at(3);
       await tester.enterText(last4, '12');
       await tester.ensureVisible(find.byKey(const ValueKey('save-account')));
       await tester.tap(find.byKey(const ValueKey('save-account')));

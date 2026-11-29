@@ -14,6 +14,7 @@ import '../../core/ui/labeled_field.dart';
 import '../../core/ui/select_field.dart';
 import '../../core/widgets.dart';
 import '../../core/money/money_input.dart';
+import '../../core/bo/bo_assist.dart';
 import '../banks/masked_number.dart';
 import '../banks/qr_share.dart' show copyText;
 import '../notify_capture/capture_state.dart' show capturedNumbersProvider;
@@ -359,14 +360,30 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
     return formatVnd(widget.account.isCard ? -b : b).replaceAll(' ₫', '');
   }
 
+  final _marks = BoMarks();
+
   @override
   void dispose() {
+    _marks.dispose();
     _name.dispose();
     _institution.dispose();
     _last4.dispose();
     _balance.dispose();
     super.dispose();
   }
+
+  /// "số dư còn 12tr500" updates the balance; a sentence without an amount is a new name.
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    final balance = r.get<int>('opening_balance');
+    final name = r.get<String>('name');
+    if (balance != null) {
+      _balance.text = formatVnd(balance).replaceAll(' ₫', '');
+      boMarkFrom(_marks, r, 'opening_balance', markAs: 'balance', label: (v) => formatVnd(v as int));
+    } else if (name != null) {
+      _name.text = name;
+      boMarkFrom(_marks, r, 'name');
+    }
+  });
 
   Future<void> _submit({bool archive = false}) async {
     final a = widget.account;
@@ -443,11 +460,23 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
             ),
         ],
         const SizedBox(height: 12),
-        LabeledField(
-          label: 'Tên tài khoản',
-          hint: 'Nhập tên tài khoản',
-          controller: _name,
-          errorText: _nameError,
+        BoSentenceBar(
+          form: BoForm.account,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'số dư còn 12tr500',
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'name',
+          child: LabeledField(
+            label: 'Tên tài khoản',
+            hint: 'Nhập tên tài khoản',
+            controller: _name,
+            errorText: _nameError,
+            onChanged: (_) => _marks.clear('name'),
+          ),
         ),
         const SizedBox(height: 12),
         LabeledField(
@@ -477,13 +506,18 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
           enabled: link == null,
         ),
         const SizedBox(height: 4),
-        MoneyField(
+        BoField(
+          marks: _marks,
+          field: 'balance',
+          child: MoneyField(
           controller: _balance,
           hint: a.isCard ? 'Dư nợ hiện tại' : 'Số dư hiện tại',
           optional: true,
+          onChanged: (_) => _marks.clear('balance'),
           help:
               'Nhập số dư đúng như ngân hàng hoặc ví đang hiển thị. Chưa biết số dư thì MoMa lấy làm số dư đầu kỳ; '
               'khác số dư hiện tại thì phần chênh lệch được ghi là điều chỉnh số dư, không tính vào thu chi.',
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8),

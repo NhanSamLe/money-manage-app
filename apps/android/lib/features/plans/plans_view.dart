@@ -17,6 +17,7 @@ import '../../core/ui/moma_switch.dart';
 import '../../core/widgets.dart';
 import 'plans_models.dart';
 import '../../core/ui/text_format.dart';
+import '../../core/bo/bo_assist.dart';
 
 IconData eventKindIcon(String kind) => switch (kind) {
   'NHAU' => Symbols.sports_bar_rounded,
@@ -473,11 +474,35 @@ class _EventPlanSheetState extends ConsumerState<EventPlanSheet> {
     '21:00': 'Khuya',
   };
 
+  final _marks = BoMarks();
+
   @override
   void dispose() {
+    _marks.dispose();
     _debounce?.cancel();
     _title.dispose();
     super.dispose();
+  }
+
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) {
+    setState(() {
+      final title = r.get<String>('title');
+      if (title != null) {
+        _title.text = title;
+        boMarkFrom(_marks, r, 'title');
+      }
+      final date = DateTime.tryParse(r.get<String>('date') ?? '');
+      if (date != null) {
+        _date = date;
+        boMarkFrom(_marks, r, 'date', label: (v) => dateLabel(DateTime.parse('$v')));
+      }
+      final time = r.get<String>('time');
+      if (time != null) {
+        _time = time;
+        boMarkFrom(_marks, r, 'time');
+      }
+    });
+    _changed();
   }
 
   Map<String, dynamic> _body() => {
@@ -564,38 +589,69 @@ class _EventPlanSheetState extends ConsumerState<EventPlanSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
-        LabeledField(
-          label: 'Sự kiện',
-          hint: 'Nhập tên sự kiện',
-          controller: _title,
-          onChanged: (_) => _changed(),
+        BoSentenceBar(
+          form: BoForm.planEvent,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'nhậu với nhóm Nam tối thứ 7',
         ),
         const SizedBox(height: 12),
-        DateField(
-          label: 'Ngày',
-          value: _date,
-          firstDate: DateTime.now().subtract(const Duration(days: 2)),
-          lastDate: DateTime.now().add(const Duration(days: 730)),
-          onChanged: (d) {
-            if (d == null) return;
-            setState(() => _date = d);
-            _changed();
-          },
+        BoField(
+          marks: _marks,
+          field: 'title',
+          child: LabeledField(
+            label: 'Sự kiện',
+            hint: 'Nhập tên sự kiện',
+            controller: _title,
+            onChanged: (_) {
+              _marks.clear('title');
+              _changed();
+            },
+          ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final t in _times.entries)
-              ChoiceChip(
-                label: Text('${t.value} ${t.key}'),
-                selected: _time == t.key,
-                onSelected: (_) {
-                  setState(() => _time = t.key);
-                  _changed();
-                },
-              ),
-          ],
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'date',
+          child: DateField(
+            label: 'Ngày',
+            value: _date,
+            firstDate: DateTime.now().subtract(const Duration(days: 2)),
+            lastDate: DateTime.now().add(const Duration(days: 730)),
+            onChanged: (d) {
+              if (d == null) return;
+              setState(() {
+                _date = d;
+                _marks.clear('date');
+              });
+              _changed();
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'time',
+          child: Wrap(
+            spacing: 8,
+            children: [
+              for (final t in {
+                ..._times,
+                if (!_times.containsKey(_time)) _time: 'Lúc',
+              }.entries)
+                ChoiceChip(
+                  label: Text('${t.value} ${t.key}'),
+                  selected: _time == t.key,
+                  onSelected: (_) {
+                    setState(() {
+                      _time = t.key;
+                      _marks.clear('time');
+                    });
+                    _changed();
+                  },
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Row(
@@ -700,13 +756,29 @@ class _LifePlanSheetState extends ConsumerState<LifePlanSheet> {
   String? _kind;
   String? _error;
   bool _saving = false;
+  final _marks = BoMarks();
 
   @override
   void dispose() {
+    _marks.dispose();
     _name.dispose();
     _price.dispose();
     super.dispose();
   }
+
+  /// "mua xe 700tr": the goal rules give the name and the price.
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    final name = r.get<String>('name');
+    if (name != null) {
+      _name.text = name;
+      boMarkFrom(_marks, r, 'name');
+    }
+    final price = r.get<int>('target_amount');
+    if (price != null) {
+      _price.text = formatVnd(price).replaceAll(' ₫', '');
+      boMarkFrom(_marks, r, 'target_amount', markAs: 'price', label: (v) => formatVnd(v as int));
+    }
+  });
 
   Future<void> _save() async {
     final price = parseVndInput(_price.text);
@@ -748,13 +820,33 @@ class _LifePlanSheetState extends ConsumerState<LifePlanSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
-        LabeledField(
-          label: 'Bạn muốn',
-          hint: 'Nhập điều bạn muốn',
-          controller: _name,
+        BoSentenceBar(
+          form: BoForm.goal,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'mua căn hộ 2 tỷ',
         ),
         const SizedBox(height: 12),
-        MoneyField(controller: _price, hint: 'Giá hiện tại'),
+        BoField(
+          marks: _marks,
+          field: 'name',
+          child: LabeledField(
+            label: 'Bạn muốn',
+            hint: 'Nhập điều bạn muốn',
+            controller: _name,
+            onChanged: (_) => _marks.clear('name'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'price',
+          child: MoneyField(
+            controller: _price,
+            hint: 'Giá hiện tại',
+            onChanged: (_) => _marks.clear('price'),
+          ),
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,

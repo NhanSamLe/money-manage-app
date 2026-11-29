@@ -17,6 +17,7 @@ import '../../core/sheets.dart';
 import '../../core/quick_parse.dart';
 import '../../core/ui/moma_switch.dart';
 import '../../core/widgets.dart' show showSnack;
+import '../../core/bo/bo_assist.dart';
 import '../classify/classify_page.dart' show suggestCategory;
 import '../planning/debts_view.dart' show openDebt;
 import '../transfers/transfers_data.dart';
@@ -136,6 +137,11 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
               labelText: 'Lý do hủy',
             ),
           ),
+          BoChips(
+            items: boCancelReasons,
+            selected: _reason.text.trim(),
+            onPick: (v) => setState(() => _reason.text = '$v'),
+          ),
         ],
         FormError(_run.error),
         const SizedBox(height: 16),
@@ -212,6 +218,58 @@ class _TxEditSheetState extends ConsumerState<TxEditSheet> {
   bool _touched = false;
   String? _suggestedId;
   final String _id = ApiClient.newId();
+  final _marks = BoMarks();
+  BoHistory _history = BoHistory();
+
+  /// "Bơ điền giúp" on an edit: one sentence corrects any field ("hôm qua 65k quán Highlands").
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) {
+    final cats = ref.read(categoriesProvider).value ?? <Category>[];
+    setState(() {
+      if (_full && !_locked) {
+        final amount = r.get<int>('amount');
+        if (amount != null) {
+          _amount.text = formatVnd(amount).replaceAll(' ₫', '');
+          boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+        }
+        final acc = r.get<String>(form == BoForm.transfer ? 'from_account_id' : 'account_id');
+        if (acc != null) {
+          _accountId = acc;
+          _marks.guess('account', boReason(r, 'account'), confidence: 0.9);
+        }
+        final to = r.get<String>('to_account_id');
+        if (to != null && _kind == TxEditKind.transfer) _toAccountId = to;
+        final date = DateTime.tryParse(r.get<String>('date') ?? '');
+        final time = r.get<String>('time')?.split(':');
+        if (date != null || time != null) {
+          final d = date ?? _when;
+          _when = DateTime(
+            d.year,
+            d.month,
+            d.day,
+            time == null ? _when.hour : int.parse(time[0]),
+            time == null ? _when.minute : int.parse(time[1]),
+          );
+          _marks.guess('date', boReason(r, 'date'), confidence: 0.9);
+        }
+      }
+      final cat = r.get<String>('category_id');
+      if (_full && cat != null && _kind != TxEditKind.transfer && cats.any((c) => c.id == cat)) {
+        _categoryId = cat;
+        boMarkFrom(_marks, r, 'category_id', markAs: 'category', label: (v) => cats.where((c) => c.id == v).firstOrNull?.name ?? '');
+      }
+      final merchant = r.get<String>('merchant');
+      if (merchant != null) {
+        _merchant.text = merchant;
+        boMarkFrom(_marks, r, 'merchant');
+      }
+      final note = r.get<String>('note');
+      if (note != null && note.isNotEmpty) {
+        _note.text = note;
+        boMarkFrom(_marks, r, 'note');
+      }
+      _touched = true;
+    });
+  }
 
   static const _fullKinds = {
     'INCOME',
@@ -240,12 +298,17 @@ class _TxEditSheetState extends ConsumerState<TxEditSheet> {
     _note.addListener(_changed);
     _merchant.addListener(_changed);
     if (_full && tx.kind != 'TRANSFER') _suggest();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final h = await boHistoryOf(ref);
+      if (mounted) setState(() => _history = h);
+    });
   }
 
   void _changed() => setState(() => _touched = true);
 
   @override
   void dispose() {
+    _marks.dispose();
     _amount.dispose();
     _note.dispose();
     _merchant.dispose();
@@ -541,6 +604,18 @@ class _TxEditSheetState extends ConsumerState<TxEditSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
+        BoSentenceBar(
+          form: _kind == TxEditKind.transfer
+              ? BoForm.transfer
+              : _kind == TxEditKind.income
+              ? BoForm.txIncome
+              : BoForm.txExpense,
+          onFill: _applyBo,
+          photo: _full && !_locked && _kind == TxEditKind.expense,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'hôm qua 65k ở Highlands',
+        ),
+        const SizedBox(height: 12),
         if (tx.debtLinked) ...[
           _info(Symbols.handshake_rounded, 'Khoản thuộc công nợ', const [
             'Ở đây chỉ sửa được ghi chú và nơi chi/thu.',
@@ -640,7 +715,15 @@ class _TxEditSheetState extends ConsumerState<TxEditSheet> {
             ),
             const SizedBox(height: 14),
           ] else ...[
-            MoneyField(controller: _amount),
+            BoField(
+              marks: _marks,
+              field: 'amount',
+              onAlternative: (v) => setState(() {
+                _amount.text = formatVnd(v as int).replaceAll(' ₫', '');
+                _marks.clear('amount');
+              }),
+              child: MoneyField(controller: _amount, onChanged: (_) => _marks.clear('amount')),
+            ),
             _fieldError(_amountError),
             const SizedBox(height: 12),
             PickField<String>(
@@ -752,29 +835,62 @@ class _TxEditSheetState extends ConsumerState<TxEditSheet> {
               ),
               const SizedBox(height: 8),
             ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in cats)
-                  ChoiceChip(
-                    avatar: Icon(categoryIcon(c.icon), size: 18),
-                    label: Text(c.name),
-                    selected: _categoryId == c.id,
-                    onSelected: (_) => setState(() => _categoryId = c.id),
-                  ),
-              ],
+            BoField(
+              marks: _marks,
+              field: 'category',
+              onAlternative: (v) => setState(() {
+                _categoryId = v as String;
+                _marks.clear('category');
+              }),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in cats)
+                    ChoiceChip(
+                      avatar: Icon(categoryIcon(c.icon), size: 18),
+                      label: Text(c.name),
+                      selected: _categoryId == c.id,
+                      onSelected: (_) => setState(() {
+                        _categoryId = c.id;
+                        _marks.clear('category');
+                      }),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
           ],
         ],
-        LabeledField(
-          label: 'Nơi chi/thu',
-          hint: 'Nhập nơi chi hoặc thu',
-          controller: _merchant,
+        BoField(
+          marks: _marks,
+          field: 'merchant',
+          child: LabeledField(
+            label: 'Nơi chi/thu',
+            hint: 'Nhập nơi chi hoặc thu',
+            controller: _merchant,
+            onChanged: (_) => _marks.clear('merchant'),
+          ),
+        ),
+        BoChips(
+          items: [
+            for (final m in _history.merchants(income: _kind == TxEditKind.income))
+              BoAlt(m, m),
+          ],
+          selected: _merchant.text.trim(),
+          onPick: (v) => setState(() => _merchant.text = '$v'),
         ),
         const SizedBox(height: 12),
-        LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+        BoField(
+          marks: _marks,
+          field: 'note',
+          child: LabeledField(
+            label: 'Ghi chú',
+            hint: 'Nhập ghi chú',
+            controller: _note,
+            onChanged: (_) => _marks.clear('note'),
+          ),
+        ),
         if (!tx.isVoid && !unpairing) TxAttachmentsSection(txId: tx.id),
         FormError(_run.error),
         const SizedBox(height: 16),

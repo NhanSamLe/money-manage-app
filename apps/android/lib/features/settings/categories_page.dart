@@ -16,6 +16,8 @@ import '../../core/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../app/theme/palette.dart';
+import '../../core/bo/bo_assist.dart';
+import '../../core/quick_parse.dart' show foldVietnamese;
 
 /// Category management: add, rename, archive. System ledger accounts back each category; the class never changes.
 class CategoriesPage extends ConsumerWidget {
@@ -103,11 +105,31 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
   late String _type = widget.existing?.type ?? 'EXPENSE';
   late String? _parentId = widget.existing?.parentId;
   final String _id = ApiClient.newId();
+  final _marks = BoMarks();
 
   @override
   void dispose() {
+    _marks.dispose();
     _name.dispose();
     super.dispose();
+  }
+
+  /// Layer 1: a new "Cà phê" category goes under "Ăn uống" (keyword rules), marked "Bơ đoán".
+  void _guessParent(List<Category> parents) {
+    if (widget.existing != null || (_parentId != null && !_marks.has('parent'))) return;
+    final name = boCategoryNameFor(_name.text, income: _type == 'INCOME');
+    final parent = name == null
+        ? null
+        : parents.where((p) => foldVietnamese(p.name) == foldVietnamese(name)).firstOrNull;
+    setState(() {
+      if (parent != null && foldVietnamese(parent.name) != foldVietnamese(_name.text.trim())) {
+        _parentId = parent.id;
+        _marks.guess('parent', 'Từ khóa trong tên thuộc nhóm ${parent.name}');
+      } else if (_marks.has('parent')) {
+        _parentId = null;
+        _marks.clear('parent');
+      }
+    });
   }
 
   Future<void> _submit({bool archive = false}) async {
@@ -165,18 +187,42 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
           label: 'Tên danh mục',
           hint: 'Nhập tên danh mục',
           controller: _name,
+          onChanged: (_) => _guessParent(parents),
         ),
+        if (e == null)
+          BoChips(
+            items: [
+              for (final n in _type == 'INCOME'
+                  ? const ['Bán hàng', 'Làm thêm', 'Cho thuê', 'Quà tặng']
+                  : const ['Cà phê', 'Con cái', 'Thú cưng', 'Làm đẹp', 'Quà tặng', 'Bảo hiểm'])
+                if (!(ref.watch(categoriesProvider).value ?? const <Category>[])
+                    .any((c) => foldVietnamese(c.name) == foldVietnamese(n)))
+                  BoAlt(n, n),
+            ],
+            selected: _name.text.trim(),
+            onPick: (v) {
+              _name.text = '$v';
+              _guessParent(parents);
+            },
+          ),
         const SizedBox(height: 12),
-        PickField<String?>(
-          isExpanded: true,
-          initialValue: _parentId,
-          decoration: const InputDecoration(labelText: 'Danh mục cha'),
-          items: [
-            const DropdownMenuItem<String?>(value: null, child: Text('Không')),
-            for (final p in parents)
-              DropdownMenuItem<String?>(value: p.id, child: Text(p.name)),
-          ],
-          onChanged: (v) => setState(() => _parentId = v),
+        BoField(
+          marks: _marks,
+          field: 'parent',
+          child: PickField<String?>(
+            isExpanded: true,
+            initialValue: _parentId,
+            decoration: const InputDecoration(labelText: 'Danh mục cha'),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Không')),
+              for (final p in parents)
+                DropdownMenuItem<String?>(value: p.id, child: Text(p.name)),
+            ],
+            onChanged: (v) => setState(() {
+              _parentId = v;
+              _marks.clear('parent');
+            }),
+          ),
         ),
         FormError(_run.error),
         const SizedBox(height: 16),

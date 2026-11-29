@@ -192,6 +192,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Vietcombank - Ngân hàng').last);
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Lưu giao dịch'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('Lưu giao dịch'));
       await tester.pumpAndSettle();
 
@@ -201,13 +202,14 @@ void main() {
       expect(c.payload['kind'], 'EXPENSE');
       expect(c.payload['category_id'], 'c-food');
       expect(c.payload['account_id'], 'a1');
-      expect(c.payload['note'], 'ăn trưa quán cô Ba');
+      expect(c.payload['note'], 'Ăn trưa quán cô Ba');
       expect(c.id, matches(RegExp(r'^[0-9a-f-]{36}$')));
     });
 
     testWidgets('refuses to save without amount or category', (tester) async {
       final api = FakeApi();
       await openPage(tester, host(const QuickEntryPage(), api));
+      await tester.scrollUntilVisible(find.text('Lưu giao dịch'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('Lưu giao dịch'));
       await tester.pumpAndSettle();
       expect(find.text('Nhập số tiền hợp lệ.'), findsOneWidget);
@@ -239,7 +241,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Vietcombank - Ngân hàng').last);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Lưu giao dịch'));
+        await tester.scrollUntilVisible(find.text('Lưu giao dịch'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Lưu giao dịch'));
         await tester.pumpAndSettle();
         expect(store.saved.single.type, 'TX_CREATE');
         expect(store.saved.single.payload['amount'], '30000');

@@ -16,6 +16,10 @@ import '../../core/vietqr.dart';
 import '../../core/widgets.dart';
 import 'bank_connect_page.dart';
 import 'qr_share.dart';
+import '../../core/bo/bo_assist.dart';
+import '../../core/quick_parse.dart' show foldVietnamese;
+import '../../core/planning_models.dart';
+import '../../core/planning_providers.dart';
 
 /// "Nhận tiền": a VietQR for one of the owner's real, linked bank accounts. Any banking app can scan it and the
 /// transfer arrives in MoMa automatically through the bank connection.
@@ -147,10 +151,44 @@ class _ReceivePageState extends ConsumerState<ReceivePage> {
                   ),
                   const SizedBox(height: 16),
                 ],
+                BoSentenceBar(
+                  form: BoForm.txIncome,
+                  onFill: (r, _, {required fromPhoto}) => setState(() {
+                    final amount = r.get<int>('amount');
+                    if (amount != null) _amount.text = formatVnd(amount).replaceAll(' ₫', '');
+                    final note = r.get<String>('note');
+                    if (note != null && note.isNotEmpty) {
+                      _note.text = note.length > 50 ? note.substring(0, 50) : note;
+                    }
+                    _payload = null;
+                  }),
+                  // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+                  example: 'Nam trả tiền lẩu 350k',
+                ),
+                const SizedBox(height: 16),
                 MoneyField(
                   controller: _amount,
                   hint: 'Số tiền',
                   optional: true,
+                ),
+                // Layer 3: people who owe the owner, one tap = amount + content.
+                BoChips(
+                  items: [
+                    for (final d in (ref.watch(debtsProvider).value ?? const <Debt>[])
+                        .where((d) => d.isReceivable && d.isOpen)
+                        .take(5))
+                      BoAlt('${d.contactAlias} ${formatVnd(d.remaining)}', d),
+                  ],
+                  onPick: (v) {
+                    final d = v as Debt;
+                    setState(() {
+                      _amount.text = formatVnd(d.remaining).replaceAll(' ₫', '');
+                      // Bank transfer content: no diacritics, the bank strips them anyway.
+                      final n = '${foldVietnamese(d.contactAlias)} tra no';
+                      _note.text = n.length > 50 ? n.substring(0, 50) : n;
+                      _payload = null;
+                    });
+                  },
                 ),
                 const SizedBox(height: 16),
                 LabeledField(

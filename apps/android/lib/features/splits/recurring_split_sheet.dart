@@ -14,6 +14,8 @@ import '../../core/ui/labeled_field.dart';
 import '../../core/ui/moma_switch.dart';
 import '../../core/ui/select_field.dart';
 import '../../core/widgets.dart';
+import '../../core/bo/bo_assist.dart';
+import '../../core/quick_parse.dart' show foldVietnamese;
 import 'split_api.dart';
 import 'split_models.dart';
 import 'split_sheet.dart' show roundingLabel;
@@ -95,6 +97,34 @@ class _RecurringSplitSheetState extends ConsumerState<RecurringSplitSheet> {
     _amount.dispose();
     _keywords.dispose();
     super.dispose();
+  }
+
+  /// "tiền nhà 4tr8 ngày 5 hàng tháng chia với Nam và Lan": the rule fields, then the people (split rules).
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    final name = r.get<String>('name');
+    if (name != null) _name.text = name;
+    final amount = r.get<int>('amount');
+    if (amount != null) _amount.text = _plain(amount);
+    final dom = r.get<int>('day_of_month');
+    if (dom != null) {
+      _start = dom;
+      _end = (dom + 5).clamp(1, 31);
+    }
+    final cat = r.get<String>('category_id');
+    if (cat != null) _categoryId = cat;
+    final acc = r.get<String>('account_id');
+    if (acc != null) _accountId = acc;
+  });
+
+  void _peopleFrom(String text, BoContext ctx) {
+    final contacts = ref.read(contactsProvider).value ?? const <Contact>[];
+    final names = boFillRules(BoForm.split, text, ctx).get<List<String>>('people') ?? const <String>[];
+    setState(() {
+      for (final n in names) {
+        final c = contacts.where((x) => foldVietnamese(x.alias) == foldVietnamese(n)).firstOrNull;
+        if (c != null && !_people.contains(c.id)) _people.add(c.id);
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -184,6 +214,14 @@ class _RecurringSplitSheetState extends ConsumerState<RecurringSplitSheet> {
         Text(
           'Khi tiền ra khớp số tiền và khoảng ngày, MoMa tự ghi đúng danh mục và tự ghi nợ cho người cùng trả. Chưa chắc thì hỏi bạn một chạm.',
           style: TextStyle(color: pal.muted, fontSize: 13, height: 1.4),
+        ),
+        const SizedBox(height: 12),
+        BoSentenceBar(
+          form: BoForm.recurring,
+          onFill: _applyBo,
+          onSentence: _peopleFrom,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'tiền nhà 4tr8 ngày 5 hàng tháng chia với Nam và Lan',
         ),
         const SizedBox(height: 12),
         LabeledField(

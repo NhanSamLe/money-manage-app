@@ -148,8 +148,8 @@ void main() {
       final api = _SplitApi();
       await tester.pumpWidget(_host(api, const RecurringSplitSheet()));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(0), 'Tiền nhà');
-      await tester.enterText(find.byType(TextField).at(1), '1600000');
+      await tester.enterText(find.byType(TextField).at(1), 'Tiền nhà');
+      await tester.enterText(find.byType(TextField).at(2), '1600000');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.widgetWithText(FilterChip, 'Nam'));
       await tester.pumpAndSettle();

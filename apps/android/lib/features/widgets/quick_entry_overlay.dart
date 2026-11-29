@@ -20,6 +20,7 @@ import 'widget_sync.dart';
 import 'routine_quick.dart';
 import '../../core/storage/offline_cache.dart' show NetStatus;
 import '../lock/lock_screen.dart';
+import '../../core/bo/bo_assist.dart';
 
 /// Root of the translucent quick-entry sheet started from the home-screen widget.
 class QuickEntryOverlayApp extends StatelessWidget {
@@ -129,6 +130,30 @@ class _QuickEntryOverlayState extends ConsumerState<QuickEntryOverlay> {
     _note.dispose();
     super.dispose();
   }
+
+  /// Context for "Bơ điền giúp" from the overlay's own cached lists (no extra request, works offline).
+  Future<BoContext> _boContext() async => BoContext(
+    today: DateTime.now(),
+    accounts: [
+      for (final a in _accounts)
+        if (!a.isCard) BoAccountRef(a.id, a.name, kind: a.kind),
+    ],
+    categories: [for (final c in _categories) BoCategoryRef(c.id, c.name, type: c.type)],
+  );
+
+  /// One sentence -> amount, category, account and note. The owner still taps Lưu.
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    _income = form == BoForm.txIncome;
+    final amount = r.get<int>('amount');
+    if (amount != null) _amount.text = formatVnd(amount).replaceAll(' ₫', '');
+    final cat = r.get<String>('category_id');
+    if (cat != null) _categoryId = cat;
+    final acc = r.get<String>('account_id');
+    if (acc != null) _accountId = acc;
+    final note = r.get<String>('note');
+    if (note != null && note.isNotEmpty) _note.text = note;
+    _error = null;
+  });
 
   List<Map<String, dynamic>> _decode(Object? raw) {
     if (raw is! String || raw.isEmpty) return const [];
@@ -506,6 +531,15 @@ class _QuickEntryOverlayState extends ConsumerState<QuickEntryOverlay> {
           ],
         ),
         if (_routine != null && !_income) _routineRow(_routine!),
+        BoSentenceBar(
+          form: _income ? BoForm.txIncome : BoForm.txExpense,
+          formFor: (t) => _income || boIsIncome(t) ? BoForm.txIncome : BoForm.txExpense,
+          onFill: _applyBo,
+          context: _boContext,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'ăn trưa 65k',
+        ),
+        const SizedBox(height: 8),
         TextField(
           controller: _amount,
           autofocus: widget.routineKey == null,

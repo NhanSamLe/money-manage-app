@@ -17,6 +17,7 @@ import '../budgets/budget_plan.dart'
     show budgetPacingProvider, budgetProposalsProvider;
 import '../budgets/budget_widgets.dart' show BudgetProposalBanner;
 import '../../app/theme/palette.dart';
+import '../../core/bo/bo_assist.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -150,6 +151,8 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
   String? _categoryId;
   bool _carryover = false;
   final String _id = ApiClient.newId();
+  final _marks = BoMarks();
+  BoHistory _history = BoHistory();
 
   @override
   void initState() {
@@ -160,13 +163,40 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
       _categoryId = e.categoryId;
       _carryover = e.carryover;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final h = await boHistoryOf(ref);
+      if (!mounted) return;
+      setState(() {
+        _history = h;
+        // Layer 1: a new budget starts at what was really spent in the last 30 days.
+        final spent = h.spentLast30(categoryId: _categoryId);
+        if (widget.existing == null && _limit.text.isEmpty && spent > 0) {
+          _limit.text = formatVnd(spent).replaceAll(' ₫', '');
+          _marks.guess('amount', 'Bằng số bạn đã chi trong 30 ngày qua');
+        }
+      });
+    });
   }
 
   @override
   void dispose() {
+    _marks.dispose();
     _limit.dispose();
     super.dispose();
   }
+
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    final amount = r.get<int>('amount');
+    if (amount != null) {
+      _limit.text = formatVnd(amount).replaceAll(' ₫', '');
+      boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+    }
+    final cat = r.get<String>('category_id');
+    if (cat != null && widget.existing == null) {
+      _categoryId = cat;
+      boMarkFrom(_marks, r, 'category_id', markAs: 'category');
+    }
+  });
 
   Future<void> _submit() async {
     final limit = parseVndInput(_limit.text);
@@ -206,22 +236,58 @@ class _BudgetSheetState extends ConsumerState<_BudgetSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
-        PickField<String?>(
-          isExpanded: true,
-          initialValue: _categoryId,
-          decoration: const InputDecoration(labelText: 'Danh mục'),
-          items: [
-            const DropdownMenuItem<String?>(
-              value: null,
-              child: Text('Tổng chi tiêu'),
-            ),
-            for (final c in cats)
-              DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
-          ],
-          onChanged: editing ? null : (v) => setState(() => _categoryId = v),
+        BoSentenceBar(
+          form: BoForm.budget,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'ăn uống 5tr mỗi tháng',
         ),
         const SizedBox(height: 12),
-        MoneyField(controller: _limit, hint: 'Hạn mức'),
+        BoField(
+          marks: _marks,
+          field: 'category',
+          child: PickField<String?>(
+            isExpanded: true,
+            initialValue: _categoryId,
+            decoration: const InputDecoration(labelText: 'Danh mục'),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Tổng chi tiêu'),
+              ),
+              for (final c in cats)
+                DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
+            ],
+            onChanged: editing
+                ? null
+                : (v) => setState(() {
+                    _categoryId = v;
+                    _marks.clear('category');
+                  }),
+          ),
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'amount',
+          child: MoneyField(
+            controller: _limit,
+            hint: 'Hạn mức',
+            onChanged: (_) => _marks.clear('amount'),
+          ),
+        ),
+        BoChips(
+          items: [
+            if (_history.spentLast30(categoryId: _categoryId) > 0)
+              BoAlt('Như 30 ngày qua ${formatVnd(_history.spentLast30(categoryId: _categoryId))}', _history.spentLast30(categoryId: _categoryId)),
+            for (final v in const [1000000, 3000000, 5000000]) BoAlt(formatVnd(v), v),
+          ],
+          selected: parseVndInput(_limit.text),
+          onPick: (v) => setState(() {
+            _limit.text = formatVnd(v as int).replaceAll(' ₫', '');
+            _marks.clear('amount');
+          }),
+        ),
         LabeledSwitch(
           label: 'Chuyển phần chưa dùng sang tháng sau',
           help: 'Nếu tháng này chi ít hơn hạn mức, phần còn lại được cộng vào hạn mức tháng sau.',

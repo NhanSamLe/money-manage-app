@@ -19,6 +19,8 @@ import '../../core/widgets.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/bo/bo_assist.dart';
+import '../../core/quick_parse.dart' show foldVietnamese;
 import '../../core/brands/person_avatar.dart';
 import '../collect/collect.dart' show openReminder;
 import 'debt_from_tx.dart';
@@ -472,12 +474,43 @@ class _EditDebtSheetState extends ConsumerState<_EditDebtSheet> {
     text: formatVnd(widget.debt.principal).replaceAll(' ₫', ''),
   );
   final String _id = ApiClient.newId();
+  final _marks = BoMarks();
 
   @override
   void dispose() {
+    _marks.dispose();
     _note.dispose();
     _principal.dispose();
     super.dispose();
+  }
+
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) {
+    final contacts = ref.read(contactsProvider).value ?? const <Contact>[];
+    setState(() {
+      final person = r.get<String>('person');
+      final known = person == null
+          ? null
+          : contacts.where((c) => foldVietnamese(c.alias) == foldVietnamese(person)).firstOrNull;
+      if (known != null) {
+        _contactId = known.id;
+        boMarkFrom(_marks, r, 'person');
+      }
+      final amount = r.get<int>('amount');
+      if (amount != null && widget.debt.amountEditable) {
+        _principal.text = formatVnd(amount).replaceAll(' ₫', '');
+        boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+      }
+      final due = DateTime.tryParse(r.get<String>('due_date') ?? '');
+      if (due != null) {
+        _due = due;
+        boMarkFrom(_marks, r, 'due_date', markAs: 'due', label: (v) => dateLabel(DateTime.parse('$v')));
+      }
+      final note = r.get<String>('note');
+      if (note != null) {
+        _note.text = note;
+        boMarkFrom(_marks, r, 'note');
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -532,23 +565,45 @@ class _EditDebtSheetState extends ConsumerState<_EditDebtSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
+        BoSentenceBar(
+          form: BoForm.debtCreate,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'hẹn lại thứ 6 tuần sau',
+        ),
+        const SizedBox(height: 12),
         if (contacts.isNotEmpty)
-          PickField<String>(
-            isExpanded: true,
-            initialValue: contacts.any((c) => c.id == _contactId)
-                ? _contactId
-                : null,
-            decoration: const InputDecoration(labelText: 'Người'),
-            icon: Symbols.person_rounded,
-            items: [
-              for (final c in contacts)
-                DropdownMenuItem(value: c.id, child: Text(c.alias)),
-            ],
-            onChanged: (v) => setState(() => _contactId = v),
+          BoField(
+            marks: _marks,
+            field: 'person',
+            child: PickField<String>(
+              isExpanded: true,
+              initialValue: contacts.any((c) => c.id == _contactId)
+                  ? _contactId
+                  : null,
+              decoration: const InputDecoration(labelText: 'Người'),
+              icon: Symbols.person_rounded,
+              items: [
+                for (final c in contacts)
+                  DropdownMenuItem(value: c.id, child: Text(c.alias)),
+              ],
+              onChanged: (v) => setState(() {
+                _contactId = v;
+                _marks.clear('person');
+              }),
+            ),
           ),
         const SizedBox(height: 12),
         if (d.amountEditable)
-          MoneyField(controller: _principal, hint: 'Số tiền gốc')
+          BoField(
+            marks: _marks,
+            field: 'amount',
+            child: MoneyField(
+              controller: _principal,
+              hint: 'Số tiền gốc',
+              onChanged: (_) => _marks.clear('amount'),
+            ),
+          )
         else
           Container(
             width: double.infinity,
@@ -564,16 +619,34 @@ class _EditDebtSheetState extends ConsumerState<_EditDebtSheet> {
             ),
           ),
         const SizedBox(height: 12),
-        DateField(
-          label: 'Hạn trả',
-          value: _due,
-          initialDate: DateTime.now().add(const Duration(days: 30)),
-          firstDate: DateTime.now().subtract(const Duration(days: 3650)),
-          lastDate: DateTime.now().add(const Duration(days: 3650)),
-          onChanged: (v) => setState(() => _due = v),
+        BoField(
+          marks: _marks,
+          field: 'due',
+          child: DateField(
+            label: 'Hạn trả',
+            value: _due,
+            initialDate: DateTime.now().add(const Duration(days: 30)),
+            firstDate: DateTime.now().subtract(const Duration(days: 3650)),
+            lastDate: DateTime.now().add(const Duration(days: 3650)),
+            onChanged: (v) => setState(() {
+              _due = v;
+              _marks.clear('due');
+            }),
+          ),
+        ),
+        BoChips(
+          items: boDueChips(DateTime.now()),
+          onPick: (v) => setState(() {
+            _due = v as DateTime;
+            _marks.clear('due');
+          }),
         ),
         const SizedBox(height: 12),
-        LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+        BoField(
+          marks: _marks,
+          field: 'note',
+          child: LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+        ),
         FormError(_run.error),
         const SizedBox(height: 16),
         FilledButton(
@@ -602,12 +675,16 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
   SourceTx? _fromTx;
   final String _id = ApiClient.newId();
 
+  final _marks = BoMarks();
+
   @override
   void initState() {
     super.initState();
     _amount.text = formatVnd(widget.debt.remaining).replaceAll(' ₫', '');
+    _marks.guess('amount', 'Số còn nợ, trả hết một lần');
     // DEBT-02: the account of the original loan is the usual one for paying it back.
     _accountId = widget.debt.accountId;
+    if (_accountId != null) _marks.guess('account', 'Tài khoản của lần vay ban đầu');
   }
 
   Future<void> _useExisting() async {
@@ -633,6 +710,7 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
 
   @override
   void dispose() {
+    _marks.dispose();
     _amount.dispose();
     _interest.dispose();
     _reason.dispose();
@@ -719,6 +797,24 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
+        BoSentenceBar(
+          form: BoForm.debtRepay,
+          onFill: (r, _, {required fromPhoto}) => setState(() {
+            final amount = r.get<int>('amount');
+            if (amount != null) {
+              _amount.text = formatVnd(amount > d.remaining ? d.remaining : amount).replaceAll(' ₫', '');
+              boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+            }
+            final acc = r.get<String>('account_id');
+            if (acc != null && accounts.any((a) => a.id == acc)) {
+              _accountId = acc;
+              boMarkFrom(_marks, r, 'account_id', markAs: 'account');
+            }
+          }),
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'trả 200k bằng tiền mặt',
+        ),
+        const SizedBox(height: 12),
         PillTabs<bool>(
           segments: [
             ButtonSegment(
@@ -734,9 +830,29 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
           onSelectionChanged: (s) => setState(() => _writeOff = s.first),
         ),
         const SizedBox(height: 12),
-        MoneyField(
-          controller: _amount,
-          hint: _writeOff ? 'Số tiền xóa' : 'Số tiền gốc',
+        BoField(
+          marks: _marks,
+          field: 'amount',
+          onAlternative: (v) => setState(() {
+            _amount.text = formatVnd(v as int).replaceAll(' ₫', '');
+            _marks.clear('amount');
+          }),
+          child: MoneyField(
+            controller: _amount,
+            hint: _writeOff ? 'Số tiền xóa' : 'Số tiền gốc',
+            onChanged: (_) => _marks.clear('amount'),
+          ),
+        ),
+        BoChips(
+          items: [
+            BoAlt('Hết ${formatVnd(d.remaining)}', d.remaining),
+            if (d.remaining >= 2000) BoAlt('Một nửa ${formatVnd(d.remaining ~/ 2 ~/ 1000 * 1000)}', d.remaining ~/ 2 ~/ 1000 * 1000),
+          ],
+          selected: parseVndInput(_amount.text),
+          onPick: (v) => setState(() {
+            _amount.text = formatVnd(v as int).replaceAll(' ₫', '');
+            _marks.clear('amount');
+          }),
         ),
         const SizedBox(height: 12),
         if (_writeOff)
@@ -761,19 +877,26 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
             ),
           ),
           const SizedBox(height: 4),
-          PickField<String>(
-            isExpanded: true,
-            initialValue: _accountId,
-            decoration: InputDecoration(
-              labelText: d.isReceivable
-                  ? 'Nhận vào tài khoản'
-                  : 'Trả từ tài khoản',
+          BoField(
+            marks: _marks,
+            field: 'account',
+            child: PickField<String>(
+              isExpanded: true,
+              initialValue: _accountId,
+              decoration: InputDecoration(
+                labelText: d.isReceivable
+                    ? 'Nhận vào tài khoản'
+                    : 'Trả từ tài khoản',
+              ),
+              items: [
+                for (final a in accounts)
+                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+              ],
+              onChanged: (v) => setState(() {
+                _accountId = v;
+                _marks.clear('account');
+              }),
             ),
-            items: [
-              for (final a in accounts)
-                DropdownMenuItem(value: a.id, child: Text(a.name)),
-            ],
-            onChanged: (v) => setState(() => _accountId = v),
           ),
           const SizedBox(height: 12),
           MoneyField(controller: _interest, hint: 'Lãi', optional: true),
@@ -811,6 +934,113 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
   final String _contactCmd = ApiClient.newId();
   final String _debtCmd = ApiClient.newId();
 
+  // "Bơ điền giúp": defaults on open (account, usual due date), one sentence -> the form, chips from history.
+  final _marks = BoMarks();
+  BoHistory _history = BoHistory();
+  bool _filling = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _principal.addListener(() {
+      if (!_filling) _marks.clear('amount');
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _defaults());
+  }
+
+  Future<void> _defaults() async {
+    final h = await boHistoryOf(ref);
+    final accounts = ref.read(accountsProvider).value ?? const <Account>[];
+    if (!mounted) return;
+    setState(() {
+      _history = h;
+      if (_due == null) {
+        final g = h.dueDate();
+        _due = g.value;
+        _marks.guess('due', g.reason);
+      }
+      if (_accountId == null) {
+        final a = h.account(accounts, income: _direction == 'PAYABLE');
+        if (a != null) {
+          _accountId = a.value;
+          _marks.guess('account', a.reason);
+        }
+      }
+    });
+  }
+
+  /// Picks a known contact by name, or prepares a new one; then the usual amount with that person.
+  void _pickPerson(String name, {BoMark? mark}) {
+    final contacts = ref.read(contactsProvider).value ?? const <Contact>[];
+    final key = foldVietnamese(name.trim());
+    final known = contacts.where((c) => foldVietnamese(c.alias) == key).firstOrNull;
+    if (known != null) {
+      _existing = true;
+      _contactId = known.id;
+    } else {
+      _existing = false;
+      _contactId = null;
+      _alias.text = name.trim();
+    }
+    if (mark != null) {
+      _marks.guess('person', mark.reason, confidence: mark.confidence, alternatives: mark.alternatives);
+    } else {
+      _marks.clear('person');
+    }
+    if (parseVndInput(_principal.text) == null) {
+      final u = _history.usualDebtAmount(name);
+      if (u != null) {
+        _filling = true;
+        _principal.text = formatVnd(u.value).replaceAll(' ₫', '');
+        _filling = false;
+        _marks.guess('amount', u.reason);
+      }
+    }
+  }
+
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) {
+    setState(() {
+      _filling = true;
+      final dir = r.get<String>('direction');
+      if (dir != null) {
+        _direction = dir == 'BORROWED' ? 'PAYABLE' : 'RECEIVABLE';
+        boMarkFrom(_marks, r, 'direction', label: (v) => v == 'BORROWED' ? 'Đi vay' : 'Cho vay');
+      }
+      final person = r.get<String>('person');
+      if (person != null) {
+        _pickPerson(
+          person,
+          mark: BoMark(
+            boReason(r, 'person'),
+            confidence: r.conf('person'),
+            alternatives: [for (final a in r.alternatives['person'] ?? const <Object>[]) BoAlt('$a', a)],
+          ),
+        );
+      }
+      final amount = r.get<int>('amount');
+      if (amount != null) {
+        _principal.text = formatVnd(amount).replaceAll(' ₫', '');
+        boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+      }
+      final due = DateTime.tryParse(r.get<String>('due_date') ?? '');
+      if (due != null) {
+        _due = due;
+        boMarkFrom(_marks, r, 'due_date', markAs: 'due', label: (v) => dateLabel(DateTime.parse('$v')));
+      }
+      final acc = r.get<String>('account_id');
+      if (acc != null) {
+        _accountId = acc;
+        boMarkFrom(_marks, r, 'account_id', markAs: 'account');
+      }
+      final note = r.get<String>('note');
+      if (note != null) {
+        _note.text = note;
+        boMarkFrom(_marks, r, 'note');
+      }
+      _filling = false;
+    });
+  }
+
   Future<void> _useExisting() async {
     final t = await pickSourceTx(
       context,
@@ -829,6 +1059,7 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
 
   @override
   void dispose() {
+    _marks.dispose();
     _alias.dispose();
     _principal.dispose();
     _note.dispose();
@@ -899,16 +1130,32 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
-        PillTabs<String>(
-          segments: const [
-            ButtonSegment(value: 'RECEIVABLE', label: Text('Cho vay')),
-            ButtonSegment(value: 'PAYABLE', label: Text('Đi vay')),
-          ],
-          selected: {_direction},
-          onSelectionChanged: (s) => setState(() {
-            _direction = s.first;
-            _fromTx = null; // the other direction needs the other kind of money
+        BoSentenceBar(
+          form: BoForm.debtCreate,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'Nam mượn 500k hẹn cuối tháng',
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'direction',
+          onAlternative: (v) => setState(() {
+            _direction = v == 'BORROWED' ? 'PAYABLE' : 'RECEIVABLE';
+            _marks.clear('direction');
           }),
+          child: PillTabs<String>(
+            segments: const [
+              ButtonSegment(value: 'RECEIVABLE', label: Text('Cho vay')),
+              ButtonSegment(value: 'PAYABLE', label: Text('Đi vay')),
+            ],
+            selected: {_direction},
+            onSelectionChanged: (s) => setState(() {
+              _direction = s.first;
+              _fromTx = null; // the other direction needs the other kind of money
+              _marks.clear('direction');
+            }),
+          ),
         ),
         const SizedBox(height: 12),
         if (contacts.isNotEmpty) ...[
@@ -925,29 +1172,49 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
           ),
           const SizedBox(height: 12),
         ],
-        if (contacts.isNotEmpty && _existing)
-          PickField<String>(
-            key: const ValueKey('contact-existing'),
-            isExpanded: true,
-            initialValue: _contactId,
-            decoration: const InputDecoration(labelText: 'Chọn người'),
-            icon: Symbols.person_rounded,
-            items: [
-              for (final c in contacts)
-                DropdownMenuItem(value: c.id, child: Text(c.alias)),
-            ],
-            onChanged: (v) => setState(() => _contactId = v),
-          )
-        else
-          LabeledField(
-            label: 'Tên người mới',
-            hint: 'Nhập tên người',
-            controller: _alias,
-            icon: Symbols.person_add_rounded,
-            required: true,
-          ),
+        BoField(
+          marks: _marks,
+          field: 'person',
+          onAlternative: (v) => setState(() => _pickPerson('$v')),
+          child: contacts.isNotEmpty && _existing
+              ? PickField<String>(
+                  key: const ValueKey('contact-existing'),
+                  isExpanded: true,
+                  initialValue: _contactId,
+                  decoration: const InputDecoration(labelText: 'Chọn người'),
+                  icon: Symbols.person_rounded,
+                  items: [
+                    for (final c in contacts)
+                      DropdownMenuItem(value: c.id, child: Text(c.alias)),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _contactId = v;
+                    _marks.clear('person');
+                  }),
+                )
+              : LabeledField(
+                  label: 'Tên người mới',
+                  hint: 'Nhập tên người',
+                  controller: _alias,
+                  icon: Symbols.person_add_rounded,
+                  required: true,
+                ),
+        ),
+        BoChips(
+          items: [for (final p in _history.people()) BoAlt(p, p)],
+          selected: contacts.where((c) => c.id == _contactId).firstOrNull?.alias,
+          onPick: (v) => setState(() => _pickPerson('$v')),
+        ),
         const SizedBox(height: 12),
-        MoneyField(controller: _principal, hint: 'Số tiền gốc'),
+        BoField(
+          marks: _marks,
+          field: 'amount',
+          onAlternative: (v) => setState(() {
+            _principal.text = formatVnd(v as int).replaceAll(' ₫', '');
+            _marks.clear('amount');
+          }),
+          child: MoneyField(controller: _principal, hint: 'Số tiền gốc'),
+        ),
         LabeledSwitch(
           label: 'Khoản cũ',
           help: 'Bật nếu đây là khoản đã có từ trước và bạn chỉ muốn ghi nhớ. MoMa sẽ không cộng hay trừ tiền ở tài khoản nào.',
@@ -973,31 +1240,60 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
           const SizedBox(height: 4),
         ],
         if (!_historical && _fromTx == null)
-          PickField<String>(
-            isExpanded: true,
-            initialValue: _accountId,
-            decoration: InputDecoration(
-              labelText: _direction == 'RECEIVABLE'
-                  ? 'Tiền đi từ tài khoản'
-                  : 'Tiền về tài khoản',
+          BoField(
+            marks: _marks,
+            field: 'account',
+            child: PickField<String>(
+              isExpanded: true,
+              initialValue: _accountId,
+              decoration: InputDecoration(
+                labelText: _direction == 'RECEIVABLE'
+                    ? 'Tiền đi từ tài khoản'
+                    : 'Tiền về tài khoản',
+              ),
+              items: [
+                for (final a in accounts)
+                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+              ],
+              onChanged: (v) => setState(() {
+                _accountId = v;
+                _marks.clear('account');
+              }),
             ),
-            items: [
-              for (final a in accounts)
-                DropdownMenuItem(value: a.id, child: Text(a.name)),
-            ],
-            onChanged: (v) => setState(() => _accountId = v),
           ),
         const SizedBox(height: 12),
-        DateField(
-          label: 'Hạn trả',
-          value: _due,
-          initialDate: DateTime.now().add(const Duration(days: 30)),
-          firstDate: DateTime.now().subtract(const Duration(days: 365)),
-          lastDate: DateTime.now().add(const Duration(days: 3650)),
-          onChanged: (d) => setState(() => _due = d),
+        BoField(
+          marks: _marks,
+          field: 'due',
+          onAlternative: (v) => setState(() {
+            _due = DateTime.tryParse('$v');
+            _marks.clear('due');
+          }),
+          child: DateField(
+            label: 'Hạn trả',
+            value: _due,
+            initialDate: DateTime.now().add(const Duration(days: 30)),
+            firstDate: DateTime.now().subtract(const Duration(days: 365)),
+            lastDate: DateTime.now().add(const Duration(days: 3650)),
+            onChanged: (d) => setState(() {
+              _due = d;
+              _marks.clear('due');
+            }),
+          ),
+        ),
+        BoChips(
+          items: boDueChips(DateTime.now()),
+          onPick: (v) => setState(() {
+            _due = v as DateTime;
+            _marks.clear('due');
+          }),
         ),
         const SizedBox(height: 12),
-        LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+        BoField(
+          marks: _marks,
+          field: 'note',
+          child: LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+        ),
         FormError(_run.error),
         const SizedBox(height: 16),
         FilledButton(

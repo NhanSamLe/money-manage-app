@@ -17,6 +17,8 @@ import '../../core/ui/labeled_field.dart';
 import '../../core/ui/select_field.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
+import '../../core/bo/bo_assist.dart';
+import '../../core/quick_parse.dart' show foldVietnamese;
 
 /// Opens the add-account form, optionally pre-filled from a [AccountPreset] (setup wizard and account list).
 /// Returns true when an account was created.
@@ -62,13 +64,54 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
 
   static const _kinds = ['CASH', 'BANK', 'WALLET', 'SAVINGS', 'CREDIT_CARD'];
 
+  final _marks = BoMarks();
+
   @override
   void dispose() {
+    _marks.dispose();
     _institution.dispose();
     _name.dispose();
     _opening.dispose();
     super.dispose();
   }
+
+  /// "Vietcombank số dư 12tr", "ví MoMo 300k": kind, bank or wallet, name and balance.
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    final kind = switch (r.get<String>('kind')) {
+      'CASH' => 'CASH',
+      'BANK' => 'BANK',
+      'EWALLET' => 'WALLET',
+      'SAVING' => 'SAVINGS',
+      'CREDIT' => 'CREDIT_CARD',
+      _ => null,
+    };
+    if (kind != null) {
+      _kind = kind;
+      boMarkFrom(_marks, r, 'kind');
+    }
+    final name = r.get<String>('name') ?? '';
+    final key = foldVietnamese(name);
+    final inst = _instOptions()
+        .where((i) => key.contains(foldVietnamese(i)) || (key.length >= 3 && foldVietnamese(i).contains(key)))
+        .firstOrNull;
+    if (_kind == 'CASH') {
+      _institution.text = 'Tiền mặt';
+    } else if (inst != null) {
+      _pickedInst = inst;
+      _institution.text = inst;
+      _marks.guess('inst', boReason(r, 'name'), confidence: 0.85);
+    }
+    if (name.isNotEmpty) {
+      _name.text = name;
+      _autoName = false;
+      boMarkFrom(_marks, r, 'name');
+    }
+    final opening = r.get<int>('opening_balance');
+    if (opening != null) {
+      _opening.text = formatVnd(opening).replaceAll(' ₫', '');
+      boMarkFrom(_marks, r, 'opening_balance', markAs: 'opening', label: (v) => formatVnd(v as int));
+    }
+  });
 
   Future<void> _save() async {
     final formOk = _form.currentState?.validate() ?? false;
@@ -133,6 +176,13 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
               ],
             ),
             const SizedBox(height: 16),
+            BoSentenceBar(
+              form: BoForm.account,
+              onFill: _applyBo,
+              // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+              example: 'Vietcombank số dư 12tr',
+            ),
+            const SizedBox(height: 16),
             PickField<String>(
               initialValue: _kind,
               decoration: const InputDecoration(labelText: 'Loại tài khoản'),
@@ -187,7 +237,10 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
             ],
             if (_kind != 'CASH') ...[
               const SizedBox(height: 16),
-              PickField<String>(
+              BoField(
+                marks: _marks,
+                field: 'inst',
+                child: PickField<String>(
                 key: ValueKey('inst-$_kind'),
                 initialValue: _pickedInst,
                 decoration: const InputDecoration(
@@ -211,7 +264,9 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
                   } else {
                     _institution.text = '';
                   }
+                  _marks.clear('inst');
                 }),
+              ),
               ),
               if (_pickedInst == _other) ...[
                 const SizedBox(height: 16),
@@ -229,24 +284,36 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
               ],
             ],
             const SizedBox(height: 16),
-            LabeledField(
-              label: 'Tên tài khoản',
-              hint: 'Nhập tên gợi nhớ',
-              controller: _name,
-              icon: Symbols.edit_rounded,
-              required: true,
-              textInputAction: TextInputAction.next,
-              onChanged: (_) => _autoName = false,
-              validator: V.all([
-                V.required('tên tài khoản'),
-                V.maxLength(60, 'Tên'),
-              ]),
+            BoField(
+              marks: _marks,
+              field: 'name',
+              child: LabeledField(
+                label: 'Tên tài khoản',
+                hint: 'Nhập tên gợi nhớ',
+                controller: _name,
+                icon: Symbols.edit_rounded,
+                required: true,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  _autoName = false;
+                  _marks.clear('name');
+                },
+                validator: V.all([
+                  V.required('tên tài khoản'),
+                  V.maxLength(60, 'Tên'),
+                ]),
+              ),
             ),
             const SizedBox(height: 16),
-            MoneyField(
-              controller: _opening,
-              hint: 'Số dư hiện tại',
-              optional: true,
+            BoField(
+              marks: _marks,
+              field: 'opening',
+              child: MoneyField(
+                controller: _opening,
+                hint: 'Số dư hiện tại',
+                optional: true,
+                onChanged: (_) => _marks.clear('opening'),
+              ),
             ),
             const SizedBox(height: 20),
             ActionButtons(

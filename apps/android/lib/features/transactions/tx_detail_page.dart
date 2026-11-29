@@ -27,6 +27,7 @@ import '../splits/split_card.dart' show TxSplitCard, runBillAnalysis;
 import '../classify/classify_page.dart' show unclearProvider;
 import '../planning/debts_view.dart' show openDebt;
 import '../collect/collect.dart' show TxSettlementSection;
+import '../../core/bo/bo_assist.dart' show BoChips, boCancelReasons;
 
 /// How a transaction entered the ledger (server column `source`, migration 009).
 String txSourceLabel(MomaTx tx) => switch (tx.source) {
@@ -763,6 +764,11 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             labelText: 'Lý do hủy',
             errorText: _error,
           ),
+        ),
+        BoChips(
+          items: boCancelReasons,
+          selected: _ctrl.text.trim(),
+          onPick: (v) => setState(() => _ctrl.text = '$v'),
         ),
       ],
     ),

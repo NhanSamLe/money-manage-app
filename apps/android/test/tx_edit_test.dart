@@ -125,7 +125,7 @@ void main() {
     (tester) async {
       final api = _EditApi();
       await _open(tester, api, _tx({}));
-      await tester.enterText(find.byType(TextField).first, '70000');
+      await tester.enterText(find.byType(TextField).at(1), '70000');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-edit')));
       await tester.pumpAndSettle();
@@ -144,7 +144,7 @@ void main() {
   ) async {
     final api = _EditApi();
     await _open(tester, api, _tx({}));
-    await tester.enterText(find.byType(TextField).first, '0');
+    await tester.enterText(find.byType(TextField).at(1), '0');
     await tester.pumpAndSettle();
     expect(find.text('Nhập số tiền lớn hơn 0'), findsOneWidget);
     expect(_saveButton(tester).onPressed, isNull);

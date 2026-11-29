@@ -22,6 +22,7 @@ import '../splits/split_models.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/ui/text_format.dart';
+import '../../core/bo/bo_assist.dart';
 
 class RecurringView extends ConsumerWidget {
   const RecurringView({super.key});
@@ -284,13 +285,85 @@ class _RecurringSheetState extends ConsumerState<_RecurringSheet> {
   String? _categoryId;
   DateTime _next = DateTime.now().add(const Duration(days: 1));
   final String _id = ApiClient.newId();
+  final _marks = BoMarks();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final h = await boHistoryOf(ref);
+      final accounts = ref.read(accountsProvider).value ?? const <Account>[];
+      if (!mounted) return;
+      final a = h.account(accounts);
+      if (a != null && _accountId == null) {
+        setState(() {
+          _accountId = a.value;
+          _marks.guess('account', a.reason);
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _marks.dispose();
     _name.dispose();
     _amount.dispose();
     super.dispose();
   }
+
+  /// Next date for "ngày 5 hàng tháng" / "thứ 2 hàng tuần" (never today or earlier).
+  static DateTime nextFor({int? dayOfMonth, int? weekday, DateTime? now}) {
+    final n = now ?? DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    if (weekday != null) return today.add(Duration(days: (weekday - today.weekday + 6) % 7 + 1));
+    if (dayOfMonth != null) {
+      DateTime at(int y, int m) => DateTime(y, m, dayOfMonth.clamp(1, DateTime(y, m + 1, 0).day));
+      final thisMonth = at(today.year, today.month);
+      return thisMonth.isAfter(today) ? thisMonth : at(today.year, today.month + 1);
+    }
+    return today.add(const Duration(days: 1));
+  }
+
+  void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) => setState(() {
+    final kind = r.get<String>('kind');
+    if (kind != null && _kind != 'TRANSFER') {
+      _kind = kind;
+      boMarkFrom(_marks, r, 'kind', label: (v) => v == 'INCOME' ? 'Thu' : 'Chi');
+    }
+    final name = r.get<String>('name');
+    if (name != null) {
+      _name.text = name;
+      boMarkFrom(_marks, r, 'name');
+    }
+    final amount = r.get<int>('amount');
+    if (amount != null) {
+      _amount.text = formatVnd(amount).replaceAll(' ₫', '');
+      boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+    }
+    final fq = r.get<String>('frequency');
+    if (fq == 'WEEKLY' || fq == 'MONTHLY' || fq == 'YEARLY') {
+      _interval = fq!;
+      boMarkFrom(_marks, r, 'frequency', markAs: 'interval');
+    }
+    final start = DateTime.tryParse(r.get<String>('start_date') ?? '');
+    final dom = r.get<int>('day_of_month');
+    final wd = r.get<int>('weekday');
+    if (start != null || dom != null || wd != null) {
+      _next = start ?? nextFor(dayOfMonth: dom, weekday: wd);
+      _marks.guess('next', boReason(r, 'next'), confidence: 0.85);
+    }
+    final cat = r.get<String>('category_id');
+    if (cat != null) {
+      _categoryId = cat;
+      boMarkFrom(_marks, r, 'category_id', markAs: 'category');
+    }
+    final acc = r.get<String>('account_id');
+    if (acc != null) {
+      _accountId = acc;
+      boMarkFrom(_marks, r, 'account_id', markAs: 'account');
+    }
+  });
 
   Future<void> _submit() async {
     final amount = parseVndInput(_amount.text);
@@ -341,6 +414,13 @@ class _RecurringSheetState extends ConsumerState<_RecurringSheet> {
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
+        BoSentenceBar(
+          form: BoForm.recurring,
+          onFill: _applyBo,
+          // ui-guard-allow: example of what the owner may say (ⓘ dialog only)
+          example: 'tiền nhà 5tr ngày 5 hàng tháng',
+        ),
+        const SizedBox(height: 12),
         PillTabs<String>(
           segments: const [
             ButtonSegment(value: 'EXPENSE', label: Text('Chi')),
@@ -354,19 +434,57 @@ class _RecurringSheetState extends ConsumerState<_RecurringSheet> {
           }),
         ),
         const SizedBox(height: 12),
-        LabeledField(label: 'Tên', hint: 'Nhập tên', controller: _name),
-        const SizedBox(height: 12),
-        MoneyField(controller: _amount),
-        const SizedBox(height: 12),
-        PickField<String>(
-          isExpanded: true,
-          initialValue: _accountId,
-          decoration: const InputDecoration(labelText: 'Tài khoản'),
-          items: [
-            for (final a in accounts)
-              DropdownMenuItem(value: a.id, child: Text(a.name)),
+        BoField(
+          marks: _marks,
+          field: 'name',
+          child: LabeledField(
+            label: 'Tên',
+            hint: 'Nhập tên',
+            controller: _name,
+            onChanged: (_) => _marks.clear('name'),
+          ),
+        ),
+        BoChips(
+          items: const [
+            BoAlt('Tiền nhà', 'Tiền nhà'),
+            BoAlt('Internet', 'Internet'),
+            BoAlt('Điện thoại', 'Điện thoại'),
+            BoAlt('Học phí', 'Học phí'),
+            BoAlt('Lương', 'Lương'),
           ],
-          onChanged: (v) => setState(() => _accountId = v),
+          selected: _name.text.trim(),
+          onPick: (v) => setState(() {
+            _name.text = '$v';
+            if (v == 'Lương') _kind = 'INCOME';
+            _marks.clear('name');
+          }),
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'amount',
+          child: MoneyField(
+            controller: _amount,
+            onChanged: (_) => _marks.clear('amount'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        BoField(
+          marks: _marks,
+          field: 'account',
+          child: PickField<String>(
+            isExpanded: true,
+            initialValue: _accountId,
+            decoration: const InputDecoration(labelText: 'Tài khoản'),
+            items: [
+              for (final a in accounts)
+                DropdownMenuItem(value: a.id, child: Text(a.name)),
+            ],
+            onChanged: (v) => setState(() {
+              _accountId = v;
+              _marks.clear('account');
+            }),
+          ),
         ),
         const SizedBox(height: 12),
         if (_kind == 'TRANSFER')
@@ -381,15 +499,22 @@ class _RecurringSheetState extends ConsumerState<_RecurringSheet> {
             onChanged: (v) => setState(() => _toAccountId = v),
           )
         else
-          PickField<String>(
-            isExpanded: true,
-            initialValue: _categoryId,
-            decoration: const InputDecoration(labelText: 'Danh mục'),
-            items: [
-              for (final c in cats)
-                DropdownMenuItem(value: c.id, child: Text(c.name)),
-            ],
-            onChanged: (v) => setState(() => _categoryId = v),
+          BoField(
+            marks: _marks,
+            field: 'category',
+            child: PickField<String>(
+              isExpanded: true,
+              initialValue: _categoryId,
+              decoration: const InputDecoration(labelText: 'Danh mục'),
+              items: [
+                for (final c in cats)
+                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: (v) => setState(() {
+                _categoryId = v;
+                _marks.clear('category');
+              }),
+            ),
           ),
         const SizedBox(height: 12),
         PillTabs<String>(
@@ -402,22 +527,43 @@ class _RecurringSheetState extends ConsumerState<_RecurringSheet> {
           onSelectionChanged: (s) => setState(() => _interval = s.first),
         ),
         const SizedBox(height: 12),
-        ListTile(
-          tileColor: context.pal.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+        BoField(
+          marks: _marks,
+          field: 'next',
+          child: ListTile(
+            tileColor: context.pal.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            leading: const Icon(Symbols.event_rounded),
+            title: Text('Kỳ đầu tiên: ${dateLabel(_next)}'),
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _next,
+                firstDate: DateTime.now().subtract(const Duration(days: 31)),
+                lastDate: DateTime.now().add(const Duration(days: 3650)),
+              );
+              if (d != null) {
+                setState(() {
+                  _next = d;
+                  _marks.clear('next');
+                });
+              }
+            },
           ),
-          leading: const Icon(Symbols.event_rounded),
-          title: Text('Kỳ đầu tiên: ${dateLabel(_next)}'),
-          onTap: () async {
-            final d = await showDatePicker(
-              context: context,
-              initialDate: _next,
-              firstDate: DateTime.now().subtract(const Duration(days: 31)),
-              lastDate: DateTime.now().add(const Duration(days: 3650)),
-            );
-            if (d != null) setState(() => _next = d);
-          },
+        ),
+        BoChips(
+          items: [
+            for (final d in const [1, 5, 10, 15])
+              BoAlt('Ngày $d hàng tháng', nextFor(dayOfMonth: d)),
+          ],
+          selected: _next,
+          onPick: (v) => setState(() {
+            _next = v as DateTime;
+            _interval = 'MONTHLY';
+            _marks.clear('next');
+          }),
         ),
         FormError(_run.error),
         const SizedBox(height: 16),
