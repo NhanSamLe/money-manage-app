@@ -13,3 +13,11 @@
 -keep class com.google.android.gms.internal.mlkit_common.** { *; }
 -keep class com.google_mlkit_commons.** { *; }
 -keep class com.google_mlkit_text_recognition.** { *; }
+
+# WorkManager (background sync / reminders) opens its Room database through reflection (Class.forName of
+# "<canonicalName>_Impl"); R8 renamed/removed it and the release app crashed at startup.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class androidx.work.** { *; }
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.paging.**
