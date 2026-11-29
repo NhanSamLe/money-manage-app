@@ -15,8 +15,7 @@ Bạn làm theo thứ tự dưới đây.
 3. Dán toàn bộ nội dung file:
    `supabase/pending/apply-1.2.1-tu-023-den-031.sql`
 4. Bấm Run.
-5. Nếu có thêm file `supabase/pending/apply-032.sql` thì chạy tiếp file đó.
-6. Nhắn tôi: "đã chạy SQL".
+5. Nhắn tôi: "đã chạy SQL".
 
 Sau khi bạn nhắn, tôi sẽ:
 - Triển khai API mới.
@@ -82,7 +81,14 @@ Sau khi tạo khóa DeepSeek mới:
 
 Sau khi tạo SePay token mới: làm tương tự với `SEPAY_API_TOKEN`.
 
-## Bước 7 - Tùy chọn thêm
+## Bước 7 - Sao lưu khóa ký app (bắt buộc, một lần)
+
+Thư mục `C:\Users\Le Dao Nhan Sam\MoMa-keys` chứa khóa ký MoMa và LiMa (mới tạo `lima-release.jks`).
+- Chép cả thư mục vào USB hoặc kho mật khẩu riêng.
+- Không đưa lên GitHub, Google Drive công khai hay chat.
+- Mất khóa này thì điện thoại không cài được bản cập nhật mới, phải gỡ app và cài lại.
+
+## Bước 8 - Tùy chọn thêm
 
 - Supabase → Authentication → JWT expiry: đặt 900 (15 phút) để phiên đăng nhập bị lộ hết hạn nhanh.
 - Giá vàng BTMC: nếu có khóa BTMC, thêm secret GitHub `MOMA_BTMC_KEY`. Không có thì bỏ qua, tin giá vàng vẫn lấy từ nguồn khác.
