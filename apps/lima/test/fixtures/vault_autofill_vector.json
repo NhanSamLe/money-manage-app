@@ -1,0 +1,21 @@
+{
+  "_": "Made by the Dart vault (VaultCrypto, small Argon2id params). The Kotlin autofill must unlock it with the master password and open the item.",
+  "master": "Ngựa-vằn-tím-2026!",
+  "envelope": {
+    "kdf": "ARGON2ID",
+    "kdf_params": {
+      "m": 256,
+      "t": 2,
+      "p": 2
+    },
+    "salt": "ZGsYUytX5iW+ytY4Q8poTw==",
+    "wrapped_key": "JC5Ffi/RJjoZv8sV5HHLIYfm/orgVJHyGLSFNC3i3vPxh5Q52nNJylp8EmI2CMESD5P6jv49bSVH0hYs",
+    "wrapped_key_recovery": "y+/3005Pl1qz4mOj+hpKkVZxGjbK3zXjsZqDXGRgomgeLkBxjS+nHk+KiMmlv/5/LEwemCJn3s5ItrW3",
+    "recovery_salt": "wGICWaEofFWVucne5iKrVQ==",
+    "verifier": "vd21YCI4E5eU6cshcM+vxapYNulbAyAwe08M7XM6nGc9Mk1DbnYkZmU=",
+    "alg": "AES-256-GCM"
+  },
+  "item_ciphertext": "nCNcz5frBZ+riDwahIRKWsj7PKXm/qGxpWOObP1cvuUX5ykaPL7JSY69vOWybziygD9L3MmLGjzAPnyhHESoBFYbyVcAJYvT9Vm76aWJxMAG1BXgwdCqSncKN8m6ABrpaJTWkk6AV+vYMiU7x8tMNvtN/nqA34wIhHI7EnmzX6mBbWq+syNcCkM4JvzqyEm/X9fOU+7NJZ2SHbMTyQW6Danqkkbm/cIx+OidyOtEWpwBFnWQ3QstRsK6EZqZm9soJc9NeMhY8iRArcjwBTnwbyLFRj7Hj2XZXbVyoWxd/GiVtPZgN9oQtwUK0tUmtBmIldkYSjmLmWKv3nM2O+ac3ION/9sIguPCU2ZNq3fa5q5euRwGqxS6uvrZFl/esKvT/o0KO3oa1yHbVTX8jRTzA9gWtA==",
+  "item_password": "Pa55-wörd-xyz",
+  "data_key_b64": "WlB5PGBt8QaTyDb46PMXhy4QKx6CF5yhAfD4fuzNu3Y="
+}

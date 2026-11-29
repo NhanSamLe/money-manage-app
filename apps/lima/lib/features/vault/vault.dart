@@ -7,6 +7,9 @@ import 'package:cryptography/cryptography.dart';
 import '../../core/api.dart';
 import '../../core/life_native.dart';
 import '../journal/journal_crypto.dart';
+import 'vault_domains.dart';
+
+export 'vault_domains.dart';
 
 /// "Két mật khẩu" (D-033). Zero-knowledge, same vetted envelope as the journal but its own key and stronger KDF:
 /// - a separate master password ("Mật khẩu chính"), never stored and never sent;
@@ -19,6 +22,56 @@ class VaultCrypto extends JournalCrypto {
       : super(verifierText: 'lima-vault-v1', recoveryInfo: 'lima-vault-recovery');
   static const kdfMemoryKiB = 65536;
   static const kdfIterations = 3;
+
+  /// Upper bounds for the KDF parameters the server sends back (audit PR-L-03): a hostile server must not be able to
+  /// make the phone allocate gigabytes or spin for minutes. Same bounds as the native autofill unlock (VaultCipher.kt).
+  static const maxMemoryKiB = 262144;
+  static const maxIterations = 10;
+  static const maxParallelism = 4;
+
+  static void checkParams(Map<String, Object?> env) {
+    final p = (env['kdf_params'] as Map?)?.cast<String, Object?>() ?? const {};
+    final m = (p['m'] as num?)?.toInt() ?? kdfMemoryKiB;
+    final t = (p['t'] as num?)?.toInt() ?? kdfIterations;
+    final par = (p['p'] as num?)?.toInt() ?? 1;
+    if (m < 8 || m > maxMemoryKiB || t < 1 || t > maxIterations || par < 1 || par > maxParallelism) throw VaultTamperedException();
+  }
+
+  @override
+  Future<SecretKey> unlock(String passcode, Map<String, Object?> env) async {
+    checkParams(env);
+    return super.unlock(passcode, env);
+  }
+}
+
+/// The envelope from the server is out of bounds (never a wrong-password case).
+class VaultTamperedException extends VaultLockedException {
+  @override
+  String toString() => 'Dữ liệu két trên máy chủ không hợp lệ';
+}
+
+/// An app linked to a login: package name + SHA-256 of its signing certificate (lowercase hex). Autofill fills an
+/// app only when both match.
+class VaultApp {
+  const VaultApp(this.package, this.certSha256);
+  final String package;
+  final String certSha256;
+  static final _pkg = RegExp(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
+  static final _cert = RegExp(r'^[0-9a-f]{64}$');
+
+  /// Null when the entry is not a valid link (no certificate → never usable for autofill).
+  static VaultApp? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final p = '${j['package'] ?? ''}';
+    final c = '${j['cert_sha256'] ?? ''}'.replaceAll(':', '').toLowerCase();
+    return _pkg.hasMatch(p) && _cert.hasMatch(c) ? VaultApp(p, c) : null;
+  }
+
+  Map<String, Object?> toJson() => {'package': package, 'cert_sha256': certSha256};
+  @override
+  bool operator ==(Object other) => other is VaultApp && other.package == package && other.certSha256 == certSha256;
+  @override
+  int get hashCode => Object.hash(package, certSha256);
 }
 
 class VaultLockedException implements Exception {
@@ -26,19 +79,42 @@ class VaultLockedException implements Exception {
   String toString() => 'Mật khẩu chính không đúng';
 }
 
-/// One login (plaintext only in memory while the vault is open).
+/// One login (plaintext only in memory while the vault is open). The JSON lives only inside the item's ciphertext:
+/// {title, username, password, url, note, updated, apps: [{package, cert_sha256}], domains: [...]}; keys this
+/// version does not know are kept as they are ([extra]) so an older and a newer app never erase each other's fields.
 class VaultItem {
-  const VaultItem({required this.id, required this.title, this.username = '', this.password = '', this.url = '', this.note = '', this.version = 0, this.updatedAt});
+  const VaultItem({
+    required this.id,
+    required this.title,
+    this.username = '',
+    this.password = '',
+    this.url = '',
+    this.note = '',
+    this.version = 0,
+    this.updatedAt,
+    this.apps = const [],
+    this.domains = const [],
+    this.extra = const {},
+  });
+  static const known = {'title', 'username', 'password', 'url', 'note', 'updated', 'apps', 'domains'};
   factory VaultItem.fromJson(String id, int version, Map<String, Object?> j) => VaultItem(
         id: id,
-        title: '${j['title'] ?? ''}',
-        username: '${j['username'] ?? ''}',
-        password: '${j['password'] ?? ''}',
-        url: '${j['url'] ?? ''}',
-        note: '${j['note'] ?? ''}',
+        title: _s(j['title']),
+        username: _s(j['username']),
+        password: _s(j['password']),
+        url: _s(j['url']),
+        note: _s(j['note']),
         version: version,
-        updatedAt: DateTime.tryParse('${j['updated'] ?? ''}'),
+        updatedAt: DateTime.tryParse(_s(j['updated'])),
+        apps: [
+          for (final a in (j['apps'] is List ? j['apps'] as List : const [])) ?VaultApp.fromJson(a),
+        ],
+        domains: {
+          for (final d in (j['domains'] is List ? j['domains'] as List : const [])) if (VaultDomains.registrable('$d') != null) ?VaultDomains.normalizeHost('$d'),
+        }.toList(),
+        extra: {for (final e in j.entries) if (!known.contains(e.key)) e.key: e.value},
       );
+  static String _s(Object? v) => v == null ? '' : '$v';
   final String id;
   final String title;
   final String username;
@@ -47,8 +123,21 @@ class VaultItem {
   final String note;
   final int version;
   final DateTime? updatedAt;
-  Map<String, Object?> toJson() => {'title': title, 'username': username, 'password': password, 'url': url, 'note': note, 'updated': (updatedAt ?? DateTime.now()).toIso8601String()};
-  VaultItem copyWith({String? title, String? username, String? password, String? url, String? note, int? version}) => VaultItem(
+  final List<VaultApp> apps;
+  final List<String> domains;
+  final Map<String, Object?> extra;
+  Map<String, Object?> toJson() => {
+        ...extra,
+        'title': title,
+        'username': username,
+        'password': password,
+        'url': url,
+        'note': note,
+        'updated': (updatedAt ?? DateTime.now()).toIso8601String(),
+        'apps': [for (final a in apps) a.toJson()],
+        'domains': domains,
+      };
+  VaultItem copyWith({String? title, String? username, String? password, String? url, String? note, int? version, List<VaultApp>? apps, List<String>? domains}) => VaultItem(
         id: id,
         title: title ?? this.title,
         username: username ?? this.username,
@@ -57,6 +146,9 @@ class VaultItem {
         note: note ?? this.note,
         version: version ?? this.version,
         updatedAt: DateTime.now(),
+        apps: apps ?? this.apps,
+        domains: domains ?? this.domains,
+        extra: extra,
       );
 }
 
@@ -121,10 +213,25 @@ class VaultRepository {
     envelopeVersion = (envelope?['version'] as num?)?.toInt() ?? envelopeVersion + 1;
   }
 
+  /// The server's rows as they are ({id, ciphertext, deleted, version, updated_at}): ciphertext only, for the
+  /// autofill offline copy.
+  Future<List<Object?>> rows() async => List<Object?>.of((await api.get('/life/vault/items')) as List? ?? const []);
+
+  /// Upload a row that is already ciphertext (sealed by autofill or the CSV import). Returns the new version.
+  Future<int> putCiphertext(String id, String ciphertext, {int expectedVersion = 0}) async {
+    final r = (await api.put('/life/vault/items', {'id': id, 'ciphertext': ciphertext, if (expectedVersion > 0) 'expected_version': expectedVersion}) as Map?)
+        ?.cast<String, Object?>();
+    return (r?['version'] as num?)?.toInt() ?? expectedVersion + 1;
+  }
+
+  /// Rows behind the last [items] call (pushed to the autofill offline copy).
+  List<Object?> lastRows = const [];
+
   Future<List<VaultItem>> items(SecretKey key) async {
-    final rows = await api.get('/life/vault/items');
+    final rows = await this.rows();
+    lastRows = rows;
     final out = <VaultItem>[];
-    for (final r in (rows as List? ?? const [])) {
+    for (final r in rows) {
       final m = (r as Map).cast<String, Object?>();
       if (m['deleted'] == true || m['ciphertext'] == null) continue;
       try {

@@ -362,6 +362,8 @@ void main() {
         '.widgets.QuickLogWidget',
         '.widgets.MoodWidget',
         '.widgets.CheckinTileService',
+        // Password-vault autofill: bound by the system only (BIND_AUTOFILL_SERVICE).
+        '.autofill.LimaAutofillService',
       };
       for (final m in comp.allMatches(manifest)) {
         final attrs = m.group(2)!;
@@ -375,6 +377,7 @@ void main() {
     test('exported services are protected by system bind permissions', () {
       expect(manifest, contains('android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"'));
       expect(manifest, contains('android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"'));
+      expect(manifest, contains('android:permission="android.permission.BIND_AUTOFILL_SERVICE"'));
     });
 
     test('dropped integrations left no permissions behind', () {

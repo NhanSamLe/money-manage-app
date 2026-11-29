@@ -137,6 +137,35 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+        <!-- Password vault autofill (docs/security/vault-autofill.md). Exported only because the system must bind it,
+             and only the system can (BIND_AUTOFILL_SERVICE). The unlock / save screens are reached only through
+             LiMa's own immutable PendingIntents, so they are not exported. -->
+        <service
+            android:name=".autofill.LimaAutofillService"
+            android:exported="true"
+            android:label="LiMa - Két mật khẩu"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService"/>
+            </intent-filter>
+            <meta-data android:name="android.autofill" android:resource="@xml/lima_autofill_service"/>
+        </service>
+        <activity
+            android:name=".autofill.VaultUnlockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="vn.lima.app.autofill"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:windowSoftInputMode="adjustResize"/>
+        <activity
+            android:name=".autofill.VaultSaveActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="vn.lima.app.autofill"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:windowSoftInputMode="adjustResize"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -161,6 +190,12 @@
         <intent>
             <action android:name="android.intent.action.DIAL"/>
             <data android:scheme="tel"/>
+        </intent>
+        <!-- Vault autofill: read the signing certificate / name / icon of the app asking to be filled (apps with a
+             launcher icon). Narrower than QUERY_ALL_PACKAGES. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

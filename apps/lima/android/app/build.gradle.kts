@@ -87,4 +87,9 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.work:work-runtime-ktx:2.8.1")
+    // Password-vault autofill: inline suggestion chips on Android 11+ keyboards.
+    implementation("androidx.autofill:autofill:1.1.0")
+    // JVM unit tests for the autofill matching / crypto rules (src/test). org.json: the real one, not the Android stub.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20180813")
 }
