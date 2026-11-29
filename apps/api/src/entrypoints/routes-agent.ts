@@ -2,7 +2,7 @@ import type { Context, Hono } from "hono";
 import type { Config } from "../bootstrap/config";
 import type { CommandContext, FinanceGateway } from "../modules/ledger/ports";
 import { THINKING_EXTRA_TOKENS, actualMicro, buildRequestBody, callJson, estimateMicro, needsThinking, parseModelJson, type ProviderCall } from "../modules/ai/assistant";
-import {
+import { debtDetail,
   AGENT_MAX_OUTPUT_TOKENS,
   AgentRequest,
   MAX_LOOKUP_ROUNDS,
@@ -171,7 +171,7 @@ async function runLookups(d: AgentDeps, owner: string, ctx: AgentContext, steps:
         break;
       }
       case "DEBTS":
-        out.push({ what: f.what, results: ctx.debts.map((x) => ({ id: x.id, type: x.direction, who: x.contact_alias, remaining: x.remaining, state: x.state, version: x.version, payments: (x.payments ?? []).filter((p) => !p.reversed) })) });
+        out.push({ what: f.what, results: ctx.debts.map((x) => ({ id: x.id, type: x.direction, who: x.contact_alias, remaining: x.remaining, ...debtDetail(x), state: x.state, version: x.version, payments: (x.payments ?? []).filter((p) => !p.reversed) })) });
         break;
       case "RECURRING":
         out.push({ what: f.what, results: (ctx.recurring ?? []).map((r) => ({ id: r.id, name: r.name, version: r.version, occurrences: r.occurrences })) });

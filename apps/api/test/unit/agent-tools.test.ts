@@ -121,7 +121,8 @@ describe("CMD safety", () => {
       },
       ctx,
     );
-    expect(r.actions.map((a) => a.type)).toEqual(["ASK", "ASK", "ASK", "ASK"]);
+    // Every bad step becomes a question and nothing runs; two identical questions are shown once.
+    expect(r.actions.map((a) => a.type)).toEqual(["ASK", "ASK", "ASK"]);
   });
 
   it("chains: a later step may use an earlier step's result; TX_CREATE is always attributed to the AI", () => {
