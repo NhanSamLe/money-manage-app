@@ -190,7 +190,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // NAV-01: settings left the bottom bar (the tab is "Kế hoạch" now); opened from the avatar and the gear.
       GoRoute(
         path: '/settings',
-        builder: (_, _) => const SettingsPage(showBack: true),
+        builder: (_, _) => const Scaffold(body: SettingsPage(showBack: true)),
       ),
       GoRoute(
         path: '/tx/:id',
