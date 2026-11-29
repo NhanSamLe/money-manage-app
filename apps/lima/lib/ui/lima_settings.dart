@@ -20,14 +20,14 @@ class LimaSettingsGroup extends StatelessWidget {
         child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.muted)),
       ),
       Container(
-        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(LimaRadius.card), boxShadow: LimaShadow.card(p)),
+        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(LimaRadius.card), border: LimaShadow.outline(p), boxShadow: LimaShadow.card(p)),
         clipBehavior: Clip.antiAlias,
         child: Material(
           type: MaterialType.transparency,
           child: Column(children: [
             for (final (i, c) in children.indexed) ...[
               c,
-              if (i < children.length - 1) Divider(height: 1, indent: 64, color: p.border),
+              if (i < children.length - 1) Divider(height: 1, indent: LimaSpace.l + LimaIconSpec.tileSize + LimaSpace.m, color: p.border),
             ],
           ]),
         ),
@@ -54,7 +54,7 @@ class LimaSettingsItem extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: LimaSpace.l, vertical: LimaSpace.m),
         child: Row(children: [
-          LimaIconTile(icon: icon, size: 36),
+          LimaListIcon(icon: icon),
           const SizedBox(width: LimaSpace.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

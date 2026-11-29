@@ -344,6 +344,7 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
         child: SafeArea(
           child: LimaHeaderArea(
             art: LimaHeaderKind.journal,
+            show: _key == null,
             child: Column(children: [
               LimaHeader(title: 'Nhật ký', actionIcon: _key == null ? null : Symbols.lock_rounded, actionLabel: 'Khóa nhật ký', action: () => _setKey(null)),
               Expanded(child: body),

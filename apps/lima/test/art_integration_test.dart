@@ -84,13 +84,13 @@ void main() {
     ]);
   });
 
-  testWidgets('Hôm nay: sky backdrop, header art, Bơ waving in the morning, empty schedule illustration', (t) async {
+  testWidgets('Hôm nay: sky glow, no header art behind the actions, Bơ waving in the morning, empty schedule illustration', (t) async {
     tall(t);
     final server = FakeServer()..routes['GET /life/day'] = (_) => emptyDay();
     await t.pumpWidget(host(server, TodayPage(now: DateTime(2026, 11, 30, 8))));
     await t.pumpAndSettle();
     expect(find.byType(LimaBackdrop), findsOneWidget);
-    expect(find.byType(LimaHeaderArt), findsOneWidget);
+    expect(find.byType(LimaHeaderArt), findsNothing); // header art would sit behind the bell and settings buttons
     final c = t.widget<Companion>(find.byKey(const ValueKey('today-companion')));
     expect(c.state, CompanionState.wave);
     expect(c.accent, CompanionAccent.sunrise);
@@ -98,12 +98,12 @@ void main() {
     expect(find.text('Nhắn cho Bơ để xếp lịch'), findsOneWidget);
   });
 
-  testWidgets('Thói quen: header art, empty illustration; a streak gets Bơ celebrating', (t) async {
+  testWidgets('Thói quen: no header art behind the + button, empty illustration; a streak gets Bơ celebrating', (t) async {
     tall(t);
     final server = FakeServer()..routes['GET /life/habits'] = (_) => [];
     await t.pumpWidget(host(server, const HabitsPage()));
     await t.pumpAndSettle();
-    expect(find.byType(LimaHeaderArt), findsOneWidget);
+    expect(find.byType(LimaHeaderArt), findsNothing);
     expect(find.byWidgetPredicate((w) => w is LimaIllustration && w.kind == LimaIllustrationKind.emptyHabits), findsOneWidget);
 
     final s2 = FakeServer()

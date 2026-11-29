@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
+import '../../ui/lima_logo.dart';
 import '../lock/lock_controller.dart';
 import '../lock/lock_services.dart';
 import '../onboarding/onboarding_store.dart';
@@ -69,25 +70,8 @@ class _SplashPageState extends ConsumerState<SplashPage> with SingleTickerProvid
             ),
             Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(
-                  width: 112,
-                  height: 112,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      key: const ValueKey('splash-logo'),
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(gradient: LimaGradients.sunrise, borderRadius: BorderRadius.circular(32), boxShadow: LimaShadow.raised(p)),
-                    ),
-                    // The sun rises from the logo's foot to its place.
-                    Positioned(
-                      right: 18,
-                      top: 18 + 40 * (1 - sun),
-                      child: Opacity(opacity: sun.clamp(0.0, 1.0), child: Container(width: 22, height: 22, decoration: const BoxDecoration(color: Color(0xFFFFF6C7), shape: BoxShape.circle))),
-                    ),
-                    const Positioned.fill(child: _LogoL()),
-                  ]),
-                ),
+                // The sun rises from the logo's foot to its place.
+                LimaLogo(key: const ValueKey('splash-logo'), size: 112, sun: sun),
                 const SizedBox(height: LimaSpace.l),
                 Opacity(
                   opacity: word,
@@ -104,36 +88,4 @@ class _SplashPageState extends ConsumerState<SplashPage> with SingleTickerProvid
       ),
     );
   }
-}
-
-/// The white "L" of the LiMa logo (same path as the launcher icon, 512-unit space).
-class _LogoL extends StatelessWidget {
-  const _LogoL();
-  @override
-  Widget build(BuildContext context) => CustomPaint(painter: _LPainter());
-}
-
-class _LPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final k = size.width / 512;
-    final path = Path()
-      ..moveTo(176 * k, 128 * k)
-      ..lineTo(176 * k, 330 * k)
-      ..cubicTo(176 * k, 362 * k, 192 * k, 376 * k, 226 * k, 376 * k)
-      ..lineTo(300 * k, 376 * k)
-      ..cubicTo(340 * k, 376 * k, 366 * k, 356 * k, 384 * k, 318 * k);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 58 * k
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

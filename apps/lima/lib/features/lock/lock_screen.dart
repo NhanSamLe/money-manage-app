@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/lima_tokens.dart';
 import '../../ui/art/art.dart';
 import '../../ui/lima_feedback.dart';
+import '../../ui/lima_logo.dart';
 import 'lock_controller.dart';
 import 'lock_services.dart';
 import 'pin_pad.dart';
@@ -144,12 +145,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(onPressed: () => widget.onDone!(false), style: TextButton.styleFrom(foregroundColor: Colors.white), child: const Text('Hủy')),
                   ),
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .22), borderRadius: BorderRadius.circular(24)),
-                  child: const LimaIcon(LimaIcons.sun, color: Colors.white, size: 40, duotone: false),
-                ),
+                const LimaLogo(size: 72, tile: false),
                 const SizedBox(height: LimaSpace.l),
                 const Text('Nhập mã PIN để mở LiMa', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: LimaType.subTitle, fontWeight: FontWeight.w800)),
                 const SizedBox(height: LimaSpace.xl),

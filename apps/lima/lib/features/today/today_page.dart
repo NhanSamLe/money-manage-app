@@ -121,9 +121,7 @@ class TodayPage extends ConsumerWidget {
       animate: LimaAmbient.enabled,
       child: SafeArea(
         bottom: false,
-        child: LimaHeaderArea(
-          art: LimaHeaderKind.today,
-          child: Column(children: [
+        child: Column(children: [
           LimaHeader(
             root: true,
             overline: Fmt.dayLong(n),
@@ -159,7 +157,6 @@ class TodayPage extends ConsumerWidget {
             ),
           ),
         ]),
-        ),
       ),
     );
   }
@@ -217,21 +214,25 @@ class _TodayBody extends ConsumerWidget {
               ),
             ),
           ],
-          if (day.habits.isNotEmpty) ...[
-            const SizedBox(height: LimaSpace.l),
-            Wrap(spacing: LimaSpace.s, runSpacing: LimaSpace.s, children: [
-              for (final h in day.habits.where((h) => h.today < h.target).take(4))
-                LimaChip(
-                  label: '${h.name} - ${Fmt.ratio(h.today, h.target)}',
-                  icon: activityIcon(h.kind),
-                  colors: LimaActivity.of(h.kind, context.brightness),
-                  onTap: () async {
-                    await ref.read(limaApiProvider).post('/life/habits/${h.id}/check', {'delta': 1});
-                    refreshLife(ref);
-                    if (context.mounted) LimaToast.show(context, 'Đã ghi: ${h.name}');
-                  },
-                ),
-            ]),
+          if (day.habits.any((h) => h.today < h.target)) ...[
+            const SizedBox(height: LimaSpace.m),
+            LimaCard(
+              padding: const EdgeInsets.symmetric(horizontal: LimaSpace.l, vertical: LimaSpace.s),
+              child: Column(children: [
+                for (final (i, h) in day.habits.where((h) => h.today < h.target).take(4).indexed) ...[
+                  if (i > 0) Divider(height: 1, indent: LimaIconSpec.tileSize + LimaSpace.m, color: p.border),
+                  _HabitRow(
+                    name: h.name,
+                    ratio: Fmt.ratio(h.today, h.target),
+                    onCheck: () async {
+                      await ref.read(limaApiProvider).post('/life/habits/${h.id}/check', {'delta': 1});
+                      refreshLife(ref);
+                      if (context.mounted) LimaToast.show(context, 'Đã ghi: ${h.name}');
+                    },
+                  ),
+                ],
+              ]),
+            ),
           ],
           TodayIntegrationCards(day: day, now: now),
           const AutoPlaceCards(),
@@ -265,6 +266,30 @@ class _TodayBody extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// One unfinished habit on Hôm nay: habits icon, name, progress, +1.
+class _HabitRow extends StatelessWidget {
+  const _HabitRow({required this.name, required this.ratio, required this.onCheck});
+  final String name;
+  final String ratio;
+  final VoidCallback onCheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.lima;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: LimaSpace.s),
+      child: Row(children: [
+        const LimaListIcon(icon: Symbols.event_repeat_rounded),
+        const SizedBox(width: LimaSpace.m),
+        Expanded(child: Text(name, style: TextStyle(fontSize: LimaType.cardTitleSmall, fontWeight: FontWeight.w700, color: p.ink))),
+        Text(ratio, style: TextStyle(fontSize: LimaType.body, fontWeight: FontWeight.w700, color: p.muted)),
+        const SizedBox(width: LimaSpace.m),
+        LimaSquareButton(icon: Symbols.add_rounded, label: 'Thêm 1 lần: $name', onTap: onCheck),
+      ]),
     );
   }
 }

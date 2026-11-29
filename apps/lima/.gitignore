@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Visual review renders (test/_shots)
+/test/_shots/out/

@@ -224,7 +224,7 @@ class _Body extends StatelessWidget {
         key: const ValueKey('review-ai'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const LimaIconTile(icon: Symbols.auto_awesome_rounded, size: 32, sunrise: true),
+            const LimaListIcon(icon: Symbols.auto_awesome_rounded),
             const SizedBox(width: LimaSpace.s),
             Expanded(child: Text('LiMa nhận xét', style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink))),
             busy

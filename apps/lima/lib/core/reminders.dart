@@ -35,7 +35,7 @@ class LimaReminders {
       tzdata.initializeTimeZones();
       tz.setLocalLocation(tz.getLocation('Asia/Ho_Chi_Minh'));
       await _plugin.initialize(
-        settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_lima')),
         onDidReceiveNotificationResponse: (r) => _tapped(r.payload),
       );
       _ready = true;

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiMa logo for the pre-Android-12 launch window: sunrise rounded tile + white L + sun (same art as the launcher). -->
+<!-- LiMa logo for the pre-Android-12 launch window: sunrise rounded tile (radius 116 of 512, as LimaLogo) + white L + sun (same art as the launcher). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="112dp" android:height="112dp" android:viewportWidth="512" android:viewportHeight="512">
-    <path android:pathData="M146,0h220a146,146 0 0 1 146,146v220a146,146 0 0 1 -146,146h-220a146,146 0 0 1 -146,-146v-220a146,146 0 0 1 146,-146z">
+    <path android:pathData="M116,0h280a116,116 0 0 1 116,116v280a116,116 0 0 1 -116,116h-280a116,116 0 0 1 -116,-116v-280a116,116 0 0 1 116,-116z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="512" android:endY="512">
                 <item android:offset="0" android:color="#FFFFC24B"/>

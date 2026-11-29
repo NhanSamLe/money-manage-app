@@ -1,0 +1,5 @@
+# Visual review shots (test/_shots) render PNGs with real fonts; they are not part of the normal suite.
+# Run them with: flutter test --tags shots --update-goldens
+tags:
+  shots:
+    skip: "Visual review only: run with --tags shots --update-goldens"

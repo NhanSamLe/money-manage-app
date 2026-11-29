@@ -60,9 +60,9 @@ class LimaPalette extends ThemeExtension<LimaPalette> {
     down: Color(0xFFA32A4B),
     danger: Color(0xFFD93654),
     warning: Color(0xFFE08A00),
-    shadow: Color(0x146D43F0),
-    blobWarm: Color(0x33FF7A6B),
-    blobViolet: Color(0x339B5CFF),
+    shadow: Color(0x0D1B1630), // ink 5 %: a soft lift, never a second slab
+    blobWarm: Color(0x1AFF7A6B),
+    blobViolet: Color(0x149B5CFF),
   );
 
   static const dark = LimaPalette(
@@ -81,9 +81,9 @@ class LimaPalette extends ThemeExtension<LimaPalette> {
     down: Color(0xFFFF8299),
     danger: Color(0xFFFF6B81),
     warning: Color(0xFFFFB84D),
-    shadow: Color(0x00000000),
-    blobWarm: Color(0x38FF7A6B),
-    blobViolet: Color(0x479B5CFF),
+    shadow: Color(0x00000000), // dark: no shadows, cards get a 1 px border instead (LimaShadow.outline)
+    blobWarm: Color(0x1FFF7A6B),
+    blobViolet: Color(0x269B5CFF),
   );
 
   @override
@@ -175,7 +175,7 @@ class LimaSpace {
   static const l = 16.0;
   static const xl = 24.0;
   static const xxl = 32.0;
-  static const screen = 20.0;
+  static const screen = 16.0; // page gutter
   static const touch = 44.0;
 }
 
@@ -193,11 +193,56 @@ class LimaRadius {
 
 class LimaShadow {
   LimaShadow._();
-  static List<BoxShadow> card(LimaPalette p) => [BoxShadow(color: p.shadow, blurRadius: 24, offset: const Offset(0, 8))];
+
+  /// Cards and surface buttons: light 0 2 12 at 5 % ink; dark none (see [outline]).
+  static List<BoxShadow> card(LimaPalette p) => p.shadow.a == 0 ? const [] : [BoxShadow(color: p.shadow, blurRadius: 12, offset: const Offset(0, 2))];
+
+  /// Floating things (navigation bar, sheets): a little more lift than a card.
   static List<BoxShadow> raised(LimaPalette p) =>
-      [BoxShadow(color: p.shadow.withValues(alpha: p.shadow.a * 2), blurRadius: 28, offset: const Offset(0, 10))];
-  static const primaryButton = [BoxShadow(color: Color(0x526D43F0), blurRadius: 22, offset: Offset(0, 10))];
-  static const assistantButton = [BoxShadow(color: Color(0x59FF4FA0), blurRadius: 24, offset: Offset(0, 12))];
+      p.shadow.a == 0 ? const [] : [BoxShadow(color: p.shadow.withValues(alpha: p.shadow.a * 1.6), blurRadius: 20, offset: const Offset(0, 4))];
+
+  /// 1 px edge of cards and surface buttons in dark mode (where shadows do not read); none in light mode.
+  static Border? outline(LimaPalette p) => p.shadow.a == 0 ? Border.all(color: p.border) : null;
+
+  static const primaryButton = [BoxShadow(color: Color(0x246D43F0), blurRadius: 12, offset: Offset(0, 4))];
+  static const assistantButton = [BoxShadow(color: Color(0x29FF4FA0), blurRadius: 14, offset: Offset(0, 4))];
+}
+
+/// Time-of-day backdrop (Hôm nay): a light glow in the top [height] of the screen that fades into `bg`.
+class LimaBackdropSpec {
+  LimaBackdropSpec._();
+
+  /// Fraction of the screen height the glow covers before it has fully faded.
+  static const height = .35;
+
+  /// Strength of the sky colours over `bg` at the very top (1 = the full sky).
+  static const light = .45;
+  static const dark = .55;
+}
+
+/// LiMa icons, two tiers (owner's decision):
+/// - list and settings rows (`LimaListIcon`): 1.6 px `primary` line icon on a 40 px `primarySoft` tile (radius 12)
+///   with a small sunrise-orange dot top-right, the logo's sun, placed per icon by the art kit (`LimaIcons.dot`);
+/// - feature entry points (`LimaFeatureIcon`: feature grids, onboarding, empty states, Today shortcuts): colourful
+///   flat illustrated icons (`LimaFeatureArt`) on a soft neutral blob.
+class LimaIconSpec {
+  LimaIconSpec._();
+
+  /// Stroke width of every LiMa line icon on the 24 px grid (the art is drawn at 1.75).
+  static const stroke = 1.6;
+  static const strokeScale = stroke / 1.75;
+
+  /// Sun dot: radius on the 24 px grid, colour.
+  static const dotRadius = 1.7;
+  static Color dotColor(Brightness b) => b == Brightness.dark ? const Color(0xFFFFA266) : const Color(0xFFFF8A4C);
+
+  /// List icon tile.
+  static const tileSize = 40.0;
+  static const tileRadius = 12.0;
+  static const iconSize = 22.0;
+
+  /// Feature icon blob tint.
+  static Color blob(Brightness b) => b == Brightness.dark ? const Color(0xFF2A2438) : const Color(0xFFF6EEF2);
 }
 
 class LimaMotion {

@@ -199,7 +199,7 @@ class _ArtGalleryPageState extends State<ArtGalleryPage> {
               context,
               ClipRRect(
                 borderRadius: BorderRadius.circular(LimaRadius.block),
-                child: SizedBox(height: 220, child: LimaBackdrop(phase: ph)),
+                child: SizedBox(height: 220, child: LimaBackdrop(phase: ph, glow: false)),
               ),
               ph.name,
             ),

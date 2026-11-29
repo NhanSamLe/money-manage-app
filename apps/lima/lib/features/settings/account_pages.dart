@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/providers.dart';
-import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_page.dart';
@@ -32,7 +31,7 @@ class SettingsPage extends ConsumerWidget {
     final lock = ref.watch(lockControllerProvider).config;
     final theme = ref.watch(themeModeProvider);
     final version = ref.watch(appVersionProvider).value;
-    return LimaSubPage(title: 'Cài đặt', headerArt: LimaHeaderKind.settings, children: [
+    return LimaSubPage(title: 'Cài đặt', children: [
       LimaCard(
         key: const ValueKey('settings-profile'),
         onTap: () => context.push('/profile'),
@@ -55,7 +54,7 @@ class SettingsPage extends ConsumerWidget {
         LimaSettingsItem(icon: Symbols.menu_book_rounded, title: 'Nhật ký', subtitle: 'Mã hóa ngay trên máy', onTap: () => context.push('/journal')),
         LimaSettingsItem(icon: Symbols.pin_drop_rounded, title: 'Hành trình hôm nay', subtitle: 'Check-in nơi bạn đến', onTap: () => context.push('/checkin')),
         LimaSettingsItem(icon: Symbols.encrypted_rounded, title: 'Két mật khẩu', subtitle: 'Mật khẩu chính riêng\nMã hóa ngay trên máy', onTap: () => context.push('/vault')),
-        LimaSettingsItem(icon: Symbols.self_improvement_rounded, title: 'Rèn luyện tư duy', subtitle: '3 điều tốt, nhìn lại suy nghĩ, tập trung', onTap: () => context.push('/mindset')),
+        LimaSettingsItem(icon: Symbols.lightbulb_rounded, title: 'Rèn luyện tư duy', subtitle: '3 điều tốt, nhìn lại suy nghĩ, tập trung', onTap: () => context.push('/mindset')),
         LimaSettingsItem(icon: Symbols.favorite_rounded, title: 'Sức khỏe', subtitle: 'Bước chân, giấc ngủ từ Health Connect', onTap: () => context.push('/health')),
         LimaSettingsItem(icon: Symbols.phone_android_rounded, title: 'Thời gian dùng điện thoại', subtitle: 'Chỉ số tổng theo ngày', onTap: () => context.push('/usage')),
         LimaSettingsItem(icon: Symbols.hub_rounded, title: 'Kết nối', subtitle: 'Lịch, thời tiết, âm lịch, tin nhắn', onTap: () => context.push('/integrations')),

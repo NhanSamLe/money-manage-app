@@ -153,7 +153,7 @@ class DayFullView extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(dayProvider),
           child: ListView(
-            padding: EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, shellBottom(context)),
+            padding: EdgeInsets.fromLTRB(LimaSpace.screen, 0, LimaSpace.screen, shellBottom(context)),
             children: [
               if (ref.watch(lunarViewProvider).value case final lv? when lv.on)
                 Padding(padding: const EdgeInsets.only(bottom: LimaSpace.m), child: LunarChips(date: date, personal: lv.personal)),
@@ -222,7 +222,7 @@ class WeekView extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => LimaErrorView(error: e, what: 'lịch tuần', onRetry: () => ref.invalidate(agendaProvider)),
       data: (a) => ListView(
-        padding: EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, shellBottom(context)),
+        padding: EdgeInsets.fromLTRB(LimaSpace.screen, 0, LimaSpace.screen, shellBottom(context)),
         children: [
           for (var i = 0; i < 7; i++) ...[
             Builder(builder: (_) {
@@ -261,10 +261,13 @@ class WeekView extends ConsumerWidget {
   }
 }
 
-/// Month grid with density dots per day (by category) and the selected day's list below.
+/// Compact month grid (6 rows of 44 dp: day number + up to 3 activity dots; today ringed, the selected day filled
+/// `primary`), then the selected day's blocks in a card right below, in the Day view's block style.
 class MonthView extends ConsumerWidget {
   const MonthView({super.key, required this.date});
   final DateTime date;
+
+  /// Dot colours of the agenda categories that have no activity kind.
   static const dotColors = {
     'EVENT': Color(0xFF6D43F0),
     'PLAN': Color(0xFFFF4FA0),
@@ -274,9 +277,19 @@ class MonthView extends ConsumerWidget {
     'BIRTHDAY': Color(0xFFFF5C7A),
     'WORK': Color(0xFF2F6FE4),
   };
+
+  static const cellHeight = 44.0;
+
+  DateTime? _at(String day, String? hm) {
+    if (hm == null || hm.length < 5) return null;
+    final d = DateTime.parse(day);
+    return DateTime(d.year, d.month, d.day, int.tryParse(hm.substring(0, 2)) ?? 0, int.tryParse(hm.substring(3, 5)) ?? 0);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.lima;
+    final b = context.brightness;
     final first = DateTime(date.year, date.month, 1);
     final last = DateTime(date.year, date.month + 1, 0);
     final ag = ref.watch(agendaProvider((from: Fmt.iso(first), to: Fmt.iso(last))));
@@ -286,61 +299,99 @@ class MonthView extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => LimaErrorView(error: e, what: 'lịch tháng', onRetry: () => ref.invalidate(agendaProvider)),
       data: (a) {
-        final dayItems = a.items.where((x) => x.date == Fmt.iso(date) && x.category != 'ROUTINE').toList();
+        final selIso = Fmt.iso(date);
+        final today = todayIso();
+        final dayItems = a.items.where((x) => x.date == selIso && x.category != 'ROUTINE').toList();
         final lv = ref.watch(lunarViewProvider).value;
         final lunarOn = lv?.on ?? false;
-        return ListView(padding: EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, shellBottom(context)), children: [
-          Row(children: [for (final w in Fmt.weekdaysShort) Expanded(child: Center(child: Text(w, style: TextStyle(fontSize: LimaType.label, fontWeight: FontWeight.w700, color: p.muted))))]),
-          const SizedBox(height: LimaSpace.s),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: .9,
-            children: [
-              for (final d in cells)
-                InkWell(
-                  borderRadius: BorderRadius.circular(LimaRadius.m),
-                  onTap: () => ref.read(selectedDateProvider.notifier).set(d),
-                  child: Container(
-                    margin: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: Fmt.iso(d) == Fmt.iso(date) ? p.primary : (Fmt.iso(d) == todayIso() ? p.primarySoft : null),
-                      borderRadius: BorderRadius.circular(LimaRadius.m),
-                    ),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('${d.day}',
+        List<Color> dots(DateTime d) {
+          final iso = Fmt.iso(d);
+          final out = <Color>[
+            for (final it in a.items.where((x) => x.date == iso && x.category != 'ROUTINE'))
+              if (it.kind != 'OTHER') LimaActivity.of(it.kind, b).bar else dotColors[it.category] ?? p.primary,
+          ];
+          for (final c in (a.density[iso] ?? const {}).keys.where((k) => k != 'WORK')) {
+            if (out.length >= 3) break;
+            final col = dotColors[c] ?? p.primary;
+            if (!out.contains(col)) out.add(col);
+          }
+          return out.toSet().take(3).toList();
+        }
+
+        Widget cell(DateTime d) {
+          final iso = Fmt.iso(d);
+          final sel = iso == selIso;
+          final isToday = iso == today;
+          final inMonth = d.month == date.month;
+          final lunar = lunarOn ? lunarCellLabel(d) : null;
+          return Expanded(
+            child: Semantics(
+              button: true,
+              selected: sel,
+              label: Fmt.dayLabel(d),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => ref.read(selectedDateProvider.notifier).set(d),
+                child: SizedBox(
+                  height: cellHeight + (lunarOn ? 10 : 0),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    AnimatedContainer(
+                      duration: LimaMotion.fast,
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: sel ? p.primary : null,
+                        border: isToday && !sel ? Border.all(color: p.primary, width: 1.5) : null,
+                      ),
+                      child: Text('${d.day}',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Fmt.iso(d) == Fmt.iso(date) ? Colors.white : (d.month == date.month ? p.ink : p.muted.withValues(alpha: .5)),
+                            fontWeight: sel || isToday ? FontWeight.w800 : FontWeight.w600,
+                            color: sel ? Colors.white : (isToday ? p.primary : (inMonth ? p.ink : p.muted.withValues(alpha: .45))),
                           )),
-                      if (lunarOn && lunarCellLabel(d) != null)
-                        Text(lunarCellLabel(d)!, style: TextStyle(fontSize: 9, color: Fmt.iso(d) == Fmt.iso(date) ? Colors.white : p.muted)),
-                      const SizedBox(height: 3),
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        for (final c in (a.density[Fmt.iso(d)] ?? const {}).keys.where((k) => k != 'WORK').take(3))
-                          Container(width: 5, height: 5, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: dotColors[c] ?? p.primary, shape: BoxShape.circle)),
+                    ),
+                    if (lunar != null) Text(lunar, style: TextStyle(fontSize: 9, height: 1.1, color: p.muted)),
+                    const SizedBox(height: 3),
+                    SizedBox(
+                      height: 5,
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        for (final c in inMonth ? dots(d) : const <Color>[])
+                          Container(width: 5, height: 5, margin: const EdgeInsets.symmetric(horizontal: 1.5), decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
                       ]),
-                    ]),
-                  ),
+                    ),
+                  ]),
                 ),
-            ],
-          ),
-          const SizedBox(height: LimaSpace.xl),
-          Text(Fmt.dayLabel(date), style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink)),
-          if (lunarOn) ...[const SizedBox(height: LimaSpace.s), LunarChips(date: date, personal: lv!.personal)],
-          const SizedBox(height: LimaSpace.s),
-          if (dayItems.isEmpty) Text('Không có việc gì đáng chú ý', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
-          for (final it in dayItems) ...[
-            SuggestionCard(
-              icon: activityIcon(it.kind),
-              colors: LimaActivity.of(it.kind, context.brightness),
-              title: it.title,
-              detail: it.start == null ? 'Cả ngày' : (it.end == null ? it.start : '${it.start} - ${it.end}'),
+              ),
             ),
-            const SizedBox(height: LimaSpace.s),
-          ],
+          );
+        }
+
+        return ListView(padding: EdgeInsets.fromLTRB(LimaSpace.screen, 0, LimaSpace.screen, shellBottom(context)), children: [
+          Row(children: [for (final w in Fmt.weekdaysShort) Expanded(child: Center(child: Text(w, style: TextStyle(fontSize: LimaType.label, fontWeight: FontWeight.w700, color: p.muted))))]),
+          const SizedBox(height: LimaSpace.xs),
+          for (var r = 0; r < 6; r++) Row(children: [for (var c = 0; c < 7; c++) cell(cells[r * 7 + c])]),
+          const SizedBox(height: LimaSpace.l),
+          LimaCard(
+            key: const ValueKey('month-day'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(Fmt.dayLabel(date), style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink)),
+              if (lunarOn) ...[const SizedBox(height: LimaSpace.s), LunarChips(date: date, personal: lv!.personal)],
+              const SizedBox(height: LimaSpace.m),
+              if (dayItems.isEmpty) Text('Không có việc gì đáng chú ý', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+              for (final (i, it) in dayItems.indexed) ...[
+                if (i > 0) const SizedBox(height: LimaSpace.s),
+                TimelineBlock(
+                  kind: it.kind,
+                  title: it.title,
+                  start: _at(it.date, it.start) ?? DateTime.parse(it.date),
+                  end: _at(it.date, it.end),
+                  allDay: it.start == null,
+                ),
+              ],
+            ]),
+          ),
         ]);
       },
     );

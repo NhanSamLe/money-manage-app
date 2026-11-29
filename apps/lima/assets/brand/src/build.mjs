@@ -8,8 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyTransform, normalize, num, opsToD, parseTransform } from "./kit.mjs";
-import { ICON_GROUPS, ICONS } from "./icons.mjs";
+import { ICON_DOTS, ICON_GROUPS, ICONS } from "./icons.mjs";
 import { HEADERS, ILLUSTRATIONS } from "./scenes.mjs";
+import { FEATURES } from "./features.mjs";
 import { BACKDROP } from "./backdrop.mjs";
 import { ACCENTS, COMPANION, COMPANION_NAMES, resolveCompanion } from "./companion.mjs";
 
@@ -141,6 +142,51 @@ function dartIcon(name, els) {
   return `ArtDrawing(24, 24, [${shapes.join(", ")}])`;
 }
 
+/** Sun-dot anchor of an icon (style C echoes the logo's sun): the clear spot nearest the top-right corner, at least
+ * [DOT_CLEAR] units from every line of the glyph. `ICON_DOTS` in icons.mjs overrides it per icon. */
+const DOT_TARGET = [21, 3];
+const DOT_CLEAR = 3.4;
+function iconPoints(els) {
+  const pts = [];
+  for (const el of els) {
+    let ops = normalize(el.d);
+    if (el.t) ops = applyTransform(ops, parseTransform(el.t));
+    let x = 0, y = 0, sx = 0, sy = 0;
+    const line = (x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x, y1 - y) / 0.25));
+      for (let i = 1; i <= n; i++) pts.push([x + ((x1 - x) * i) / n, y + ((y1 - y) * i) / n]);
+    };
+    for (const o of ops) {
+      if (o[0] === "M") { x = sx = o[1]; y = sy = o[2]; pts.push([x, y]); }
+      else if (o[0] === "L") { line(o[1], o[2]); x = o[1]; y = o[2]; }
+      else if (o[0] === "Z") { line(sx, sy); x = sx; y = sy; }
+      else {
+        const c = o[0] === "C" ? [x, y, o[1], o[2], o[3], o[4], o[5], o[6]] : [x, y, o[1], o[2], o[1], o[2], o[3], o[4]];
+        for (let i = 1; i <= 24; i++) {
+          const t = i / 24, u = 1 - t;
+          pts.push([u * u * u * c[0] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6], u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7]]);
+        }
+        x = c[6]; y = c[7];
+      }
+    }
+  }
+  return pts;
+}
+function iconDot(name, els) {
+  if (ICON_DOTS[name]) return ICON_DOTS[name];
+  const pts = iconPoints(els);
+  const clear = (cx, cy) => Math.min(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+  let best = null;
+  for (let cy = 0.5; cy <= 14; cy += 0.25)
+    for (let cx = 23.5; cx >= 10; cx -= 0.25) {
+      if (clear(cx, cy) < DOT_CLEAR) continue;
+      const d = Math.hypot(cx - DOT_TARGET[0], cy - DOT_TARGET[1]);
+      if (!best || d < best.d) best = { d, at: [cx, cy] };
+    }
+  if (!best) errors.push(`${name}: no room for the sun dot`);
+  return best ? best.at : DOT_TARGET;
+}
+
 function dartScene(name, els, w, h) {
   const { shapes, grads } = sceneParts(name, els, w, h);
   const paint = (p) => (p.gradient != null ? `ArtPaint.gradient(${p.gradient})` : p.role ? `ArtPaint.role(ArtRole.${p.role})` : `ArtPaint.color(${argb(p.color)})`);
@@ -173,9 +219,10 @@ function dartBackdrop() {
 }
 
 function buildDart() {
-  const icons = Object.entries(ICONS).map(([k, v]) => `  ${k}(${dartIcon(k, v)})`).join(",\n");
+  const icons = Object.entries(ICONS).map(([k, v]) => { const [x, y] = iconDot(k, v); return `  ${k}(${dartIcon(k, v)}, (x: ${num(x)}, y: ${num(y)}))`; }).join(",\n");
   const ill = Object.entries(ILLUSTRATIONS).map(([k, v]) => `  ${k}(${dartScene(k, v, 240, 200)})`).join(",\n");
   const hdr = Object.entries(HEADERS).map(([k, v]) => `  ${k}(${dartScene(k, v, 360, 140)})`).join(",\n");
+  const feat = Object.entries(FEATURES).map(([k, v]) => `  ${k}(${dartScene(k, v, 48, 48)})`).join(",\n");
   const pose = (k, accent) => {
     const L = resolveCompanion(COMPANION[k], accent);
     const n = `${k}-${accent}`;
@@ -192,8 +239,11 @@ import 'art_model.dart';
 enum LimaIcons {
 ${icons};
 
-  const LimaIcons(this.art);
+  const LimaIcons(this.art, this.dot);
   final ArtDrawing art;
+
+  /// Centre of the small sun dot (24 px grid) drawn by the "dot" icon style, clear of the glyph's lines.
+  final ({double x, double y}) dot;
 }
 
 /// Empty-state and onboarding illustrations (240 x 200).
@@ -201,6 +251,14 @@ enum LimaIllustrationKind {
 ${ill};
 
   const LimaIllustrationKind(this.art);
+  final ArtDrawing art;
+}
+
+/// Feature icons (48 x 48): colourful flat illustrated icons for feature entry points (LimaFeatureIcon).
+enum LimaFeatureArt {
+${feat};
+
+  const LimaFeatureArt(this.art);
   final ArtDrawing art;
 }
 
@@ -429,6 +487,7 @@ function writeDir(dir, files) {
 
 const iconFiles = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [`${camelToKebab(k)}.svg`, iconSvg(k, v)]));
 const illFiles = Object.fromEntries(Object.entries(ILLUSTRATIONS).map(([k, v]) => [`${camelToKebab(k)}.svg`, sceneSvg(k, v, 240, 200)]));
+const featFiles = Object.fromEntries(Object.entries(FEATURES).map(([k, v]) => [`feature-${camelToKebab(k)}.svg`, sceneSvg(k, v, 48, 48)]));
 const hdrFiles = Object.fromEntries(Object.entries(HEADERS).map(([k, v]) => [`header-${camelToKebab(k)}.svg`, sceneSvg(k, v, 360, 140)]));
 const compFiles = Object.fromEntries(
   Object.keys(COMPANION).flatMap((k) =>
@@ -448,6 +507,7 @@ if (errors.length) {
 }
 writeDir(path.join(BRAND, "icons"), iconFiles);
 writeDir(path.join(BRAND, "illustrations"), illFiles);
+writeDir(path.join(BRAND, "features"), featFiles);
 writeDir(path.join(BRAND, "headers"), hdrFiles);
 writeDir(path.join(BRAND, "companion"), compFiles);
 fs.writeFileSync(path.join(APP, "lib", "ui", "art", "lima_art_data.g.dart"), dart);
@@ -460,5 +520,5 @@ if (process.argv[2]) {
   fs.mkdirSync(path.dirname(process.argv[2]), { recursive: true });
   fs.writeFileSync(process.argv[2], html);
 }
-const size = [...Object.values(iconFiles), ...Object.values(illFiles), ...Object.values(hdrFiles), ...Object.values(compFiles)].reduce((n, s) => n + Buffer.byteLength(s) + 1, 0);
-console.log(`icons ${Object.keys(iconFiles).length}, illustrations ${Object.keys(illFiles).length}, headers ${Object.keys(hdrFiles).length}, companion ${Object.keys(compFiles).length}, svg bytes ${size}, dart bytes ${Buffer.byteLength(dart)}, html bytes ${Buffer.byteLength(html)}`);
+const size = [...Object.values(iconFiles), ...Object.values(illFiles), ...Object.values(featFiles), ...Object.values(hdrFiles), ...Object.values(compFiles)].reduce((n, s) => n + Buffer.byteLength(s) + 1, 0);
+console.log(`icons ${Object.keys(iconFiles).length}, illustrations ${Object.keys(illFiles).length}, features ${Object.keys(featFiles).length}, headers ${Object.keys(hdrFiles).length}, companion ${Object.keys(compFiles).length}, svg bytes ${size}, dart bytes ${Buffer.byteLength(dart)}, html bytes ${Buffer.byteLength(html)}`);

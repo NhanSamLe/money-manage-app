@@ -81,7 +81,8 @@ void main() {
     expect(find.text('Làm việc'), findsWidgets);
     expect(find.text('Đang diễn ra - còn 2 giờ'), findsOneWidget); // live block: one fact per line
     expect(find.text('19:00 - 20:00'), findsWidgets);
-    expect(find.text('Uống nước - 3/8'), findsOneWidget);
+    expect(find.text('Uống nước'), findsOneWidget); // habit row: name, then progress
+    expect(find.text('3/8'), findsOneWidget);
     await tester.tap(find.text('Dời'));
     await tester.pumpAndSettle();
     expect(moved, {'id': 'm2', 'start_at': '2026-11-30T14:00:00Z', 'end_at': '2026-11-30T15:00:00Z'});

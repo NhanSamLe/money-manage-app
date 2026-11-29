@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
+import '../../ui/lima_logo.dart';
 import '../../ui/lima_page.dart';
 import '../update/update_sheet.dart';
 
@@ -29,18 +30,12 @@ final appVersionProvider = FutureProvider<({String name, int build})>((ref) asyn
 /// "Kiểm tra cập nhật" (Cài đặt, Giới thiệu): the in-app updater, same flow as MoMa.
 Future<void> checkForUpdate(BuildContext context, WidgetRef ref) => checkForUpdateManually(context);
 
-/// Rounded-square app icon (sunrise, like the launcher icon).
+/// The app icon: the LiMa logo (same as the launcher icon).
 class LimaAppIcon extends StatelessWidget {
   const LimaAppIcon({super.key, this.size = 88});
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * .26), gradient: LimaGradients.sunrise),
-        child: LimaIcon(LimaIcons.sun, size: size * .5, color: Colors.white, duotone: false),
-      );
+  Widget build(BuildContext context) => LimaLogo(size: size);
 }
 
 /// "Giới thiệu LiMa": same sections and order as MoMa's "Giới thiệu MoMa" (brand, version, what LiMa is, features,
@@ -88,12 +83,14 @@ class AboutPage extends ConsumerWidget {
       ),
       const SizedBox(height: LimaSpace.l),
       const _Label('Tính năng chính'),
-      const _Feature(icon: LimaIcons.calendar, title: 'Lịch tự sắp xếp', body: 'Việc cần làm được xếp vào chỗ trống trong ngày.'),
-      const _Feature(icon: LimaIcons.habits, title: 'Thói quen và chuỗi ngày', body: 'Đánh dấu mỗi ngày, xem chuỗi ngày liên tiếp.'),
-      const _Feature(icon: LimaIcons.journal, title: 'Nhật ký riêng tư', body: 'Mã hóa ngay trên máy trước khi gửi đi.'),
-      const _Feature(icon: LimaIcons.sparkle, title: 'Bơ, bạn đồng hành', body: 'Nhắn hoặc nói để ghi lại, hỏi lịch, nhận gợi ý.'),
-      const _Feature(icon: LimaIcons.review, title: 'Tổng kết', body: 'Thời gian, năng lượng, giấc ngủ theo tuần và tháng.'),
-      const SizedBox(height: LimaSpace.s),
+      const _Card(indent: LimaSpace.l + 52 + LimaSpace.m, children: [
+        _Feature(art: LimaFeatureArt.calendar, title: 'Lịch tự sắp xếp', body: 'Việc cần làm được xếp vào chỗ trống trong ngày.'),
+        _Feature(art: LimaFeatureArt.habits, title: 'Thói quen và chuỗi ngày', body: 'Đánh dấu mỗi ngày, xem chuỗi ngày liên tiếp.'),
+        _Feature(art: LimaFeatureArt.journal, title: 'Nhật ký riêng tư', body: 'Mã hóa ngay trên máy trước khi gửi đi.'),
+        _Feature(art: LimaFeatureArt.companion, title: 'Bơ, bạn đồng hành', body: 'Nhắn hoặc nói để ghi lại, hỏi lịch, nhận gợi ý.'),
+        _Feature(art: LimaFeatureArt.review, title: 'Tổng kết', body: 'Thời gian, năng lượng, giấc ngủ theo tuần và tháng.'),
+      ]),
+      const SizedBox(height: LimaSpace.l),
       const _Label('Quyền riêng tư'),
       const _Card(children: [
         _InfoRow(icon: LimaIcons.profile, title: 'Dùng chung tài khoản với MoMa', subtitle: 'Cài đặt của LiMa riêng với MoMa'),
@@ -136,64 +133,45 @@ class _Label extends StatelessWidget {
       );
 }
 
-class _IconTile extends StatelessWidget {
-  const _IconTile(this.icon, {this.size = 40});
-  final LimaIcons icon;
-  final double size;
-  @override
-  Widget build(BuildContext context) {
-    final p = context.lima;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(size * .33)),
-      child: LimaIcon(icon, size: size * .55, color: p.primaryInk),
-    );
-  }
-}
-
 class _Feature extends StatelessWidget {
-  const _Feature({required this.icon, required this.title, required this.body});
-  final LimaIcons icon;
+  const _Feature({required this.art, required this.title, required this.body});
+  final LimaFeatureArt art;
   final String title;
   final String body;
   @override
   Widget build(BuildContext context) {
     final p = context.lima;
     return Padding(
-      padding: const EdgeInsets.only(bottom: LimaSpace.s),
-      child: LimaCard(
-        padding: const EdgeInsets.all(LimaSpace.l),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _IconTile(icon, size: 42),
-          const SizedBox(width: LimaSpace.m),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w700, color: p.ink)),
-              const SizedBox(height: LimaSpace.xs),
-              Text(body, style: TextStyle(fontSize: LimaType.caption, height: 1.45, color: p.muted)),
-            ]),
-          ),
-        ]),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: LimaSpace.l, vertical: LimaSpace.m),
+      child: Row(children: [
+        LimaFeatureIcon(art, size: 52),
+        const SizedBox(width: LimaSpace.m),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontSize: LimaType.cardTitleSmall, fontWeight: FontWeight.w700, color: p.ink)),
+            const SizedBox(height: 2),
+            Text(body, style: TextStyle(fontSize: LimaType.caption, height: 1.4, color: p.muted)),
+          ]),
+        ),
+      ]),
     );
   }
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.children});
+  const _Card({required this.children, this.indent = LimaSpace.l + LimaIconSpec.tileSize + LimaSpace.m});
   final List<Widget> children;
+  final double indent;
   @override
   Widget build(BuildContext context) {
     final p = context.lima;
     return Container(
-      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(LimaRadius.card), boxShadow: LimaShadow.card(p)),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(LimaRadius.card), border: LimaShadow.outline(p), boxShadow: LimaShadow.card(p)),
       clipBehavior: Clip.antiAlias,
       child: Material(
         type: MaterialType.transparency,
         child: Column(children: [
-          for (final (i, c) in children.indexed) ...[c, if (i < children.length - 1) Divider(height: 1, indent: 68, color: p.border)],
+          for (final (i, c) in children.indexed) ...[c, if (i < children.length - 1) Divider(height: 1, indent: indent, color: p.border)],
         ]),
       ),
     );
@@ -214,7 +192,7 @@ class _InfoRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: LimaSpace.l, vertical: LimaSpace.m),
         child: Row(children: [
-          _IconTile(icon),
+          LimaListIcon.art(icon),
           const SizedBox(width: LimaSpace.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

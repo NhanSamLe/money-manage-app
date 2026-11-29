@@ -100,6 +100,8 @@ class ArtStyle {
     this.duoOpacity = .35,
     this.duotone = true,
     this.roles = const {},
+    this.strokeScale = 1,
+    this.duoColor,
   });
 
   final Color ink;
@@ -113,12 +115,19 @@ class ArtStyle {
   /// Scene roles (ARGB).
   final Map<ArtRole, int> roles;
 
-  @override
-  bool operator ==(Object other) =>
-      other is ArtStyle && other.ink == ink && other.knock == knock && other.sun == sun && other.duoOpacity == duoOpacity && other.duotone == duotone && identical(other.roles, roles);
+  /// Multiplies every stroke width (icon styles draw thinner or bolder lines than the 1.75 px source).
+  final double strokeScale;
+
+  /// When set, [ArtRole.duo] is this flat colour (at [duoOpacity]) instead of the sunrise gradient.
+  final Color? duoColor;
 
   @override
-  int get hashCode => Object.hash(ink, knock, sun, duoOpacity, duotone, identityHashCode(roles));
+  bool operator ==(Object other) =>
+      other is ArtStyle && other.ink == ink && other.knock == knock && other.sun == sun && other.duoOpacity == duoOpacity && other.duotone == duotone && identical(other.roles, roles) &&
+      other.strokeScale == strokeScale && other.duoColor == duoColor;
+
+  @override
+  int get hashCode => Object.hash(ink, knock, sun, duoOpacity, duotone, identityHashCode(roles), strokeScale, duoColor);
 }
 
 final _paths = Expando<Path>('artPath');
@@ -200,7 +209,7 @@ void _draw(Canvas canvas, ArtDrawing art, ArtStyle style, ArtShape s, ArtPaint p
       ..isAntiAlias = true;
     if (mode == PaintingStyle.stroke) {
       paint
-        ..strokeWidth = s.strokeWidth
+        ..strokeWidth = s.strokeWidth * style.strokeScale
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
     }
@@ -218,7 +227,11 @@ void _draw(Canvas canvas, ArtDrawing art, ArtStyle style, ArtShape s, ArtPaint p
         case ArtRole.duo:
           if (!style.duotone) return;
           o *= style.duoOpacity;
-          paint.shader = style.sun.withOpacity(o).createShader(box);
+          if (style.duoColor != null) {
+            paint.color = _fade(style.duoColor!, o);
+          } else {
+            paint.shader = style.sun.withOpacity(o).createShader(box);
+          }
         case ArtRole.accent:
           paint.shader = style.sun.withOpacity(o).createShader(box);
         case ArtRole.paper || ArtRole.line || ArtRole.shade || ArtRole.mist:

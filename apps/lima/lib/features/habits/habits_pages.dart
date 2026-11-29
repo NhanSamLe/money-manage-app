@@ -30,9 +30,7 @@ class HabitsPage extends ConsumerWidget {
     return LimaBackground(
       child: SafeArea(
         bottom: false,
-        child: LimaHeaderArea(
-          art: LimaHeaderKind.habits,
-          child: Column(children: [
+        child: Column(children: [
           LimaHeader(root: true, title: 'Thói quen', actionIcon: Symbols.add_rounded, actionLabel: 'Thêm thói quen', action: () => showHabitSheet(context, ref)),
           const LimaOfflineBanner(),
           Expanded(
@@ -91,7 +89,6 @@ class HabitsPage extends ConsumerWidget {
             ),
           ),
         ]),
-        ),
       ),
     );
   }

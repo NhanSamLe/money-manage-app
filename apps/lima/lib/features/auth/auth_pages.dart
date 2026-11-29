@@ -11,6 +11,7 @@ import '../../core/validators.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
+import '../../ui/lima_logo.dart';
 import '../onboarding/onboarding_store.dart';
 import 'auth_service.dart';
 
@@ -56,7 +57,7 @@ class _AuthScaffold extends StatelessWidget {
               child: onBack == null ? const SizedBox(height: LimaSpace.touch) : LimaSquareButton(icon: Symbols.arrow_back_rounded, label: 'Quay lại', onTap: onBack),
             ),
             const SizedBox(height: LimaSpace.m),
-            const Center(child: LimaIconTile(icon: Symbols.wb_sunny_rounded, size: 72, sunrise: true)),
+            const Center(child: LimaLogo(size: 72)),
             const SizedBox(height: LimaSpace.l),
             Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.rootTitle, fontWeight: FontWeight.w800, color: p.ink)),
             const SizedBox(height: LimaSpace.xs),

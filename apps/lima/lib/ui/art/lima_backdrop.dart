@@ -53,9 +53,12 @@ class BackdropSky {
 /// pink sunset, deep violet night) plus a subtle grain. Cheap (one CustomPainter, ~15 fps repaint, grain cached as a
 /// picture) and still when animations are disabled.
 ///
-/// `LimaBackdrop(child: ...)`; [phase] pins a key frame, [time] pins the clock.
+/// `LimaBackdrop(child: ...)`; [phase] pins a key frame, [time] pins the clock. By default ([glow]) the sky is only a
+/// light glow over the top [LimaBackdropSpec.height] of the screen fading into `bg`; `glow: false` paints the full sky
+/// (art gallery previews).
 class LimaBackdrop extends StatefulWidget {
-  const LimaBackdrop({super.key, this.child, this.phase, this.time, this.animate = true, this.grain = true});
+  const LimaBackdrop({super.key, this.child, this.phase, this.time, this.animate = true, this.grain = true, this.glow = true});
+  final bool glow;
   final Widget? child;
   final BackdropPhase? phase;
   final DateTime? time;
@@ -130,7 +133,7 @@ class _LimaBackdropState extends State<LimaBackdrop> with SingleTickerProviderSt
         Positioned.fill(
           child: RepaintBoundary(
             child: CustomPaint(
-              painter: _BackdropPainter(sky, _tick, _cache, grain: widget.grain, dark: b == Brightness.dark),
+              painter: _BackdropPainter(sky, _tick, _cache, grain: widget.grain, dark: b == Brightness.dark, glow: widget.glow ? context.lima.bg : null),
             ),
           ),
         ),
@@ -190,7 +193,10 @@ class _GrainCache {
 }
 
 class _BackdropPainter extends CustomPainter {
-  _BackdropPainter(this.sky, this.tick, this.cache, {required this.grain, required this.dark}) : super(repaint: tick);
+  _BackdropPainter(this.sky, this.tick, this.cache, {required this.grain, required this.dark, this.glow}) : super(repaint: tick);
+
+  /// Page background under a top-only glow; null = the full sky.
+  final Color? glow;
   final BackdropSky sky;
   final ValueNotifier<double> tick;
   final _GrainCache cache;
@@ -202,6 +208,12 @@ class _BackdropPainter extends CustomPainter {
     if (size.isEmpty) return;
     final rect = Offset.zero & size;
     canvas.clipRect(rect);
+    final glow = this.glow;
+    if (glow != null) {
+      // Light glow: the sky only in the top part of the page, faded into the page background.
+      canvas.drawRect(rect, Paint()..color = glow);
+      canvas.saveLayer(rect, Paint());
+    }
     canvas.drawRect(rect, Paint()..shader = ui.Gradient.linear(rect.topCenter, rect.bottomCenter, [sky.top, sky.bottom]));
     final m = math.max(size.width, size.height);
     final a = tick.value * 2 * math.pi;
@@ -231,9 +243,21 @@ class _BackdropPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
     }
+    if (glow != null) {
+      final k = dark ? LimaBackdropSpec.dark : LimaBackdropSpec.light;
+      final h = size.height * LimaBackdropSpec.height;
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = ui.Gradient.linear(Offset.zero, Offset(0, h), [Color.fromRGBO(0, 0, 0, k), Color.fromRGBO(0, 0, 0, k * .45), const Color(0x00000000)], const [0, .5, 1]),
+      );
+      canvas.restore();
+      return; // no grain or stars on the plain page
+    }
     if (grain && cache.grain != null) canvas.drawPicture(cache.grain!);
   }
 
   @override
-  bool shouldRepaint(_BackdropPainter old) => old.sky != sky || old.grain != grain || old.dark != dark;
+  bool shouldRepaint(_BackdropPainter old) => old.sky != sky || old.grain != grain || old.dark != dark || old.glow != glow;
 }

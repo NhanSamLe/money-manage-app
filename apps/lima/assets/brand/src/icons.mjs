@@ -1,4 +1,4 @@
-// LiMa icon set, hand-written. 24 px grid, 1.75 px round stroke, optional duotone fill (sunrise gradient).
+// LiMa icon set, hand-written. 24 px grid, 1.75 px round stroke (drawn at 1.6 in the app, LimaIconSpec.stroke), optional duotone fill (sunrise gradient).
 // Roles: ink = stroke/fill in the current icon colour; duo = soft sunrise fill behind the strokes;
 // accent = full sunrise gradient (active nav); knock = cut-out lines in the surface colour (on top of accent fills).
 import { circle, ellipse, rect, sparkle } from "./kit.mjs";
@@ -192,6 +192,23 @@ export const ICONS = {
     S("M19.75 4.75v5.5h-5.5M4.25 19.25v-5.5h5.5"),
   ],
   offline: [D(cloud), S(cloud), S("M3.75 3.75l16.5 16.5")],
+  clock: [D(circle(12, 12, 8.75)), S(circle(12, 12, 8.75)), S("M12 7.25V12l3.25 2")],
+  link: [
+    D(circle(12, 12, 2.75)),
+    S(circle(12, 12, 2.75)),
+    S(circle(5.5, 5.75, 2) + circle(18.5, 5.75, 2) + circle(5.5, 18.25, 2) + circle(18.5, 18.25, 2)),
+    S("M7.05 7.25l2.85 2.75M16.95 7.25L14.1 10M7.05 16.75l2.85-2.75M16.95 16.75L14.1 14"),
+  ],
+  widgets: [D(rect(3.75, 3.75, 7, 7, 2)), S(rect(3.75, 3.75, 7, 7, 2) + rect(13.25, 3.75, 7, 7, 2) + rect(3.75, 13.25, 7, 7, 2) + rect(13.25, 13.25, 7, 7, 2))],
+  download: [D(cloud), S(cloud), S("M12 10.5v5.75M9.6 14l2.4 2.4 2.4-2.4")],
+  theme: [S(circle(12, 12, 8.25)), F("M12 3.75a8.25 8.25 0 0 1 0 16.5z")],
+  flag: [D("M5.75 4.5h11.5l-2.5 4 2.5 4H5.75z"), S("M5.75 21V4.5h11.5l-2.5 4 2.5 4H5.75")],
+  info: [D(circle(12, 12, 8.75)), S(circle(12, 12, 8.75)), S("M12 11v5.25"), F(circle(12, 7.9, 1.15))],
+  idea: [
+    D("M12 3.25a6 6 0 0 0-3.6 10.8c.7.55 1.1 1.3 1.1 2.15v.55h5v-.55c0-.85.4-1.6 1.1-2.15A6 6 0 0 0 12 3.25z"),
+    S("M12 3.25a6 6 0 0 0-3.6 10.8c.7.55 1.1 1.3 1.1 2.15v.55h5v-.55c0-.85.4-1.6 1.1-2.15A6 6 0 0 0 12 3.25z"),
+    S("M9.75 19.25h4.5M10.5 21.5h3"),
+  ],
 
   // ------------------------------------------------------------ weather + lunar
   sun: [
@@ -235,13 +252,16 @@ export const ICONS = {
   navReviewActive: [AF(bars.join(""))],
 };
 
+/** Sun-dot anchors (24 px grid) where the automatic spot (build.mjs `iconDot`) does not read well. */
+export const ICON_DOTS = {};
+
 export const ICON_GROUPS = [
   ["Kế hoạch", ["today", "calendar", "week", "habits", "streak", "focus", "task", "review"]],
   ["Sức khỏe", ["energy", "sleep", "steps", "heart", "health", "mood1", "mood2", "mood3", "mood4", "mood5"]],
   ["Hoạt động", ["breakfast", "lunch", "dinner", "coffee", "commute", "work", "study", "sport", "rest", "social"]],
   ["Kỷ niệm", ["journal", "moment", "timeline", "place", "restaurant", "map", "checkin"]],
   ["Bảo mật", ["vault", "pin", "fingerprint", "shield", "device"]],
-  ["Hệ thống", ["bell", "settings", "profile", "sync", "offline"]],
+  ["Hệ thống", ["bell", "settings", "profile", "sync", "offline", "clock", "link", "widgets", "download", "theme", "flag", "info", "idea"]],
   ["Thời tiết", ["sun", "cloud", "rain", "lunar"]],
   ["Thao tác", ["sparkle", "mic", "add", "back", "close", "more"]],
   ["Thanh điều hướng", ["navToday", "navTodayActive", "navCalendar", "navCalendarActive", "navHabits", "navHabitsActive", "navReview", "navReviewActive"]],

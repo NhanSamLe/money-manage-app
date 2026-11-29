@@ -120,7 +120,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             gradient: LimaGradients.suggestion,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const LimaIconTile(icon: Symbols.auto_awesome_rounded, size: 32, sunrise: true),
+                const LimaListIcon(icon: Symbols.auto_awesome_rounded),
                 const SizedBox(width: 10),
                 Expanded(child: Text('${a['title']}', style: TextStyle(fontSize: LimaType.cardTitleSmall, fontWeight: FontWeight.w700, color: const Color(0xFF1B1630)))),
               ]),

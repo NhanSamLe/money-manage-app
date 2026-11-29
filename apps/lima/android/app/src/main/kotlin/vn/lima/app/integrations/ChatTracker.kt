@@ -163,7 +163,7 @@ object ChatTracker {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(ctx)
-        b.setSmallIcon(ctx.applicationInfo.icon)
+        b.setSmallIcon(vn.lima.app.R.drawable.ic_stat_lima)
             .setContentTitle("Tin nhắn chưa trả lời")
             .setContentText(lines.first())
             .setStyle(Notification.BigTextStyle().bigText(lines.joinToString("\n")))

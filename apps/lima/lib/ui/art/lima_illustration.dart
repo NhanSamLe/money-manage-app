@@ -4,7 +4,7 @@ import '../../app/theme/lima_tokens.dart';
 import 'art_model.dart';
 import 'lima_art_data.g.dart';
 
-export 'lima_art_data.g.dart' show LimaHeaderKind, LimaIllustrationKind;
+export 'lima_art_data.g.dart' show LimaFeatureArt, LimaHeaderKind, LimaIllustrationKind;
 
 ArtStyle _sceneStyle(BuildContext context) {
   final p = context.lima;

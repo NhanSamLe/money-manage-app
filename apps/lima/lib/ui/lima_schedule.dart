@@ -11,7 +11,7 @@ import 'lima_basics.dart';
 /// Timeline block: time column + coloured block (stripe, title line, detail line). Violet ring = happening now,
 /// check = done, struck through = skipped. One fact per line.
 class TimelineBlock extends StatelessWidget {
-  const TimelineBlock({super.key, required this.kind, required this.title, required this.start, this.end, this.detail, this.status = 'PLANNED', this.now, this.onTap, this.onDone});
+  const TimelineBlock({super.key, required this.kind, required this.title, required this.start, this.end, this.detail, this.status = 'PLANNED', this.now, this.onTap, this.onDone, this.allDay = false});
   final String kind;
   final String title;
   final DateTime start;
@@ -22,9 +22,12 @@ class TimelineBlock extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onDone;
 
+  /// No time: the time column stays empty and the block says "Cả ngày".
+  final bool allDay;
+
   bool get _live {
     final n = now ?? DateTime.now();
-    return status == 'PLANNED' && !n.isBefore(start) && end != null && n.isBefore(end!);
+    return !allDay && status == 'PLANNED' && !n.isBefore(start) && end != null && n.isBefore(end!);
   }
 
   @override
@@ -35,13 +38,13 @@ class TimelineBlock extends StatelessWidget {
     final skipped = status == 'SKIPPED';
     final live = _live;
     final n = now ?? DateTime.now();
-    final second = live && end != null ? 'Đang diễn ra - còn ${Fmt.duration(end!.difference(n).inMinutes.clamp(1, 1440))}' : Fmt.range(start, end);
+    final second = allDay ? 'Cả ngày' : live && end != null ? 'Đang diễn ra - còn ${Fmt.duration(end!.difference(n).inMinutes.clamp(1, 1440))}' : Fmt.range(start, end);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         width: 44,
         child: Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Text(Fmt.time(start), style: TextStyle(fontSize: LimaType.caption, fontWeight: live ? FontWeight.w800 : FontWeight.w600, color: live ? p.primary : p.muted)),
+          child: Text(allDay ? '' : Fmt.time(start), style: TextStyle(fontSize: LimaType.caption, fontWeight: live ? FontWeight.w800 : FontWeight.w600, color: live ? p.primary : p.muted)),
         ),
       ),
       const SizedBox(width: LimaSpace.m),
