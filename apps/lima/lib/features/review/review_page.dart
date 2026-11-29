@@ -12,6 +12,7 @@ import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_offline.dart';
+import '../../ui/art/art.dart';
 import 'review_data.dart';
 
 enum ReviewPeriod { week, month, quarter, year }
@@ -40,7 +41,9 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
       await ref.read(limaApiProvider).post('/life/review', {'week_start': Fmt.iso(_start)}, queueOffline: false);
       ref.invalidate(weekSummaryProvider(_start));
     } on ApiException catch (e) {
-      if (mounted) LimaToast.show(context, e.offline ? 'Không có kết nối mạng' : e.message, tone: LimaTone.danger);
+      if (mounted) {
+        LimaToast.show(context, e.offline ? 'Không có kết nối mạng' : e.message, tone: LimaTone.danger);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -58,35 +61,40 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
         child: Column(children: [
           const LimaHeader(root: true, title: 'Tổng kết'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: LimaSpace.screen),
-            child: Wrap(spacing: 0, runSpacing: LimaSpace.s, children: [
-              for (final e in _periodLabels.entries) ...[
-                if (e.key == ReviewPeriod.week)
-                  LimaChip(label: e.value, selected: true, onTap: () {})
-                else
-                  Tooltip(message: 'Sắp có', triggerMode: TooltipTriggerMode.tap, child: Opacity(opacity: .45, child: LimaChip(label: e.value))),
-                const SizedBox(width: LimaSpace.s),
-              ],
-            ]),
+            padding: const EdgeInsets.fromLTRB(LimaSpace.l, LimaSpace.xs, LimaSpace.l, 0),
+            child: LimaSegmented<ReviewPeriod>(
+              key: const ValueKey('review-period'),
+              values: ReviewPeriod.values,
+              labels: [for (final v in ReviewPeriod.values) _periodLabels[v]!],
+              selected: ReviewPeriod.week,
+              onChanged: (v) {
+                if (v != ReviewPeriod.week) {
+                  LimaToast.show(context, 'Tổng kết ${_periodLabels[v]!.toLowerCase()} sắp có', tone: LimaTone.info);
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: LimaSpace.m),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: LimaSpace.l),
+            child: Container(
+              key: const ValueKey('review-nav'),
+              padding: const EdgeInsets.all(LimaSpace.xs),
+              decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(LimaRadius.block), border: Border.all(color: p.border)),
+              child: Row(children: [
+                _NavArrow(icon: Symbols.chevron_left_rounded, tooltip: 'Tuần trước', onTap: () => setState(() => _start = _start.subtract(const Duration(days: 7)))),
+                Expanded(
+                  child: Column(children: [
+                    Text(label.title, key: const ValueKey('review-week'), style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink)),
+                    const SizedBox(height: 2),
+                    Text(label.range, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                  ]),
+                ),
+                _NavArrow(icon: Symbols.chevron_right_rounded, tooltip: 'Tuần sau', onTap: canNext ? () => setState(() => _start = _start.add(const Duration(days: 7))) : null),
+              ]),
+            ),
           ),
           const SizedBox(height: LimaSpace.s),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: LimaSpace.s),
-            child: Row(children: [
-              IconButton(tooltip: 'Tuần trước', onPressed: () => setState(() => _start = _start.subtract(const Duration(days: 7))), icon: Icon(Symbols.chevron_left_rounded, color: p.ink)),
-              Expanded(
-                child: Column(children: [
-                  Text(label.title, key: const ValueKey('review-week'), style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink)),
-                  Text(label.range, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
-                ]),
-              ),
-              IconButton(
-                tooltip: 'Tuần sau',
-                onPressed: canNext ? () => setState(() => _start = _start.add(const Duration(days: 7))) : null,
-                icon: Icon(Symbols.chevron_right_rounded, color: canNext ? p.ink : p.border),
-              ),
-            ]),
-          ),
           const LimaOfflineBanner(),
           Expanded(
             child: AnimatedSwitcher(
@@ -104,22 +112,39 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
   }
 }
 
-/// Illustration slot for the art set (swap for LimaIllustration once it lands); an icon circle until then.
-class ReviewArtSlot extends StatelessWidget {
-  const ReviewArtSlot(this.name, {super.key, this.size = 120});
-  final String name;
-  final double size;
+/// Round 40 px arrow in the week navigator; muted and not tappable for a future week.
+class _NavArrow extends StatelessWidget {
+  const _NavArrow({required this.icon, required this.tooltip, this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final p = context.lima;
-    return Container(
-      key: ValueKey('illustration-$name'),
-      width: size,
-      height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: p.primarySoft),
-      child: Icon(Symbols.insights_rounded, size: size * .45, color: p.primary),
+    final on = onTap != null;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: on ? p.primarySoft : Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 40, height: 40, child: Icon(icon, color: on ? p.primaryInk : p.border)),
+        ),
+      ),
     );
   }
+}
+
+/// The art set's empty-review illustration.
+class ReviewArtSlot extends StatelessWidget {
+  const ReviewArtSlot(this.name, {super.key, this.size = 160});
+  final String name;
+  final double size;
+  @override
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: ValueKey('illustration-$name'), child: LimaIllustration(LimaIllustrationKind.emptySchedule, width: size));
 }
 
 class _Empty extends ConsumerWidget {
@@ -219,12 +244,19 @@ class _Body extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: LimaSpace.xl),
-      Text('So sánh với', style: TextStyle(fontSize: LimaType.body, fontWeight: FontWeight.w700, color: p.ink)),
+      const LimaSectionHeader(title: 'So sánh với', info: 'Các con số trên đã so với tuần trước. So với cùng kỳ năm trước sắp có.'),
       const SizedBox(height: LimaSpace.s),
-      const Wrap(spacing: LimaSpace.s, runSpacing: LimaSpace.s, children: [
-        LimaChip(label: 'Tuần trước', selected: true),
-        Tooltip(message: 'Sắp có', triggerMode: TooltipTriggerMode.tap, child: Opacity(opacity: .45, child: LimaChip(label: 'Cùng kỳ năm trước'))),
-      ]),
+      LimaSegmented<int>(
+        key: const ValueKey('review-compare'),
+        values: const [0, 1],
+        labels: const ['Tuần trước', 'Cùng kỳ năm trước'],
+        selected: 0,
+        onChanged: (v) {
+          if (v == 1) {
+            LimaToast.show(context, 'So sánh cùng kỳ năm trước sắp có', tone: LimaTone.info);
+          }
+        },
+      ),
     ]);
   }
 }
