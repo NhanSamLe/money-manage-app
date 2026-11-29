@@ -1,3 +1,4 @@
+import '../../core/quick_parse.dart' show foldVietnamese;
 import '../collect/collect.dart' show RemindActionCard;
 
 import 'dart:async';
@@ -427,12 +428,51 @@ class _AssistantPageState extends ConsumerState<AssistantPage>
     ];
   }
 
+  /// "đúng rồi, sửa đi" typed or spoken: the cards waiting under the last answer run, exactly as if each was
+  /// tapped. Nothing else is sent to the model. false = nothing was waiting.
+  Future<bool> _confirmWaiting(String text) async {
+    final turns = ref.read(_chatProvider);
+    if (turns.isEmpty || turns.last.isUser) return false;
+    final waiting = [
+      for (final s in turns.last.steps)
+        if (s.isCommand && s.status == _St.pending) s,
+    ];
+    if (waiting.isEmpty) return false;
+    final chat = ref.read(_chatProvider.notifier);
+    chat.add(_Turn.user(text)..delivered = true);
+    ref.read(_busyProvider.notifier).set(true);
+    _toEnd();
+    try {
+      for (final s in waiting) {
+        if (!mounted) return true;
+        await _run(s);
+      }
+    } finally {
+      ref.read(_busyProvider.notifier).set(false);
+    }
+    final done = waiting.where((s) => s.status == _St.done).length;
+    chat.add(
+      _Turn.agent(
+        done == waiting.length
+            ? 'Mình làm xong $done việc rồi.'
+            : 'Mình mới làm được $done trên ${waiting.length} việc, xem thẻ ở trên nhé.',
+        const [],
+        const [],
+      ),
+    );
+    _toEnd();
+    return true;
+  }
+
   Future<void> _send([String? preset, Uint8List? image]) async {
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || ref.read(_busyProvider)) return;
     _voice.cancel(); // sent by hand while listening: the field text wins
     _stopSpeaking();
     if (preset == null) _input.clear();
+    if (image == null && isConfirmation(text) && await _confirmWaiting(text)) {
+      return;
+    }
     final chat = ref.read(_chatProvider.notifier);
     final history = _history();
     final mine = _Turn.user(text, image: image);
@@ -1913,4 +1953,17 @@ class _AnswerCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A short "yes, do it" with nothing else in it. Anything with new details goes to the assistant instead.
+bool isConfirmation(String text) {
+  final t = foldVietnamese(text).replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').trim();
+  if (t.isEmpty || t.length > 40) return false;
+  const yes = {
+    'dung', 'roi', 'r', 'roii', 'roiif', 'ok', 'oke', 'okay', 'u', 'uh', 'um', 'dong', 'y', 'xac', 'nhan', 'chot',
+    'lam', 'sua', 'ghi', 'di', 'ban', 'nhe', 'nha', 'luon', 'chuan', 'vay', 'the', 'duoc', 'minh', 'cho', 'toi',
+  };
+  const start = {'dung', 'ok', 'oke', 'okay', 'u', 'uh', 'um', 'dong', 'xac', 'chot', 'lam', 'sua', 'ghi', 'chuan', 'duoc'};
+  final words = t.split(RegExp(r'\s+'));
+  return start.contains(words.first) && words.every(yes.contains);
 }
