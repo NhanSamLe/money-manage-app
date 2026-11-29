@@ -1,12 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/theme/moma_theme.dart';
 import '../../app/theme/palette.dart';
+import '../../core/network/api_bases.dart';
+import '../../core/providers.dart';
 import '../../core/ui/brand.dart';
 import '../../core/ui/category_style.dart';
 import '../../core/ui/header.dart';
+import '../../core/widgets.dart' show showSnack;
 
 const _owner = 'Lê Đào Nhân Sâm';
 const _copyright = '© 2026 Lê Đào Nhân Sâm. Bảo lưu mọi quyền.';
@@ -198,6 +202,9 @@ class _AboutPageState extends State<AboutPage> {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+            const _Label('Kết nối máy chủ'),
+            const ServerStatusCard(),
             const SizedBox(height: 24),
             Text(
               'Làm tại Việt Nam',
@@ -429,3 +436,81 @@ Future<void> _showDoc(
     ),
   ),
 );
+
+String _hm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Owner-facing name of a network failure kind (diagnostics only).
+String netFailureLabel(NetFailure? k) => switch (k) {
+  null => 'Không có',
+  NetFailure.dns => 'DNS: không tìm thấy địa chỉ máy chủ',
+  NetFailure.timeout => 'Hết thời gian chờ',
+  NetFailure.connect => 'Kết nối: máy chủ không nhận kết nối',
+  NetFailure.tls => 'Kết nối bảo mật (TLS) thất bại',
+  NetFailure.reset => 'Kết nối bị ngắt giữa chừng',
+  NetFailure.other => 'Lỗi kết nối khác',
+};
+
+/// Which server address is in use, the last successful contact and the last network error. The address itself is
+/// never shown. Tapping "Kiểm tra kết nối" asks both addresses again.
+class ServerStatusCard extends ConsumerWidget {
+  const ServerStatusCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final api = ref.watch(apiProvider);
+    return ValueListenableBuilder<NetDiag>(
+      valueListenable: api.bases.diag,
+      builder: (context, d, _) {
+        final ok = d.lastOk;
+        return Container(
+          key: const ValueKey('about-server'),
+          decoration: _deco(context),
+          child: Column(
+            children: [
+              _InfoRow(
+                icon: Symbols.dns_rounded,
+                color: const Color(0xFF2F80ED),
+                title: 'Máy chủ đang dùng',
+                subtitle: d.onFallback ? 'Máy chủ dự phòng' : 'Máy chủ chính',
+              ),
+              _divider(context),
+              _InfoRow(
+                icon: Symbols.schedule_rounded,
+                color: const Color(0xFF1B8A5A),
+                title: 'Liên lạc thành công gần nhất',
+                subtitle: ok == null ? 'Chưa có trong lần mở này' : _hm(ok),
+              ),
+              _divider(context),
+              _InfoRow(
+                icon: Symbols.wifi_off_rounded,
+                color: const Color(0xFFFF8A3D),
+                title: 'Lỗi mạng gần nhất',
+                subtitle: d.lastErrorAt == null
+                    ? netFailureLabel(null)
+                    : '${netFailureLabel(d.lastError)}\nLúc ${_hm(d.lastErrorAt!)}',
+              ),
+              _divider(context),
+              _InfoRow(
+                icon: Symbols.sync_rounded,
+                color: const Color(0xFF8B5CF6),
+                title: 'Kiểm tra kết nối',
+                onTap: () async {
+                  final reached = await api.probe();
+                  if (context.mounted) {
+                    showSnack(
+                      context,
+                      reached
+                          ? 'Đã kết nối được máy chủ'
+                          : 'Chưa kết nối được máy chủ. MoMa sẽ tự thử lại.',
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

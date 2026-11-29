@@ -174,6 +174,7 @@ void main() {
 
   testWidgets('Giới thiệu LiMa: MoMa sections, version + build, open-source licences page', (t) async {
     tall(t);
+    t.view.physicalSize = const Size(390 * 3, 3000 * 3); // the page grew a "Kết nối máy chủ" card
     await t.pumpWidget(host(FakeServer(), const AboutPage()));
     await t.pumpAndSettle();
     expect(find.text('LiMa — Life Manage'), findsOneWidget);
@@ -189,6 +190,10 @@ void main() {
       'Điều khoản sử dụng',
       'Chính sách quyền riêng tư',
       'Kiểm tra cập nhật',
+      'Kết nối máy chủ',
+      'Máy chủ đang dùng',
+      'Máy chủ chính',
+      'Kiểm tra kết nối',
       'Làm tại Việt Nam',
     ]) {
       expect(find.text(s), findsOneWidget, reason: s);

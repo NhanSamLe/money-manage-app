@@ -17,4 +17,9 @@ class AppConfig {
     'MOMA_API_BASE',
     defaultValue: 'https://moma-api.superaicore.indevs.in/v1',
   );
+
+  /// Second address of the same API Worker, used when the primary does not answer (DNS SERVFAIL on some
+  /// resolvers). Build-time only, never committed: `--dart-define-from-file=...api-endpoints.json` (docs/RELEASE.md).
+  /// Empty = no fallback.
+  static const apiFallback = String.fromEnvironment('MOMA_API_FALLBACK');
 }

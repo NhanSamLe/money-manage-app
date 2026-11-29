@@ -69,6 +69,19 @@ class OfflineBanner extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              TextButton(
+                key: const ValueKey('offline-retry'),
+                onPressed: () =>
+                    unawaited(ref.read(offlineSyncProvider).retryNow()),
+                child: Text(
+                  'Thử lại',
+                  style: TextStyle(
+                    color: pal.warnInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -89,7 +102,7 @@ class OfflineSync {
 
   void start() {
     NetStatus.notifier.addListener(_onNet);
-    _life = AppLifecycleListener(onResume: () => unawaited(sync()));
+    _life = AppLifecycleListener(onResume: () => unawaited(retryNow()));
     _timer = Timer.periodic(const Duration(seconds: 20), (_) => _tick());
   }
 
@@ -105,14 +118,28 @@ class OfflineSync {
     _wasOffline = offline;
   }
 
-  /// While offline (or with work waiting), try again every 20 s; a success flips the state back to online.
+  /// App resume and the offline banner's "Thử lại": asks `/health` across both server addresses (the primary first
+  /// when on the fallback), then sends what waits. Coming back online reloads the screens through [_onNet].
+  Future<void> retryNow() async {
+    try {
+      await ref.read(apiProvider).probe();
+    } catch (_) {}
+    await sync();
+  }
+
+  /// While offline (or with work waiting), try again every 20 s; a success flips the state back to online. While
+  /// on the fallback address the primary is asked again every 15 minutes.
   Future<void> _tick() async {
+    final api = ref.read(apiProvider);
+    try {
+      await api.recheckPrimary();
+    } catch (_) {}
     final box = ref.read(outboxProvider);
     final uploads = ref.read(uploadQueueProvider);
     if (!NetStatus.offline && box.waiting == 0 && uploads.isEmpty) return;
     if (box.waiting == 0 && uploads.isEmpty) {
       try {
-        await ref.read(apiProvider).get('/health'); // cheap probe
+        await api.probe(); // cheap probe across both server addresses
       } catch (_) {}
       return;
     }

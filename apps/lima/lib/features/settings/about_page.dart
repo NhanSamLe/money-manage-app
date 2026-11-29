@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/theme/lima_tokens.dart';
+import '../../core/api.dart' show NetDiag, NetFailure;
+import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
@@ -117,6 +119,9 @@ class AboutPage extends ConsumerWidget {
           onTap: () => checkForUpdate(context, ref),
         ),
       ]),
+      const SizedBox(height: LimaSpace.l),
+      const _Label('Kết nối máy chủ'),
+      const ServerStatusCard(),
       const SizedBox(height: LimaSpace.xl),
       Text('Làm tại Việt Nam', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
     ]);
@@ -159,7 +164,7 @@ class _Feature extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.children, this.indent = LimaSpace.l + LimaIconSpec.tileSize + LimaSpace.m});
+  const _Card({super.key, required this.children, this.indent = LimaSpace.l + LimaIconSpec.tileSize + LimaSpace.m});
   final List<Widget> children;
   final double indent;
   @override
@@ -265,3 +270,48 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
 const themeLabels = {ThemeMode.light: 'Sáng', ThemeMode.dark: 'Tối', ThemeMode.system: 'Theo hệ thống'};
+
+/// Owner-facing name of a network failure kind (diagnostics only).
+String netFailureLabel(NetFailure? k) => switch (k) {
+      null => 'Không có',
+      NetFailure.dns => 'DNS: không tìm thấy địa chỉ máy chủ',
+      NetFailure.timeout => 'Hết thời gian chờ',
+      NetFailure.connect => 'Kết nối: máy chủ không nhận kết nối',
+      NetFailure.tls => 'Kết nối bảo mật (TLS) thất bại',
+      NetFailure.reset => 'Kết nối bị ngắt giữa chừng',
+      NetFailure.other => 'Lỗi kết nối khác',
+    };
+
+/// Which server address is in use, the last successful contact and the last network error. The address itself is
+/// never shown. "Kiểm tra kết nối" asks both addresses again.
+class ServerStatusCard extends ConsumerWidget {
+  const ServerStatusCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final api = ref.watch(limaApiProvider);
+    return ValueListenableBuilder<NetDiag>(
+      valueListenable: api.bases.diag,
+      builder: (context, d, _) {
+        final ok = d.lastOk;
+        final errAt = d.lastErrorAt;
+        return _Card(key: const ValueKey('about-server'), children: [
+          _InfoRow(icon: LimaIcons.link, title: 'Máy chủ đang dùng', subtitle: d.onFallback ? 'Máy chủ dự phòng' : 'Máy chủ chính'),
+          _InfoRow(icon: LimaIcons.clock, title: 'Liên lạc thành công gần nhất', subtitle: ok == null ? 'Chưa có trong lần mở này' : Fmt.time(ok)),
+          _InfoRow(icon: LimaIcons.offline, title: 'Lỗi mạng gần nhất', subtitle: errAt == null ? netFailureLabel(null) : '${netFailureLabel(d.lastError)}\nLúc ${Fmt.time(errAt)}'),
+          _InfoRow(
+            icon: LimaIcons.sync,
+            title: 'Kiểm tra kết nối',
+            onTap: () async {
+              final reached = await api.probe();
+              if (context.mounted) {
+                LimaToast.show(context, reached ? 'Đã kết nối được máy chủ' : 'Chưa kết nối được máy chủ. LiMa sẽ tự thử lại.',
+                    tone: reached ? LimaTone.success : LimaTone.danger);
+              }
+            },
+          ),
+        ]);
+      },
+    );
+  }
+}

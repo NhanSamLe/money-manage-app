@@ -63,8 +63,12 @@ class LimaOfflineBanner extends ConsumerWidget {
     );
   }
 
+  /// Same probe as app resume: `/health` across both server addresses (the primary first when on the fallback).
   static Future<void> _retry(WidgetRef ref) async {
     final api = ref.read(limaApiProvider);
+    try {
+      await api.probe();
+    } catch (_) {}
     try {
       await api.flush();
     } catch (_) {}
