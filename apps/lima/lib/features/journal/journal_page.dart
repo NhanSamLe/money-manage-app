@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,19 +15,10 @@ import '../../ui/lima_inputs.dart';
 import '../../core/life_native.dart';
 import '../../ui/lima_page.dart';
 import '../insights/wellbeing_support.dart';
+import '../../core/secure_window.dart';
 import '../vault/vault.dart' show BiometricUnlock;
 import 'journal_crypto.dart';
 import 'journal_session.dart';
-
-/// FLAG_SECURE on/off (no screenshots or recents preview while the journal is open).
-class SecureWindow {
-  static const _ch = MethodChannel('lima/secure');
-  static Future<void> set(bool on) async {
-    try {
-      await _ch.invokeMethod<void>('secure', {'on': on});
-    } catch (_) {}
-  }
-}
 
 /// Labels of mindset entries shown in the journal list.
 const entryKindLabels = {'GRATITUDE': '3 điều tốt', 'REFRAME': 'Nhìn lại suy nghĩ', 'DECISION': 'Quyết định', 'DECISION_REVIEW': 'Xem lại quyết định', 'LEARNED': 'Học được gì', 'FOCUS_NOTE': 'Ghi chú tập trung'};
@@ -86,14 +76,14 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SecureWindow.set(true);
+    SecureWindow.hold('journal');
     _load();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    SecureWindow.set(false);
+    SecureWindow.release('journal');
     _pass.dispose();
     _pass2.dispose();
     super.dispose();

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../core/secure_window.dart';
+
 /// Bridge to the Android side (kotlin/vn/lima/app/integrations). An interface so tests use a fake.
 /// Nothing here sends a chat message on its own: [reply] is only called from an explicit tap in the UI.
 abstract class IntegrationsNative {
@@ -46,7 +48,6 @@ abstract class IntegrationsNative {
 class ChannelNative implements IntegrationsNative {
   const ChannelNative();
   static const _ch = MethodChannel('lima/integrations');
-  static const _secure = MethodChannel('lima/secure');
 
   Future<T?> _call<T>(String m, [Object? args]) async {
     try {
@@ -110,9 +111,5 @@ class ChannelNative implements IntegrationsNative {
   @override
   Future<String?> launchAction() => _call<String>('launchAction');
   @override
-  Future<void> secure(bool on) async {
-    try {
-      await _secure.invokeMethod<void>('secure', {'on': on});
-    } catch (_) {}
-  }
+  Future<void> secure(bool on) => SecureWindow.set('replies', on);
 }

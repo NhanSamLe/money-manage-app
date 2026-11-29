@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,19 @@ import 'core/models.dart';
 import 'core/providers.dart';
 import 'core/reminders.dart';
 import 'features/assistant/assistant_page.dart';
+import 'features/auth/auth_pages.dart';
+import 'features/auth/auth_service.dart';
+import 'features/launch/splash_page.dart';
+import 'features/lock/lock_screen.dart';
+import 'features/lock/lock_settings_page.dart';
+import 'features/notifications/notices.dart';
+import 'features/notifications/notifications_page.dart';
+import 'features/onboarding/onboarding_page.dart';
+import 'features/onboarding/permissions.dart';
+import 'features/onboarding/rhythm.dart';
+import 'features/settings/about_page.dart';
+import 'features/settings/profile_pages.dart';
+import 'features/review/review_page.dart';
 import 'features/calendar/calendar_page.dart';
 import 'features/checkin/checkin_page.dart';
 import 'features/habits/habits_pages.dart';
@@ -33,12 +48,23 @@ import 'ui/lima_schedule.dart';
 Future<LimaApi> _boot() async {
   await Supabase.initialize(url: LimaConfig.supabaseUrl, publishableKey: LimaConfig.supabaseKey, authOptions: FlutterAuthClientOptions(localStorage: LimaSessionStorage()));
   final cache = await SqliteLimaCache.open();
-  return LimaApi(LimaStore(), cache: cache);
+  final api = LimaApi(LimaStore(), cache: cache);
+  LimaReminders.store = NoticeStore(api.store);
+  // A device revoked from another phone (MoMa or LiMa) is signed out here; the router then shows the sign-in page.
+  LimaApi.onDeviceRevoked = () async {
+    try {
+      await LimaAccount(api).signOut();
+    } catch (_) {}
+  };
+  return api;
 }
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final api = await _boot();
+  try {
+    ThemeModeNotifier.initial = ThemeModeNotifier.parse(await api.store.read('theme_mode'));
+  } catch (_) {}
   api.flush().ignore();
   runApp(ProviderScope(overrides: [limaApiProvider.overrideWithValue(api)], retry: (_, _) => null, child: const LimaApp()));
 }
@@ -51,7 +77,7 @@ Future<void> quickLogMain() async {
   runApp(ProviderScope(
     overrides: [limaApiProvider.overrideWithValue(api)],
     retry: (_, _) => null,
-    child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildLimaTheme(), darkTheme: buildLimaTheme(Brightness.dark), home: const QuickLogOverlay()),
+    child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildLimaTheme(), darkTheme: buildLimaTheme(Brightness.dark), home: const _QuickLogGate()),
   ));
 }
 
@@ -106,6 +132,33 @@ Future<bool> runBackgroundSync(LimaApi api, BgQueues q) async {
   return failedWidgets.isEmpty && failedGeo.isEmpty;
 }
 
+/// The quick-log overlay asks for the PIN first when the lock is on and LiMa was not unlocked recently.
+class _QuickLogGate extends ConsumerStatefulWidget {
+  const _QuickLogGate();
+  @override
+  ConsumerState<_QuickLogGate> createState() => _QuickLogGateState();
+}
+
+class _QuickLogGateState extends ConsumerState<_QuickLogGate> {
+  bool _ok = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final ok = await ensureUnlocked(context);
+      if (!mounted) return;
+      if (ok) {
+        setState(() => _ok = true);
+      } else {
+        await ref.read(lifeNativeProvider).finishActivity();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _ok ? const QuickLogOverlay() : const SizedBox.shrink();
+}
+
 bool _signedIn() {
   try {
     return Supabase.instance.client.auth.currentSession != null;
@@ -114,16 +167,40 @@ bool _signedIn() {
   }
 }
 
+/// Rebuilds the router whenever the Supabase auth state changes (sign-out anywhere → sign-in page).
+class _AuthRefresh extends ChangeNotifier {
+  _AuthRefresh() {
+    try {
+      _sub = Supabase.instance.client.auth.onAuthStateChange.listen((_) => notifyListeners());
+    } catch (_) {}
+  }
+  StreamSubscription<AuthState>? _sub;
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+}
+
+const _publicRoutes = {'/splash', '/signin', '/register', '/forgot'};
+
+/// Redirect rule (pure, tested): signed out → sign-in for everything but the public pages. Signed-in owners on the
+/// auth pages are moved on by those pages themselves (after device registration and the first-run check).
+String? authRedirect({required bool signedIn, required String location}) {
+  if (!signedIn && !_publicRoutes.contains(location)) return '/signin';
+  return null;
+}
+
 GoRouter buildRouter() => GoRouter(
-      initialLocation: '/',
-      redirect: (_, s) {
-        final inn = _signedIn();
-        if (!inn && s.matchedLocation != '/signin') return '/signin';
-        if (inn && s.matchedLocation == '/signin') return '/';
-        return null;
-      },
+      initialLocation: '/splash',
+      refreshListenable: _AuthRefresh(),
+      redirect: (_, s) => authRedirect(signedIn: _signedIn(), location: s.matchedLocation),
       routes: [
+        GoRoute(path: '/splash', builder: (_, _) => const SplashPage()),
         GoRoute(path: '/signin', builder: (_, _) => const SignInPage()),
+        GoRoute(path: '/register', builder: (_, _) => const SignUpPage()),
+        GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
+        GoRoute(path: '/setup', builder: (_, _) => const OnboardingPage()),
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) => LimaShell(shell: shell),
           branches: [
@@ -138,6 +215,14 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/journal', builder: (_, _) => const JournalPage()),
         GoRoute(path: '/checkin', builder: (_, _) => const CheckinPage()),
         GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+        GoRoute(path: '/settings/lock', builder: (_, _) => const LockSettingsPage()),
+        GoRoute(path: '/settings/devices', builder: (_, _) => const DevicesPage()),
+        GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationSettingsPage()),
+        GoRoute(path: '/settings/rhythm', builder: (_, _) => const RhythmPage()),
+        GoRoute(path: '/settings/permissions', builder: (_, _) => const PermissionsPage()),
+        GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+        GoRoute(path: '/about', builder: (_, _) => const AboutPage()),
+        GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
         GoRoute(path: '/search', builder: (_, _) => const SearchPage()),
         GoRoute(path: '/event/:id', builder: (_, s) => EventPage(event: s.extra as LifeEvent)),
         // Phase 2 (D-033) + integrations mounting
@@ -174,16 +259,33 @@ class LimaApp extends ConsumerStatefulWidget {
 class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
   DateTime? _pausedAt;
   DateTime? _lastSync;
+  StreamSubscription<AuthState>? _auth;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumed());
+    // A notification tap opens where the reminder points (and the inbox shows it).
+    LimaReminders.onTap = (route) {
+      if (!_signedIn()) return;
+      ref.invalidate(inboxProvider);
+      ref.read(routerProvider).push(route);
+    };
+    try {
+      _auth = Supabase.instance.client.auth.onAuthStateChange.listen((e) {
+        if (e.event == AuthChangeEvent.signedOut) {
+          ref.read(journalKeyProvider.notifier).set(null); // the E2E journal key never outlives the session
+          ref.invalidate(profileProvider);
+          ref.invalidate(inboxProvider);
+        }
+      });
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _auth?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -199,6 +301,7 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
   }
 
   Future<void> _resumed() async {
+    ref.read(selectedDateProvider.notifier).refreshIfStale(); // a new day never shows yesterday's date
     if (!_signedIn()) return;
     final native = ref.read(lifeNativeProvider);
     final target = launchTarget(route: await native.launchRoute(), action: await ref.read(integrationsNativeProvider).launchAction());
@@ -207,8 +310,12 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
       target == '/' || target == '/calendar' || target == '/habits' || target == '/review' ? r.go(target) : r.push(target);
     }
     final api = ref.read(limaApiProvider);
+    ref.invalidate(inboxProvider); // reminders shown while LiMa was closed move into "Thông báo"
     try {
       if (await WidgetSync(api, native).flush() > 0) ref.invalidate(dayProvider);
+    } catch (_) {}
+    try {
+      if (await api.flush() > 0) refreshLife(ref);
     } catch (_) {}
     // Light background work at most every 30 minutes: geofence arrivals, Health Connect, usage aggregates, lunar days.
     final now = DateTime.now();
@@ -238,7 +345,10 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
         debugShowCheckedModeBanner: false,
         theme: buildLimaTheme(),
         darkTheme: buildLimaTheme(Brightness.dark),
+        themeMode: ref.watch(themeModeProvider),
         routerConfig: ref.watch(routerProvider),
+        // App lock (PIN / fingerprint) draws above the router once the splash is done.
+        builder: (context, child) => LockGate(router: ref.watch(routerProvider), child: child ?? const SizedBox.shrink()),
       );
 }
 
@@ -267,7 +377,12 @@ class LimaShell extends ConsumerWidget {
                 },
               ),
             ),
-          LimaBottomNav(index: shell.currentIndex, onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex), onAssistant: () => context.push('/assistant')),
+          LimaBottomNav(
+              index: shell.currentIndex,
+              onTap: (i) {
+                if (i == 1) ref.read(selectedDateProvider.notifier).refreshIfStale();
+                shell.goBranch(i, initialLocation: i == shell.currentIndex);
+              }, onAssistant: () => context.push('/assistant')),
         ]),
       ),
     );

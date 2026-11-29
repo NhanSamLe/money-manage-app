@@ -2,175 +2,150 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/theme/lima_tokens.dart';
-import '../../core/api.dart';
 import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
-import '../../ui/lima_inputs.dart';
-import '../../ui/lima_schedule.dart';
+import '../../ui/lima_page.dart';
+import '../../ui/lima_settings.dart';
+import '../auth/auth_service.dart';
+import '../lock/lock_controller.dart';
+import 'about_page.dart';
+import 'profile_pages.dart';
 
-/// Validation rules shared by the sign-in form (and its tests).
-String? validateEmail(String v) {
-  final t = v.trim();
-  if (t.isEmpty) return 'Bạn chưa nhập email';
-  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Email chưa đúng định dạng';
-  return null;
-}
+export '../../core/validators.dart' show validateEmail, validatePassword;
+export '../auth/auth_pages.dart' show SignInPage;
 
-String? validatePassword(String v) => v.isEmpty ? 'Bạn chưa nhập mật khẩu' : (v.length < 6 ? 'Mật khẩu có ít nhất 6 ký tự' : null);
-
-/// Sign in with the SAME account as MoMa (same owner). LiMa registers its own device row ("LiMa").
-class SignInPage extends ConsumerStatefulWidget {
-  const SignInPage({super.key});
-  @override
-  ConsumerState<SignInPage> createState() => _SignInPageState();
-}
-
-class _SignInPageState extends ConsumerState<SignInPage> {
-  final _email = TextEditingController();
-  final _pass = TextEditingController();
-  String? _eErr;
-  String? _pErr;
-  String? _err;
-  bool _busy = false;
-
-  bool get _valid => validateEmail(_email.text) == null && validatePassword(_pass.text) == null;
-
-  Future<void> _submit() async {
-    setState(() {
-      _eErr = validateEmail(_email.text);
-      _pErr = validatePassword(_pass.text);
-      _err = null;
-    });
-    if (!_valid) return;
-    setState(() => _busy = true);
-    try {
-      await Supabase.instance.client.auth.signInWithPassword(email: _email.text.trim(), password: _pass.text);
-      final api = ref.read(limaApiProvider);
-      await api.post('/devices/register', {'device_id': await api.store.deviceId(), 'label': 'LiMa'}, queueOffline: false);
-      if (mounted) context.go('/');
-    } on AuthException {
-      setState(() => _err = 'Email hoặc mật khẩu chưa đúng');
-    } on ApiException catch (e) {
-      setState(() => _err = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.lima;
-    return Scaffold(
-      body: LimaBackground(
-        child: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(LimaSpace.xl), children: [
-            const SizedBox(height: LimaSpace.xl),
-            const Center(child: LimaIconTile(icon: Symbols.wb_sunny_rounded, size: 72, sunrise: true)),
-            const SizedBox(height: LimaSpace.l),
-            Text('LiMa', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.rootTitle, fontWeight: FontWeight.w800, color: p.ink)),
-            Text('Đăng nhập bằng tài khoản MoMa', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
-            const SizedBox(height: LimaSpace.xl),
-            LimaTextField(label: 'Email', placeholder: LimaTextField.nhap('email'), controller: _email, keyboard: TextInputType.emailAddress, error: _eErr, onChanged: (_) => setState(() => _eErr = null)),
-            const SizedBox(height: LimaSpace.l),
-            LimaTextField(label: 'Mật khẩu', placeholder: LimaTextField.nhap('mật khẩu'), controller: _pass, obscure: true, error: _pErr, onChanged: (_) => setState(() => _pErr = null)),
-            if (_err != null) Padding(padding: const EdgeInsets.only(top: LimaSpace.m), child: Text(_err!, style: TextStyle(color: p.danger, fontSize: LimaType.caption))),
-            const SizedBox(height: LimaSpace.xl),
-            LimaButton(label: 'Đăng nhập', busy: _busy, onPressed: _valid ? _submit : null),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// LiMa-only settings (stored in lf_settings / prefs; nothing changes MoMa's settings).
-class SettingsPage extends ConsumerStatefulWidget {
+/// Cài đặt: same grouping and wording as MoMa where it applies (profile card, Dữ liệu, Ứng dụng, Đăng xuất). LiMa's
+/// settings are its own; only the account (name, email, password, devices) is shared with MoMa.
+class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
+
   @override
-  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.lima;
+    final account = ref.watch(ownerAccountProvider);
+    final name = (ref.watch(profileProvider).value?['display_name'] as String?)?.trim() ?? '';
+    final lock = ref.watch(lockControllerProvider).config;
+    final theme = ref.watch(themeModeProvider);
+    final version = ref.watch(appVersionProvider).value;
+    return LimaSubPage(title: 'Cài đặt', children: [
+      LimaCard(
+        key: const ValueKey('settings-profile'),
+        onTap: () => context.push('/profile'),
+        child: Row(children: [
+          const LimaIconTile(icon: Symbols.person_rounded, size: 52, sunrise: true),
+          const SizedBox(width: LimaSpace.m),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name.isNotEmpty ? name : 'Chủ sở hữu', style: TextStyle(fontSize: LimaType.section, fontWeight: FontWeight.w800, color: p.ink)),
+              if ((account.email ?? '').isNotEmpty) Text(account.email!, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+              Text('Tài khoản dùng chung với MoMa', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+            ]),
+          ),
+          Icon(Symbols.chevron_right_rounded, color: p.muted),
+        ]),
+      ),
+      LimaSettingsGroup(label: 'Dữ liệu', children: [
+        LimaSettingsItem(icon: Symbols.checklist_rounded, title: 'Việc cần làm', subtitle: 'LiMa tự xếp vào chỗ trống', onTap: () => context.push('/tasks')),
+        LimaSettingsItem(icon: Symbols.schedule_rounded, title: 'Nhịp sinh hoạt', subtitle: 'Giờ thức, giờ ngủ, giờ làm hoặc học', onTap: () => context.push('/settings/rhythm')),
+        LimaSettingsItem(icon: Symbols.menu_book_rounded, title: 'Nhật ký', subtitle: 'Mã hóa ngay trên máy', onTap: () => context.push('/journal')),
+        LimaSettingsItem(icon: Symbols.pin_drop_rounded, title: 'Hành trình hôm nay', subtitle: 'Check-in nơi bạn đến', onTap: () => context.push('/checkin')),
+        LimaSettingsItem(icon: Symbols.encrypted_rounded, title: 'Két mật khẩu', subtitle: 'Mật khẩu chính riêng\nMã hóa ngay trên máy', onTap: () => context.push('/vault')),
+        LimaSettingsItem(icon: Symbols.self_improvement_rounded, title: 'Rèn luyện tư duy', subtitle: '3 điều tốt, nhìn lại suy nghĩ, tập trung', onTap: () => context.push('/mindset')),
+        LimaSettingsItem(icon: Symbols.favorite_rounded, title: 'Sức khỏe', subtitle: 'Bước chân, giấc ngủ từ Health Connect', onTap: () => context.push('/health')),
+        LimaSettingsItem(icon: Symbols.phone_android_rounded, title: 'Thời gian dùng điện thoại', subtitle: 'Chỉ số tổng theo ngày', onTap: () => context.push('/usage')),
+        LimaSettingsItem(icon: Symbols.hub_rounded, title: 'Kết nối', subtitle: 'Lịch, thời tiết, âm lịch, tin nhắn', onTap: () => context.push('/integrations')),
+        LimaSettingsItem(icon: Symbols.dark_mode_rounded, title: 'Ngày âm lịch của bạn', subtitle: 'Giỗ, sinh nhật âm lịch', onTap: () => context.push('/lunar')),
+      ]),
+      LimaSettingsGroup(label: 'Ứng dụng', children: [
+        LimaSettingsItem(icon: Symbols.notifications_rounded, title: 'Nhắc nhở & thông báo', subtitle: 'Loại nhắc, giờ yên tĩnh, số lần mỗi ngày', onTap: () => context.push('/settings/notifications')),
+        LimaSettingsItem(
+          key: const ValueKey('settings-lock'),
+          icon: Symbols.lock_rounded,
+          title: 'Khóa ứng dụng',
+          subtitle: !lock.enabled ? 'Đang tắt' : (lock.biometric ? 'Mã PIN, vân tay / khuôn mặt\n${lock.delay.label}' : 'Mã PIN\n${lock.delay.label}'),
+          onTap: () => context.push('/settings/lock'),
+        ),
+        LimaSettingsItem(icon: Symbols.devices_rounded, title: 'Thiết bị & bảo mật', subtitle: 'Thu hồi thiết bị đã đăng nhập', onTap: () => context.push('/settings/devices')),
+        LimaSettingsItem(icon: Symbols.verified_user_rounded, title: 'Quyền truy cập', subtitle: 'Thông báo, vị trí, sức khỏe', onTap: () => context.push('/settings/permissions')),
+        LimaSettingsItem(icon: Symbols.widgets_rounded, title: 'Tiện ích màn hình chính', subtitle: 'Ẩn chi tiết trên tiện ích', onTap: () => context.push('/widgets')),
+        LimaSettingsItem(icon: Symbols.cloud_download_rounded, title: 'Dữ liệu ngoại tuyến', subtitle: 'Dùng khi không có mạng, tự đồng bộ lại', onTap: () => showOfflineDataSheet(context, ref)),
+        LimaSettingsItem(icon: Symbols.brightness_6_rounded, title: 'Giao diện', subtitle: themeLabels[theme], onTap: () => _pickTheme(context, ref)),
+        LimaSettingsItem(icon: Symbols.flag_rounded, title: 'Hướng dẫn bắt đầu', subtitle: 'Làm lại các bước thiết lập', onTap: () => context.push('/setup')),
+        LimaSettingsItem(icon: Symbols.info_rounded, title: 'Giới thiệu LiMa', subtitle: version == null ? 'Phiên bản và thông tin ứng dụng' : 'Phiên bản ${version.name}', onTap: () => context.push('/about')),
+        LimaSettingsItem(icon: Symbols.system_update_rounded, title: 'Kiểm tra cập nhật', subtitle: 'Tải phiên bản LiMa mới nhất', onTap: () => checkForUpdate(context, ref)),
+      ]),
+      const SizedBox(height: LimaSpace.xl),
+      LimaButton(key: const ValueKey('settings-signout'), label: 'Đăng xuất khỏi LiMa', kind: LimaButtonKind.outline, icon: Symbols.logout_rounded, onPressed: () => confirmSignOut(context, ref)),
+    ]);
+  }
+
+  Future<void> _pickTheme(BuildContext context, WidgetRef ref) async {
+    final p = context.lima;
+    final cur = ref.read(themeModeProvider);
+    final v = await showLimaSheet<ThemeMode>(
+      context,
+      title: 'Giao diện',
+      child: Column(children: [
+        for (final e in themeLabels.entries)
+          ListTile(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LimaRadius.m)),
+            leading: Icon(switch (e.key) { ThemeMode.light => Symbols.light_mode_rounded, ThemeMode.dark => Symbols.dark_mode_rounded, _ => Symbols.brightness_6_rounded }, color: p.primary),
+            title: Text(e.value, style: TextStyle(color: p.ink, fontSize: LimaType.body)),
+            trailing: e.key == cur ? Icon(Symbols.check_rounded, color: p.primary) : null,
+            onTap: () => Navigator.pop(context, e.key),
+          ),
+      ]),
+    );
+    if (v != null) await ref.read(themeModeProvider.notifier).set(v);
+  }
 }
 
-class _SettingsPageState extends ConsumerState<SettingsPage> {
-  int? _lead;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.read(limaApiProvider).get('/life/settings').then((s) {
-      if (mounted && s is Map) setState(() => _lead = (s['lead_min'] as num?)?.toInt());
-    }).catchError((_) {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.lima;
-    String email = '';
-    try {
-      email = Supabase.instance.client.auth.currentUser?.email ?? '';
-    } catch (_) {}
-    return Scaffold(
-      body: LimaBackground(
-        child: SafeArea(
-          child: Column(children: [
-            const LimaHeader(title: 'Cài đặt'),
-            Expanded(
-              child: ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 40), children: [
-                SuggestionCard(icon: Symbols.person_rounded, title: 'Tài khoản', detail: email.isEmpty ? 'Chung với MoMa' : '$email\nChung với MoMa'),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.checklist_rounded, title: 'Việc cần làm', detail: 'LiMa tự xếp vào chỗ trống', onTap: () => context.push('/tasks')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.menu_book_rounded, title: 'Nhật ký', detail: 'Mã hóa ngay trên máy', onTap: () => context.push('/journal')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.pin_drop_rounded, title: 'Hành trình hôm nay', detail: 'Check-in nơi bạn đến', onTap: () => context.push('/checkin')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.encrypted_rounded, title: 'Két mật khẩu', detail: 'Mật khẩu chính riêng\nMã hóa ngay trên máy', onTap: () => context.push('/vault')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.self_improvement_rounded, title: 'Rèn luyện tư duy', detail: '3 điều tốt, nhìn lại suy nghĩ, tập trung', onTap: () => context.push('/mindset')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.favorite_rounded, title: 'Sức khỏe', detail: 'Bước chân, giấc ngủ từ Health Connect', onTap: () => context.push('/health')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.phone_android_rounded, title: 'Thời gian dùng điện thoại', detail: 'Chỉ số tổng theo ngày', onTap: () => context.push('/usage')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.hub_rounded, title: 'Kết nối', detail: 'Lịch, thời tiết, âm lịch, tin nhắn', onTap: () => context.push('/integrations')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.widgets_rounded, title: 'Widget màn hình chính', detail: 'Ẩn chi tiết trên widget', onTap: () => context.push('/widgets')),
-                const SizedBox(height: LimaSpace.m),
-                SuggestionCard(icon: Symbols.dark_mode_rounded, title: 'Ngày âm lịch của bạn', detail: 'Giỗ, sinh nhật âm lịch', onTap: () => context.push('/lunar')),
-                const SizedBox(height: LimaSpace.xl),
-                LimaSelect<int>(
-                  label: 'Nhắc trước mỗi việc',
-                  placeholder: LimaSelect.chon('thời gian nhắc'),
-                  options: const {0: 'Đúng giờ', 5: '5 phút', 10: '10 phút', 15: '15 phút', 30: '30 phút'},
-                  value: _lead,
-                  onChanged: (v) async {
-                    setState(() => _lead = v);
-                    await ref.read(limaApiProvider).post('/life/settings', {'lead_min': v});
-                    ref.invalidate(dayProvider);
-                  },
-                ),
-                const SizedBox(height: LimaSpace.xl),
-                LimaButton(
-                  label: 'Đăng xuất khỏi LiMa',
-                  kind: LimaButtonKind.outline,
-                  onPressed: () async {
-                    final ok = await LimaDialog.show(context, title: 'Đăng xuất?', message: 'MoMa trên máy này vẫn giữ đăng nhập.', primary: 'Đăng xuất', secondary: 'Ở lại', tone: LimaTone.warning);
-                    if (!ok) return;
-                    await ref.read(limaApiProvider).cache?.clear();
-                    await Supabase.instance.client.auth.signOut();
-                    if (context.mounted) context.go('/signin');
-                  },
-                ),
-                const SizedBox(height: LimaSpace.m),
-                Text('Phiên bản 0.1.0', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
-              ]),
-            ),
-          ]),
-        ),
+/// "Dữ liệu ngoại tuyến": what waits to be sent, send now, clear saved copies.
+Future<void> showOfflineDataSheet(BuildContext context, WidgetRef ref) async {
+  final api = ref.read(limaApiProvider);
+  final pending = await api.pendingCount();
+  if (!context.mounted) return;
+  final p = context.lima;
+  await showLimaSheet<void>(
+    context,
+    title: 'Dữ liệu ngoại tuyến',
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('LiMa lưu bản sao lịch, thói quen, tổng kết trên máy để dùng khi không có mạng.', style: TextStyle(fontSize: LimaType.body, color: p.muted, height: 1.45)),
+      const SizedBox(height: LimaSpace.m),
+      Text(pending == 0 ? 'Không có thay đổi chờ gửi' : '$pending thay đổi chờ gửi', style: TextStyle(fontSize: LimaType.body, fontWeight: FontWeight.w700, color: p.ink)),
+      const SizedBox(height: LimaSpace.l),
+      LimaButton(
+        label: 'Gửi ngay',
+        icon: Symbols.sync_rounded,
+        onPressed: pending == 0
+            ? null
+            : () async {
+                final n = await api.flush();
+                refreshLife(ref);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  LimaToast.show(context, n == pending ? 'Đã gửi hết' : 'Chưa gửi được, sẽ thử lại khi có mạng', tone: n == pending ? LimaTone.success : LimaTone.danger);
+                }
+              },
       ),
-    );
-  }
+      const SizedBox(height: LimaSpace.m),
+      LimaButton(
+        label: 'Xóa bản sao trên máy',
+        kind: LimaButtonKind.outline,
+        onPressed: () async {
+          final ok = await LimaDialog.show(context,
+              title: 'Xóa bản sao trên máy?', message: 'Thay đổi chưa gửi cũng bị xóa.\nDữ liệu trên máy chủ vẫn giữ nguyên.', primary: 'Xóa', secondary: 'Hủy', tone: LimaTone.danger);
+          if (!ok) return;
+          await api.cache?.clear();
+          if (context.mounted) {
+            Navigator.pop(context);
+            LimaToast.show(context, 'Đã xóa bản sao trên máy');
+          }
+        },
+      ),
+    ]),
+  );
 }

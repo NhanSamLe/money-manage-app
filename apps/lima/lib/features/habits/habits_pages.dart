@@ -10,12 +10,11 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
+import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
 import '../../ui/lima_schedule.dart';
 import '../today/today_page.dart';
-import '../insights/insights_pages.dart';
-import '../insights/insights_service.dart';
 
 // ---------------------------------------------------------------- Thói quen
 class HabitsPage extends ConsumerWidget {
@@ -29,13 +28,14 @@ class HabitsPage extends ConsumerWidget {
         bottom: false,
         child: Column(children: [
           LimaHeader(root: true, title: 'Thói quen', actionIcon: Symbols.add_rounded, actionLabel: 'Thêm thói quen', action: () => showHabitSheet(context, ref)),
+          const LimaOfflineBanner(),
           Expanded(
             child: habits.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được thói quen', action: () => ref.invalidate(habitsProvider)),
+              error: (e, _) => LimaErrorView(error: e, what: 'thói quen', onRetry: () => ref.invalidate(habitsProvider)),
               data: (list) => list.isEmpty
                   ? LimaEmpty(icon: Symbols.self_improvement_rounded, title: 'Chưa có thói quen', detail: 'Thêm một thói quen nhỏ để bắt đầu', action: () => showHabitSheet(context, ref), actionLabel: 'Thêm thói quen')
-                  : ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 120), children: [
+                  : ListView(padding: EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, shellBottom(context)), children: [
                       for (final h in list) ...[
                         LimaCard(
                           child: Row(children: [
@@ -126,82 +126,6 @@ Future<void> showHabitSheet(BuildContext context, WidgetRef ref) async {
   );
 }
 
-// ---------------------------------------------------------------- Tổng kết tuần
-class ReviewPage extends ConsumerStatefulWidget {
-  const ReviewPage({super.key});
-  @override
-  ConsumerState<ReviewPage> createState() => _ReviewPageState();
-}
-
-class _ReviewPageState extends ConsumerState<ReviewPage> {
-  bool _busy = false;
-  @override
-  Widget build(BuildContext context) {
-    final p = context.lima;
-    final rv = ref.watch(reviewProvider);
-    return LimaBackground(
-      child: SafeArea(
-        bottom: false,
-        child: Column(children: [
-          const LimaHeader(root: true, title: 'Tổng kết tuần'),
-          Expanded(
-            child: rv.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được tổng kết', action: () => ref.invalidate(reviewProvider)),
-              data: (r) {
-                final stats = (r?['stats'] as Map?)?.cast<String, dynamic>() ?? const {};
-                final minutes = (stats['minutes'] as Map?)?.cast<String, dynamic>() ?? const {};
-                final sugg = [for (final s in (r?['suggestions'] as List? ?? const [])) '$s'];
-                int m(String k) => (minutes[k] as num?)?.toInt() ?? 0;
-                return ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 120), children: [
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.45,
-                    children: [
-                      StatCard(label: 'Học', value: Fmt.duration(m('STUDY')), colors: LimaActivity.of('STUDY', context.brightness)),
-                      StatCard(label: 'Làm việc', value: Fmt.duration(m('WORK')), colors: LimaActivity.of('WORK', context.brightness)),
-                      StatCard(label: 'Vận động', value: Fmt.duration(m('SPORT')), colors: LimaActivity.of('SPORT', context.brightness)),
-                      StatCard(label: 'Ngủ', value: Fmt.duration(m('SLEEP')), colors: LimaActivity.of('SLEEP', context.brightness)),
-                    ],
-                  ),
-                  const SizedBox(height: LimaSpace.l),
-                  if (r?['summary'] != null) LimaCard(child: Text('${r!['summary']}', style: TextStyle(fontSize: LimaType.body, height: 1.5, color: p.ink))),
-                  const SizedBox(height: LimaSpace.l),
-                  // Phone usage insight (aggregates only; shown when "Học thói quen dùng điện thoại" is on).
-                  if (ref.watch(usageWeekProvider).value case final u?) ...[UsageInsightCard(summary: u), const SizedBox(height: LimaSpace.l)],
-                  if (sugg.isNotEmpty) const LimaSectionHeader(title: 'Gợi ý tuần sau'),
-                  for (final s in sugg) ...[const SizedBox(height: LimaSpace.s), SuggestionCard(icon: Symbols.tips_and_updates_rounded, title: s)],
-                  const SizedBox(height: LimaSpace.xl),
-                  LimaButton(
-                    label: 'Tổng kết tuần vừa qua',
-                    kind: LimaButtonKind.sunrise,
-                    busy: _busy,
-                    onPressed: () async {
-                      setState(() => _busy = true);
-                      try {
-                        await ref.read(limaApiProvider).post('/life/review', {}, queueOffline: false);
-                        ref.invalidate(reviewProvider);
-                      } on ApiException catch (e) {
-                        if (context.mounted) LimaToast.show(context, e.message, tone: LimaTone.danger);
-                      } finally {
-                        if (mounted) setState(() => _busy = false);
-                      }
-                    },
-                  ),
-                ]);
-              },
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------- Việc cần làm
 class TasksPage extends ConsumerWidget {
   const TasksPage({super.key});
@@ -214,10 +138,11 @@ class TasksPage extends ConsumerWidget {
         child: SafeArea(
           child: Column(children: [
             LimaHeader(title: 'Việc cần làm', actionIcon: Symbols.add_rounded, actionLabel: 'Thêm việc', action: () => showTaskSheet(context, ref)),
+            const LimaOfflineBanner(),
             Expanded(
               child: tasks.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được việc', action: () => ref.invalidate(tasksProvider)),
+                error: (e, _) => LimaErrorView(error: e, what: 'danh sách việc', onRetry: () => ref.invalidate(tasksProvider)),
                 data: (list) => ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 40), children: [
                   if (list.isEmpty) const LimaEmpty(icon: Symbols.task_alt_rounded, title: 'Không có việc nào', detail: 'LiMa tự xếp việc vào chỗ trống trong lịch'),
                   for (final t in list) ...[

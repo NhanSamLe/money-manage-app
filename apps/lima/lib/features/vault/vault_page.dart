@@ -17,7 +17,7 @@ import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
 import '../../ui/lima_page.dart';
 import '../../ui/lima_schedule.dart';
-import '../journal/journal_page.dart' show SecureWindow;
+import '../../core/secure_window.dart';
 import 'vault.dart';
 
 /// "Két mật khẩu": its own master password, FLAG_SECURE, auto-lock 30 s in the background / 5 min idle, sensitive
@@ -52,7 +52,7 @@ class _VaultPageState extends ConsumerState<VaultPage> with WidgetsBindingObserv
     super.initState();
     _clip = SecureClipboard(ref.read(lifeNativeProvider)); // eager: dispose() must not touch ref
     WidgetsBinding.instance.addObserver(this);
-    SecureWindow.set(true);
+    SecureWindow.hold('vault');
     _tick = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_key != null && _timer.shouldLock()) _lock();
     });
@@ -64,7 +64,7 @@ class _VaultPageState extends ConsumerState<VaultPage> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
     _clip.clearNow();
-    SecureWindow.set(false);
+    SecureWindow.release('vault');
     _master.dispose();
     _master2.dispose();
     super.dispose();

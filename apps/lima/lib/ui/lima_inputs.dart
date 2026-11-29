@@ -21,6 +21,10 @@ class LimaTextField extends StatelessWidget {
     this.info,
     this.autofocus = false,
     this.suffix,
+    this.enabled = true,
+    this.action,
+    this.onSubmitted,
+    this.autofill,
   }) : assert(placeholder == '' || placeholder.length > 0);
   final String label;
   final String placeholder;
@@ -34,6 +38,10 @@ class LimaTextField extends StatelessWidget {
   final String? info;
   final bool autofocus;
   final Widget? suffix;
+  final bool enabled;
+  final TextInputAction? action;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofill;
 
   /// Placeholder wording rule: "Nhập ..." for typing.
   static String nhap(String what) => 'Nhập $what';
@@ -60,6 +68,10 @@ class LimaTextField extends StatelessWidget {
         maxLines: obscure ? 1 : maxLines,
         inputFormatters: formatters,
         autofocus: autofocus,
+        enabled: enabled,
+        textInputAction: action,
+        onSubmitted: onSubmitted,
+        autofillHints: autofill,
         style: TextStyle(fontSize: LimaType.body, color: p.ink),
         decoration: InputDecoration(
           hintText: placeholder,
@@ -72,6 +84,7 @@ class LimaTextField extends StatelessWidget {
           focusedBorder: border.copyWith(borderSide: BorderSide(color: p.primary, width: 2)),
           errorBorder: border.copyWith(borderSide: BorderSide(color: p.danger, width: 1.5)),
           focusedErrorBorder: border.copyWith(borderSide: BorderSide(color: p.danger, width: 2)),
+          disabledBorder: border,
           suffixIcon: suffix,
           errorText: error,
           errorStyle: TextStyle(color: p.danger, fontSize: LimaType.caption),

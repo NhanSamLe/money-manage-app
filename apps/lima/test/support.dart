@@ -20,10 +20,16 @@ class MemCache implements LimaCache {
   Future<void> enqueue(String method, String path, Object body) async => queue.add((id: ++_n, method: method, path: path, body: body));
   @override
   Future<Object?> get(String key) async => kv[key];
+  final at = <String, DateTime>{};
+  @override
+  Future<DateTime?> savedAt(String key) async => at[key];
   @override
   Future<List<({Object body, int id, String method, String path})>> pending() async => List.of(queue);
   @override
-  Future<void> put(String key, Object? data) async => kv[key] = data;
+  Future<void> put(String key, Object? data) async {
+    kv[key] = data;
+    at[key] = DateTime(2026, 11, 30, 7, 30);
+  }
 }
 
 class FakeStore extends LimaStore {

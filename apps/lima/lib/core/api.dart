@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -22,13 +25,20 @@ class LimaStore {
   final FlutterSecureStorage _s;
   Future<String?> read(String k) => _s.read(key: 'lima_$k');
   Future<void> write(String k, String? v) => v == null ? _s.delete(key: 'lima_$k') : _s.write(key: 'lima_$k', value: v);
-  Future<String> deviceId() async {
-    final cur = await read('device_id');
-    if (cur != null) return cur;
-    final id = const Uuid().v4();
-    await write('device_id', id);
-    return id;
-  }
+  Future<String>? _deviceId;
+
+  /// Read once per process: every request needs it, and parallel Keystore reads must not queue up behind each other.
+  Future<String> deviceId() => _deviceId ??= () async {
+        final cur = await read('device_id');
+        if (cur != null) return cur;
+        final id = const Uuid().v4();
+        await write('device_id', id);
+        return id;
+      }()
+          .catchError((Object e) {
+        _deviceId = null;
+        throw e;
+      });
 }
 
 /// Supabase session in the Android Keystore (own key for LiMa).
@@ -49,11 +59,18 @@ class LimaSessionStorage extends LocalStorage {
 }
 
 class ApiException implements Exception {
-  ApiException(this.code, this.message, {this.retryable = false});
+  ApiException(this.code, this.message, {this.retryable = false, this.status});
   final String code;
   final String message;
   final bool retryable;
+  final int? status;
   bool get offline => code == 'OFFLINE';
+
+  /// 5xx or a retryable server error: a saved copy is better than an error.
+  bool get serverTrouble => (status ?? 0) >= 500 || code == 'SERVER' || code == 'TEMPORARY_FAILURE' || code == 'DB_ERROR';
+
+  /// Not signed in any more (expired / revoked session).
+  bool get signedOut => status == 401 || code == 'UNAUTHENTICATED' || code == 'UNAUTHORIZED' || code == 'DEVICE_REVOKED';
   @override
   String toString() => message;
 }
@@ -61,6 +78,9 @@ class ApiException implements Exception {
 /// Read cache (last good copy of each GET) + write outbox (idempotent upserts replayed when online).
 abstract class LimaCache {
   Future<Object?> get(String key);
+
+  /// When [key] was last saved (null when never).
+  Future<DateTime?> savedAt(String key);
   Future<void> put(String key, Object? data);
   Future<void> enqueue(String method, String path, Object body);
   Future<List<({int id, String method, String path, Object body})>> pending();
@@ -90,6 +110,13 @@ class SqliteLimaCache implements LimaCache {
   }
 
   @override
+  Future<DateTime?> savedAt(String key) async {
+    final r = await _db.query('kv', columns: ['at'], where: 'k = ?', whereArgs: [key]);
+    return r.isEmpty ? null : DateTime.fromMillisecondsSinceEpoch(r.first['at'] as int);
+  }
+
+
+  @override
   Future<void> put(String key, Object? data) =>
       _db.insert('kv', {'k': key, 'json': jsonEncode(data), 'at': DateTime.now().millisecondsSinceEpoch}, conflictAlgorithm: ConflictAlgorithm.replace);
 
@@ -113,9 +140,22 @@ class SqliteLimaCache implements LimaCache {
   }
 }
 
+/// Where the data on screen came from: live, or the last saved copy (offline / server trouble) and when it was saved.
+class Freshness {
+  const Freshness.live()
+      : savedAt = null,
+        reason = null;
+  const Freshness.saved(this.savedAt, this.reason);
+  final DateTime? savedAt;
+
+  /// 'OFFLINE' or 'SERVER' while showing a saved copy.
+  final String? reason;
+  bool get stale => reason != null;
+}
+
 /// HTTP client for /v1 (LiMa routes are /life/*; the shared assistant is /ai/agent with context "life").
 class LimaApi {
-  LimaApi(this.store, {http.Client? client, this.cache, this.base = LimaConfig.apiBase, this.token})
+  LimaApi(this.store, {http.Client? client, this.cache, this.base = LimaConfig.apiBase, this.token, this.refresher, this.refreshTimeout = const Duration(seconds: 10)})
       : _http = client ?? http.Client();
   final LimaStore store;
   final LimaCache? cache;
@@ -124,7 +164,22 @@ class LimaApi {
 
   /// Overridable for tests; defaults to the Supabase session.
   final String? Function()? token;
+
+  /// Refreshes an expired session (tests pass one that never completes); defaults to Supabase.
+  final Future<void> Function()? refresher;
+
+  /// A refresh that hangs never blocks a request: after this the current token is used and the server decides.
+  final Duration refreshTimeout;
   static const _timeout = Duration(seconds: 20);
+
+  /// Hard ceiling for a whole read (headers, network, saved copy): no screen can spin forever.
+  static const readCeiling = Duration(seconds: 30);
+
+  /// Called once per DEVICE_REVOKED answer (set in main: signs out and wipes local copies).
+  static Future<void> Function()? onDeviceRevoked;
+
+  /// Live, or a saved copy since when (drives the offline banner "Dữ liệu lúc HH:mm").
+  final freshness = ValueNotifier<Freshness>(const Freshness.live());
 
   String? _bearer() {
     try {
@@ -134,11 +189,32 @@ class LimaApi {
     }
   }
 
-  Future<Map<String, String>> _headers([String? contentType = 'application/json']) async => {
-        'content-type': ?contentType,
-        if (_bearer() != null) 'authorization': 'Bearer ${_bearer()}',
-        'x-device-id': await store.deviceId(),
-      };
+  /// An expired access token (phone asleep, app resumed) is refreshed before the request instead of failing it.
+  Future<void> _freshSession() async {
+    try {
+      final r = refresher;
+      if (r != null) {
+        await r().timeout(refreshTimeout);
+        return;
+      }
+      if (token != null) return;
+      final auth = Supabase.instance.client.auth;
+      final s = auth.currentSession;
+      if (s != null && s.isExpired) await auth.refreshSession().timeout(refreshTimeout);
+    } catch (_) {
+      // Hung, offline or no Supabase (tests): continue with the current token; a 401 becomes "phiên hết hạn".
+    }
+  }
+
+  Future<Map<String, String>> _headers([String? contentType = 'application/json']) async {
+    await _freshSession();
+    final bearer = _bearer();
+    return {
+      'content-type': ?contentType,
+      'authorization': ?(bearer == null ? null : 'Bearer $bearer'),
+      'x-device-id': await store.deviceId(),
+    };
+  }
 
   Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('$base$path').replace(queryParameters: q);
 
@@ -151,26 +227,47 @@ class LimaApi {
   }
 
   Object? _decode(http.Response r) {
-    final body = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
+    Object? body;
+    try {
+      body = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
+    } catch (_) {
+      body = null;
+    }
     if (r.statusCode >= 200 && r.statusCode < 300) return body is Map ? body['data'] : body;
     if (body is Map && body['error'] is Map) {
       final e = body['error'] as Map;
-      throw ApiException('${e['code']}', '${e['message']}', retryable: e['retryable'] == true);
+      if (e['code'] == 'DEVICE_REVOKED') {
+        final hook = onDeviceRevoked;
+        if (hook != null) unawaited(Future<void>.microtask(hook));
+      }
+      throw ApiException('${e['code']}', '${e['message']}', retryable: e['retryable'] == true || r.statusCode >= 500, status: r.statusCode);
     }
-    throw ApiException('UNKNOWN', 'Có lỗi không xác định (${r.statusCode}).');
+    if (r.statusCode == 401) throw ApiException('UNAUTHENTICATED', 'Phiên đăng nhập đã hết hạn.', status: 401);
+    throw ApiException('SERVER', 'Máy chủ đang gặp sự cố (mã ${r.statusCode}).', retryable: r.statusCode >= 500, status: r.statusCode);
   }
 
-  /// Network first; offline → last saved copy (never a raw error for reads that were seen before).
-  Future<Object?> get(String path, {Map<String, String>? query}) async {
+  /// Network first; offline or server trouble → last saved copy (never a raw error for reads that were seen before).
+  Future<Object?> get(String path, {Map<String, String>? query}) => _get(path, query).timeout(
+        readCeiling,
+        onTimeout: () => throw ApiException('OFFLINE', 'Máy chủ phản hồi quá lâu. Thử lại nhé.', retryable: true),
+      );
+
+  Future<Object?> _get(String path, Map<String, String>? query) async {
     final key = _uri(path, query).toString();
     try {
       final data = _decode(await _send(() async => _http.get(_uri(path, query), headers: await _headers())));
       await cache?.put(key, data);
+      if (freshness.value.stale) freshness.value = const Freshness.live();
       return data;
     } on ApiException catch (e) {
-      if (!e.offline) rethrow;
-      final saved = await cache?.get(key);
-      if (saved != null) return saved;
+      if (!e.offline && !e.serverTrouble) rethrow;
+      final c = cache;
+      final saved = c == null ? null : await c.get(key);
+      if (c != null && saved != null) {
+        freshness.value = Freshness.saved(await c.savedAt(key), e.offline ? 'OFFLINE' : 'SERVER');
+        return saved;
+      }
+      if (e.offline) freshness.value = Freshness.saved(freshness.value.savedAt, 'OFFLINE');
       rethrow;
     }
   }
@@ -192,7 +289,17 @@ class LimaApi {
 
   Future<Object?> delete(String path) async => _decode(await _send(() async => _http.delete(_uri(path), headers: await _headers())));
 
-  /// Sends queued writes in order; stops at the first network failure. Returns how many were sent.
+  /// Shared idempotent command endpoint (PROFILE_UPDATE, DEVICE_REVOKE), online only.
+  Future<Object?> command(String type, Map<String, Object?> payload) async {
+    final id = newId();
+    return _decode(await _send(() async {
+      final h = await _headers();
+      h['idempotency-key'] = id;
+      return _http.post(_uri('/commands'), headers: h, body: jsonEncode({'command_id': id, 'command_type': type, 'schema_version': 1, 'payload': payload}));
+    }));
+  }
+
+  /// Sends queued writes in order; stops at the first network / server failure. Returns how many were sent.
   Future<int> flush() async {
     final c = cache;
     if (c == null) return 0;
@@ -203,12 +310,15 @@ class LimaApi {
         await c.done(item.id);
         n++;
       } on ApiException catch (e) {
-        if (e.offline) break;
+        if (e.offline || e.serverTrouble) break;
         await c.done(item.id); // refused by the server: drop (the server stays the source of truth)
       }
     }
     return n;
   }
+
+  /// Number of writes waiting for the network.
+  Future<int> pendingCount() async => (await cache?.pending())?.length ?? 0;
 
   static String newId() => const Uuid().v4();
 }

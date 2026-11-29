@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -8,7 +10,9 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/text_expand.dart';
 import '../../ui/lima_basics.dart';
+import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
 import '../../ui/lima_schedule.dart';
@@ -39,9 +43,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       child: SafeArea(
         bottom: false,
         child: Column(children: [
-          LimaHeader(root: true, overline: Fmt.dayLabel(sel), title: 'Lịch', actionIcon: Symbols.search_rounded, actionLabel: 'Tìm kiếm', action: () => context.push('/search')),
+          LimaHeader(root: true, title: 'Lịch', actionIcon: Symbols.search_rounded, actionLabel: 'Tìm kiếm', action: () => context.push('/search')),
+          const LimaOfflineBanner(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(LimaSpace.screen, 0, LimaSpace.screen, LimaSpace.s),
+            padding: const EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, LimaSpace.m),
             child: Row(children: [
               Expanded(
                 child: LimaSegmented<CalView>(
@@ -51,10 +56,21 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   onChanged: (v) => setState(() => _view = v),
                 ),
               ),
+              AnimatedSize(
+                duration: LimaMotion.normal,
+                child: DateUtils.isSameDay(sel, SelectedDate.now())
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(left: LimaSpace.s),
+                        child: LimaChip(key: const ValueKey('cal-today'), label: 'Hôm nay', icon: Symbols.today_rounded, onTap: () => ref.read(selectedDateProvider.notifier).today()),
+                      ),
+              ),
               const SizedBox(width: LimaSpace.s),
               LimaSquareButton(icon: Symbols.event_rounded, label: 'Chọn ngày', onTap: _jump),
             ]),
           ),
+          _PeriodNav(view: _view, date: sel),
+          const SizedBox(height: LimaSpace.m),
           Expanded(
             child: switch (_view) {
               CalView.day => DayFullView(date: sel),
@@ -68,6 +84,39 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 }
 
+/// ‹ previous / next › for the current view (day, week, month); the label says which one is shown.
+class _PeriodNav extends ConsumerWidget {
+  const _PeriodNav({required this.view, required this.date});
+  final CalView view;
+  final DateTime date;
+
+  DateTime _move(int dir) => switch (view) {
+        CalView.day => DateTime(date.year, date.month, date.day + dir),
+        CalView.week => DateTime(date.year, date.month, date.day + 7 * dir),
+        CalView.month => DateTime(date.year, date.month + dir, math.min(date.day, DateUtils.getDaysInMonth(date.year, date.month + dir))),
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.lima;
+    final mon = _monday(date);
+    final label = switch (view) {
+      CalView.day => Fmt.dayLabel(date),
+      CalView.week => '${Fmt.date(mon).substring(0, 5)} đến ${Fmt.date(mon.add(const Duration(days: 6))).substring(0, 5)}',
+      CalView.month => 'Tháng ${date.month}/${date.year}',
+    };
+    final what = switch (view) { CalView.day => 'ngày', CalView.week => 'tuần', CalView.month => 'tháng' };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: LimaSpace.xs),
+      child: Row(children: [
+        IconButton(key: const ValueKey('cal-prev'), tooltip: '${what[0].toUpperCase()}${what.substring(1)} trước', onPressed: () => ref.read(selectedDateProvider.notifier).set(_move(-1)), icon: Icon(Symbols.chevron_left_rounded, color: p.ink)),
+        Expanded(child: Text(label, key: const ValueKey('cal-label'), textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink))),
+        IconButton(key: const ValueKey('cal-next'), tooltip: '${what[0].toUpperCase()}${what.substring(1)} sau', onPressed: () => ref.read(selectedDateProvider.notifier).set(_move(1)), icon: Icon(Symbols.chevron_right_rounded, color: p.ink)),
+      ]),
+    );
+  }
+}
+
 /// 24 h: every block, free slots with "Thêm vào đây", conflicts, carried tasks.
 class DayFullView extends ConsumerWidget {
   const DayFullView({super.key, required this.date});
@@ -77,7 +126,7 @@ class DayFullView extends ConsumerWidget {
     final day = ref.watch(dayProvider(Fmt.iso(date)));
     return day.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được lịch', detail: e is ApiException ? e.message : null, action: () => ref.invalidate(dayProvider)),
+      error: (e, _) => LimaErrorView(error: e, what: 'lịch', onRetry: () => ref.invalidate(dayProvider)),
       data: (d) {
         final rows = <({DateTime at, Widget w})>[];
         for (final e in d.events) {
@@ -103,12 +152,12 @@ class DayFullView extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(dayProvider),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 120),
+            padding: EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, shellBottom(context)),
             children: [
               if (ref.watch(lunarViewProvider).value case final lv? when lv.on)
                 Padding(padding: const EdgeInsets.only(bottom: LimaSpace.m), child: LunarChips(date: date, personal: lv.personal)),
               if (d.template != null) Padding(padding: const EdgeInsets.only(bottom: LimaSpace.m), child: Text('Khuôn: ${d.template}', style: TextStyle(fontSize: LimaType.caption, color: context.lima.muted))),
-              for (final r in rows) ...[r.w, const SizedBox(height: 10)],
+              for (final r in rows) ...[r.w, const SizedBox(height: LimaSpace.s)],
             ],
           ),
         );
@@ -136,10 +185,14 @@ Future<void> showAddBlockSheet(BuildContext context, WidgetRef ref, DateTime dat
           onPressed: () async {
             if (title.text.trim().isEmpty) return set(() => err = 'Bạn chưa nhập tên việc');
             DateTime at(String hm) => DateTime(date.year, date.month, date.day, int.parse(hm.substring(0, 2)), int.parse(hm.substring(3, 5)));
+            // Expanded on the phone; the typed text stays in the note. The kind is guessed when not chosen.
+            final x = expandShort(title.text.trim(), now: DateTime.now());
+            final clean = x.changed && x.title.isNotEmpty ? x.title : title.text.trim();
             await ref.read(limaApiProvider).post('/life/events', {
               'id': LimaApi.newId(),
-              'title': title.text.trim(),
-              'kind': kind ?? 'OTHER',
+              'title': clean,
+              if (clean != title.text.trim()) 'note': 'Bạn gõ: ${title.text.trim()}',
+              'kind': kind ?? x.kind ?? 'OTHER',
               'start_at': at(start).toUtc().toIso8601String(),
               'end_at': at(end).toUtc().toIso8601String(),
             });
@@ -165,9 +218,9 @@ class WeekView extends ConsumerWidget {
     final ag = ref.watch(agendaProvider(r));
     return ag.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được lịch tuần', action: () => ref.invalidate(agendaProvider)),
+      error: (e, _) => LimaErrorView(error: e, what: 'lịch tuần', onRetry: () => ref.invalidate(agendaProvider)),
       data: (a) => ListView(
-        padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 120),
+        padding: EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, shellBottom(context)),
         children: [
           for (var i = 0; i < 7; i++) ...[
             Builder(builder: (_) {
@@ -198,7 +251,7 @@ class WeekView extends ConsumerWidget {
                 ]),
               );
             }),
-            const SizedBox(height: LimaSpace.m),
+            const SizedBox(height: LimaSpace.s),
           ],
         ],
       ),
@@ -229,14 +282,12 @@ class MonthView extends ConsumerWidget {
     final cells = List.generate(42, (i) => start.add(Duration(days: i)));
     return ag.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được lịch tháng', action: () => ref.invalidate(agendaProvider)),
+      error: (e, _) => LimaErrorView(error: e, what: 'lịch tháng', onRetry: () => ref.invalidate(agendaProvider)),
       data: (a) {
         final dayItems = a.items.where((x) => x.date == Fmt.iso(date) && x.category != 'ROUTINE').toList();
         final lv = ref.watch(lunarViewProvider).value;
         final lunarOn = lv?.on ?? false;
-        return ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 120), children: [
-          Text('Tháng ${date.month}/${date.year}', style: TextStyle(fontSize: LimaType.section, fontWeight: FontWeight.w800, color: p.ink)),
-          const SizedBox(height: LimaSpace.m),
+        return ListView(padding: EdgeInsets.fromLTRB(LimaSpace.l, 0, LimaSpace.l, shellBottom(context)), children: [
           Row(children: [for (final w in Fmt.weekdaysShort) Expanded(child: Center(child: Text(w, style: TextStyle(fontSize: LimaType.label, fontWeight: FontWeight.w700, color: p.muted))))]),
           const SizedBox(height: LimaSpace.s),
           GridView.count(
@@ -274,7 +325,7 @@ class MonthView extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: LimaSpace.l),
+          const SizedBox(height: LimaSpace.xl),
           Text(Fmt.dayLabel(date), style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800, color: p.ink)),
           if (lunarOn) ...[const SizedBox(height: LimaSpace.s), LunarChips(date: date, personal: lv!.personal)],
           const SizedBox(height: LimaSpace.s),

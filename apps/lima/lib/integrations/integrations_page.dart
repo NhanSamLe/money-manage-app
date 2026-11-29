@@ -10,6 +10,7 @@ import '../core/api.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
 import '../ui/lima_basics.dart';
+import '../ui/lima_offline.dart';
 import '../ui/lima_feedback.dart';
 import '../ui/lima_inputs.dart';
 import 'integrations_api.dart';
@@ -44,7 +45,7 @@ class IntegrationsPage extends ConsumerStatefulWidget {
 
 class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   IntSettings? _s;
-  String? _error;
+  Object? _error;
   bool _busy = false;
   final _ical = TextEditingController();
   final _gmail = TextEditingController();
@@ -82,7 +83,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         _error = null;
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e);
     }
   }
 
@@ -205,7 +206,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
               child: s == null
                   ? (_error == null
                       ? const Center(child: CircularProgressIndicator())
-                      : LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được', detail: _error, action: _load))
+                      : LimaErrorView(error: _error, what: 'kết nối', onRetry: _load))
                   : ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, LimaSpace.xl), children: [
                       _card('Lịch', [
                         _switchRow(IntKind.calendarImport, 'Nhập Google Lịch', s.icalHint ?? 'Dán địa chỉ iCal bí mật', Symbols.event_rounded,

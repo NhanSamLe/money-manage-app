@@ -142,7 +142,7 @@ class BioKeyBridge(private val activity: FragmentActivity) : MethodChannel.Metho
                     val secret = Base64.decode(call.argument<String>("secret") ?: "", Base64.NO_WRAP)
                     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                     cipher.init(Cipher.ENCRYPT_MODE, newKey(alias(name)))
-                    prompt(cipher, call.argument<String>("title") ?: "Bật mở khóa sinh trắc", result) { c ->
+                    prompt(cipher, call.argument<String>("title") ?: "Bật mở khóa sinh trắc", negativeFor(name), result) { c ->
                         val ct = c.doFinal(secret)
                         java.util.Arrays.fill(secret, 0)
                         Base64.encodeToString(c.iv + ct, Base64.NO_WRAP)
@@ -159,7 +159,7 @@ class BioKeyBridge(private val activity: FragmentActivity) : MethodChannel.Metho
                         delete(alias(name))
                         return result.error("INVALIDATED", null, null)
                     }
-                    prompt(cipher, call.argument<String>("title") ?: "Mở khóa", result) { c ->
+                    prompt(cipher, call.argument<String>("title") ?: "Mở khóa", negativeFor(name), result) { c ->
                         Base64.encodeToString(c.doFinal(blob.copyOfRange(12, blob.size)), Base64.NO_WRAP)
                     }
                 }
@@ -200,7 +200,10 @@ class BioKeyBridge(private val activity: FragmentActivity) : MethodChannel.Metho
         return g.generateKey()
     }
 
-    private fun prompt(cipher: Cipher, title: String, result: MethodChannel.Result, use: (Cipher) -> String) {
+    /** The app lock falls back to the PIN; the vault / journal fall back to their own password. */
+    private fun negativeFor(name: String) = if (name == "applock") "Dùng mã PIN" else "Dùng mật khẩu"
+
+    private fun prompt(cipher: Cipher, title: String, negative: String, result: MethodChannel.Result, use: (Cipher) -> String) {
         var done = false
         val cb = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) {
@@ -218,7 +221,7 @@ class BioKeyBridge(private val activity: FragmentActivity) : MethodChannel.Metho
                 result.error("CANCELLED", null, null)
             }
         }
-        val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setNegativeButtonText("Dùng mật khẩu")
+        val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setNegativeButtonText(negative)
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build()
         BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), cb).authenticate(info, BiometricPrompt.CryptoObject(cipher))
     }

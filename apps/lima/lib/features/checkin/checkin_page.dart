@@ -9,6 +9,7 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
+import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
 import 'geo.dart';
 
@@ -75,10 +76,11 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
         child: SafeArea(
           child: Column(children: [
             const LimaHeader(title: 'Hành trình hôm nay'),
+            const LimaOfflineBanner(),
             Expanded(
               child: list.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được hành trình', action: () => ref.invalidate(checkinsProvider)),
+                error: (e, _) => LimaErrorView(error: e, what: 'hành trình', onRetry: () => ref.invalidate(checkinsProvider)),
                 data: (items) => ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 40), children: [
                   LimaButton(label: 'Check-in tại đây', icon: Symbols.my_location_rounded, kind: LimaButtonKind.sunrise, busy: _busy, onPressed: _go),
                   const SizedBox(height: LimaSpace.l),

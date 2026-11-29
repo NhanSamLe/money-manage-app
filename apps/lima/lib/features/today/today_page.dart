@@ -9,12 +9,15 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/reminders.dart';
+import '../../core/text_expand.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
+import '../../ui/lima_offline.dart';
 import '../../ui/lima_schedule.dart';
 import '../home_widgets/widget_sync.dart';
 import '../insights/insights_pages.dart';
 import '../../core/life_native.dart';
+import '../notifications/notices.dart';
 import 'integration_cards.dart';
 
 String greeting(DateTime now) => now.hour < 11 ? 'Chào buổi sáng' : now.hour < 14 ? 'Chào buổi trưa' : now.hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
@@ -39,10 +42,19 @@ Future<void> markBlock(BuildContext context, WidgetRef ref, LifeEvent e, String 
 /// Quick log from the bar: rules on the server, the day re-flows when needed.
 Future<void> sendQuickLog(BuildContext context, WidgetRef ref, String text) async {
   final api = ref.read(limaApiProvider);
+  // Short, unaccented notes are expanded on the phone first ("cf vs nam q1 3h" -> "Cà phê với Nam - Quận 1 - 15:00");
+  // what was typed is kept in the event's note ("Bạn gõ: ...").
+  final x = expandShort(text, now: DateTime.now());
+  final line = x.changed && x.clean.isNotEmpty ? x.clean : text;
   try {
-    final r = await api.post('/life/log', {'id': LimaApi.newId(), 'text': text}) as Map?;
+    final r = await api.post('/life/log', {'id': LimaApi.newId(), 'text': line}) as Map?;
     refreshLife(ref);
     final ev = r?['event'] as Map?;
+    if (ev != null && line != text) {
+      try {
+        await api.post('/life/events', {'id': ev['id'], 'note': 'Bạn gõ: $text'});
+      } catch (_) {}
+    }
     if (!context.mounted) return;
     if (r?['queued'] == true) {
       LimaToast.show(context, 'Đã lưu, sẽ gửi khi có mạng');
@@ -60,6 +72,12 @@ Future<void> sendQuickLog(BuildContext context, WidgetRef ref, String text) asyn
   }
 }
 
+/// Block reminders that belong to a meal (same title and start time as a MEAL block): the "Bữa ăn" toggle.
+Set<int> mealReminderIds(DayView d) => {
+      for (final r in d.reminders)
+        if (r.kind == 'BLOCK' && d.events.any((e) => e.kind == 'MEAL' && e.title == r.title && r.body.startsWith(Fmt.time(e.start)))) r.id,
+    };
+
 class TodayPage extends ConsumerWidget {
   const TodayPage({super.key, this.now});
   final DateTime? now;
@@ -71,7 +89,8 @@ class TodayPage extends ConsumerWidget {
     ref.listen(dayProvider(Fmt.iso(n)), (_, next) {
       final v = next.value;
       if (v != null) {
-        LimaReminders.schedule(v.reminders);
+        LimaReminders.extras['nudges'] = localNudges(v, DateTime.now());
+        LimaReminders.schedule(v.reminders, mealIds: mealReminderIds(v));
         // Home-screen widgets render offline from this payload (masked when the privacy toggle is on).
         WidgetSync(ref.read(limaApiProvider), ref.read(lifeNativeProvider)).push(v, now: DateTime.now()).catchError((_) {});
       }
@@ -87,16 +106,19 @@ class TodayPage extends ConsumerWidget {
             actionIcon: Symbols.settings_rounded,
             actionLabel: 'Cài đặt',
             action: () => context.push('/settings'),
+            extra: LimaSquareButton(
+              key: const ValueKey('bell'),
+              icon: Symbols.notifications_rounded,
+              label: 'Thông báo',
+              badge: ref.watch(unreadCountProvider),
+              onTap: () => context.push('/notifications'),
+            ),
           ),
+          const LimaOfflineBanner(),
           Expanded(
             child: day.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => LimaEmpty(
-                icon: Symbols.cloud_off_rounded,
-                title: e is ApiException && e.offline ? 'Đang offline' : 'Chưa tải được lịch',
-                detail: e is ApiException ? e.message : null,
-                action: () => ref.invalidate(dayProvider),
-              ),
+              error: (e, _) => LimaErrorView(error: e, what: 'lịch', onRetry: () => ref.invalidate(dayProvider)),
               data: (d) => _TodayBody(day: d, now: n),
             ),
           ),
@@ -120,7 +142,7 @@ class _TodayBody extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(dayProvider),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 180),
+        padding: EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, shellBottom(context)),
         children: [
           LimaCard(
             gradient: context.brightness == Brightness.dark ? LimaGradients.heroDark : LimaGradients.sunrise,

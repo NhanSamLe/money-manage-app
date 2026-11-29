@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiMa logo for the pre-Android-12 launch window: sunrise rounded tile + white L + sun (same art as the launcher). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="112dp" android:height="112dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M146,0h220a146,146 0 0 1 146,146v220a146,146 0 0 1 -146,146h-220a146,146 0 0 1 -146,-146v-220a146,146 0 0 1 146,-146z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="512" android:endY="512">
+                <item android:offset="0" android:color="#FFFFC24B"/>
+                <item android:offset="0.38" android:color="#FFFF7A6B"/>
+                <item android:offset="0.7" android:color="#FFFF4FA0"/>
+                <item android:offset="1" android:color="#FF9B5CFF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M176,128 L176,330 C176,362 192,376 226,376 L300,376 C340,376 366,356 384,318"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="58" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M352,150 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0" android:fillColor="#FFFFF6C7"/>
+</vector>

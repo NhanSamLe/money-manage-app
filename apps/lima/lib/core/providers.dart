@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils;
 
 import 'api.dart';
 import 'format.dart';
@@ -8,10 +9,34 @@ import 'models.dart';
 final limaApiProvider = Provider<LimaApi>((ref) => LimaApi(LimaStore()));
 
 /// The date the Lịch tab shows (local).
+/// Follows today unless the owner picked a date in this session; a resume on a new day or re-opening the tab brings
+/// an unpicked date back to today (never a stale day from yesterday's session).
 class SelectedDate extends Notifier<DateTime> {
+  /// Clock seam for tests.
+  static DateTime Function() now = DateTime.now;
+  bool picked = false;
+
   @override
-  DateTime build() => DateTime.now();
-  void set(DateTime d) => state = d;
+  DateTime build() => now();
+
+  /// The owner chose this date (date picker, week / month view).
+  void set(DateTime d) {
+    picked = !DateUtils.isSameDay(d, now());
+    state = d;
+  }
+
+  /// "Hôm nay" chip.
+  void today() {
+    picked = false;
+    state = now();
+  }
+
+  /// App resumed / tab re-opened: back to today unless the owner picked a date.
+  void refreshIfStale() {
+    if (!picked && !DateUtils.isSameDay(state, now())) state = now();
+  }
+
+  bool get isToday => DateUtils.isSameDay(state, now());
 }
 
 final selectedDateProvider = NotifierProvider<SelectedDate, DateTime>(SelectedDate.new);

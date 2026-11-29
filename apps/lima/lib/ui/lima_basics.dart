@@ -175,8 +175,11 @@ const kindLabels = {
 /// Header: root pages (title 22, optional small date line above, one icon action) and pushed pages (44×44 back
 /// button, title 18, optional one-line subtitle). Toggles never go here: use [LimaSegmented] below the header.
 class LimaHeader extends StatelessWidget {
-  const LimaHeader({super.key, required this.title, this.overline, this.subtitle, this.action, this.actionIcon, this.actionLabel, this.root = false});
+  const LimaHeader({super.key, required this.title, this.overline, this.subtitle, this.action, this.actionIcon, this.actionLabel, this.root = false, this.extra});
   final String title;
+
+  /// A second square button left of the action (the bell on Hôm nay).
+  final Widget? extra;
   final String? overline;
   final String? subtitle;
   final VoidCallback? action;
@@ -202,6 +205,7 @@ class LimaHeader extends StatelessWidget {
             if (subtitle != null) Text(subtitle!, maxLines: 1, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
           ]),
         ),
+        if (extra != null) ...[extra!, const SizedBox(width: LimaSpace.s)],
         if (actionIcon != null) LimaSquareButton(icon: actionIcon!, label: actionLabel ?? '', onTap: action),
       ]),
     );
@@ -369,3 +373,7 @@ class LimaBackground extends StatelessWidget {
     );
   }
 }
+
+/// Bottom space for scrolling content on the root tabs: the shell (extendBody) reports the floating quick-log bar,
+/// the navigation bar and the system inset in MediaQuery padding; +16 so the last card scrolls fully above them.
+double shellBottom(BuildContext context) => MediaQuery.paddingOf(context).bottom + LimaSpace.l;

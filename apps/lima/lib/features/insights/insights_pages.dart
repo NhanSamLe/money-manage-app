@@ -7,6 +7,7 @@ import '../../core/api.dart';
 import '../../core/life_native.dart';
 import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
+import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_page.dart';
 import 'insights_logic.dart';
@@ -108,7 +109,7 @@ class _UsagePageState extends ConsumerState<UsagePage> with WidgetsBindingObserv
       const SizedBox(height: LimaSpace.s),
       week.when(
         loading: () => const Padding(padding: EdgeInsets.all(LimaSpace.l), child: Center(child: CircularProgressIndicator())),
-        error: (_, _) => const LimaEmpty(icon: Symbols.cloud_off_rounded, title: 'Chưa tải được số liệu'),
+        error: (e, _) => LimaErrorView(error: e, what: 'số liệu', onRetry: () => ref.invalidate(usageWeekProvider)),
         data: (s) => s == null ? const LimaEmpty(icon: Symbols.hourglass_empty_rounded, title: 'Chưa có số liệu') : UsageInsightCard(summary: s),
       ),
     ]);
