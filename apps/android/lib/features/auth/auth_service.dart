@@ -4,6 +4,7 @@ import '../../core/network/api_client.dart';
 import '../../core/storage/offline_cache.dart';
 import '../notify_capture/notify_capture_service.dart'
     show NotifyCaptureChannel;
+import '../profile/avatar.dart' show AvatarStore;
 import '../transactions/tx_attachments.dart' show AttachmentFiles;
 
 /// Auth glue between Supabase Auth (credentials live there) and the MoMa API (owner + device binding).
@@ -73,6 +74,7 @@ class AuthService {
     await clearOfflineData();
     await const NotifyCaptureChannel()
         .clearQueue(); // audit L-03: captured bank texts go too
+    await AvatarStore().clear(); // the shared profile photo stays on the server only
   }
 }
 

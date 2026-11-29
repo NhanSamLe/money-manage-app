@@ -11,6 +11,7 @@ const TABLE: Record<string, ErrorSpec> = {
   NOT_FOUND: { status: 404, retryable: false, message: "Không tìm thấy dữ liệu." },
   ATTACHMENT_LIMIT: { status: 422, retryable: false, message: "Mỗi giao dịch giữ tối đa 10 ảnh." },
   ATTACHMENT_TOO_LARGE: { status: 422, retryable: false, message: "Ảnh quá lớn (tối đa 8 MB)." },
+  AVATAR_TOO_LARGE: { status: 422, retryable: false, message: "Ảnh đại diện quá lớn (tối đa 512 KB)." },
   ATTACHMENT_TYPE: { status: 422, retryable: false, message: "Chỉ nhận ảnh JPEG, PNG hoặc WebP." },
   STORAGE_UNAVAILABLE: { status: 503, retryable: true, message: "Kho ảnh tạm thời không phản hồi. Bạn thử lại sau." },
   VERSION_CONFLICT: { status: 409, retryable: false, message: "Dữ liệu đã thay đổi, hãy tải lại." },

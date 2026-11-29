@@ -8,6 +8,7 @@ import '../../core/life_native.dart';
 import '../../core/providers.dart';
 import '../../core/reminders.dart';
 import '../../integrations/native_bridge.dart';
+import '../profile/avatar.dart' show AvatarStore;
 
 /// Auth glue between Supabase Auth (credentials) and the shared MoMa / LiMa API (owner binding + this device's row).
 /// One account for both apps: signing up here creates the same owner account MoMa uses, and vice versa.
@@ -139,6 +140,7 @@ class LimaAccount {
       () => _ints.wipe('mail'),
       () => _ints.wipe('replies'),
       LimaReminders.clear,
+      AvatarStore().clear, // the shared profile photo stays on the server only
     ]) {
       try {
         await job();

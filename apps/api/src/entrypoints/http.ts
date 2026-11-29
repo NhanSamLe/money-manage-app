@@ -17,6 +17,7 @@ import { currentVnDate, currentVnMonth, monthRangeUtc } from "../shared/report-p
 import { registerInsightRoutes, runScheduled } from "./routes-insights";
 import { registerNotificationRoutes } from "./routes-notifications";
 import { MAX_ATTACHMENT_BYTES, registerAttachmentRoutes } from "./routes-attachments";
+import { MAX_AVATAR_BYTES, isAvatarUpload, registerProfileAvatarRoutes, type AvatarBucket } from "./routes-profile-avatar";
 import { registerAgentRoutes } from "./routes-agent";
 import { afterAgentTurn, agentMemory, observeCommand, registerMemoryRoutes } from "./routes-memory";
 import type { MemoryGateway } from "../modules/ai/memory-gateway";
@@ -36,6 +37,7 @@ import { registerLifeRoutes } from "./routes-life";
 import { registerLifePhase2Routes } from "./routes-life-phase2";
 import { registerLifeMemoriesRoutes } from "./routes-life-memories";
 import { registerCompanionRoutes } from "./routes-companion";
+import { registerAiFillRoutes } from "./routes-ai-fill";
 import { handleReceiptEmail, registerIntegrationRoutes, runCalendarSync, type EmailMessage } from "./routes-integrations";
 import { runLifeSweep } from "./routes-life-schedule";
 import { registerCollectRoutes, runCollectSweep } from "./routes-collect";
@@ -116,9 +118,11 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
     c.set("rid", crypto.randomUUID());
     const len = Number(c.req.header("content-length") ?? 0);
     // Receipt pictures are binary bodies of 100 KB - 8 MB: their route has its own (larger) cap. Everything else is JSON.
+    // The shared profile photo (PUT /v1/profile/avatar) is a binary body too, capped at 512 KB.
+    const avatar = isAvatarUpload(c.req.method, c.req.path);
     const upload = isBinaryUpload(c.req.method, c.req.path);
-    const max = upload ? MAX_ATTACHMENT_BYTES : MAX_BODY_BYTES;
-    const tooLarge = () => fail(c as unknown as Context<Vars>, upload ? "ATTACHMENT_TOO_LARGE" : "VALIDATION_FAILED");
+    const max = avatar ? MAX_AVATAR_BYTES : upload ? MAX_ATTACHMENT_BYTES : MAX_BODY_BYTES;
+    const tooLarge = () => fail(c as unknown as Context<Vars>, avatar ? "AVATAR_TOO_LARGE" : upload ? "ATTACHMENT_TOO_LARGE" : "VALIDATION_FAILED");
     if (len > max) return tooLarge();
     // Audit L-07: a body without content-length (chunked) is counted while it streams in.
     try {
@@ -619,6 +623,7 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
   registerTransactionRoutes(app, getDeps, auth); // one tx by id, "Khoản này sai?" (routes-transactions.ts, migration 030)
   registerNotificationRoutes(app, getDeps, auth); // notification inbox (routes-notifications.ts)
   registerAttachmentRoutes(app, getDeps, (env) => env?.ATTACHMENTS, auth); // receipt pictures in R2 (routes-attachments.ts)
+  registerProfileAvatarRoutes(app, (env) => env?.ATTACHMENTS as AvatarBucket | undefined, auth); // owner photo shared by MoMa + LiMa, R2 avatars/<owner> (routes-profile-avatar.ts)
   registerSplitRoutes(app, getDeps, auth); // recurring rules, bill splitting, bill photo analysis (routes-splits.ts)
   registerClassifyRoutes(app, getDeps, auth); // automatic categorization + "Chọn loại nhanh" (routes-classify.ts)
   registerCollectRoutes(app, getDeps, auth); // debt reminders + auto-settle, goal proposals (routes-collect.ts)
@@ -630,6 +635,7 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
   registerLifeRoutes(app, getDeps, auth, { reserveAi, getBucket: (env) => env?.ATTACHMENTS }); // LiMa: time blocks, to-dos, habits, quick logs, schedule, review (routes-life.ts)
   registerLifePhase2Routes(app, getDeps, auth); // LiMa phase 2: usage, health, mood, focus, energy, vault (routes-life-phase2.ts, D-033)
   registerLifeMemoriesRoutes(app, getDeps, auth, { reserveAi }); // LiMa memories: places, timeline, moments, summaries + compare (routes-life-memories.ts, D-035)
+  registerAiFillRoutes(app, getDeps, auth, { reserveAi }); // "Bơ điền giúp": one sentence -> one form's fields, rules first, AI second (routes-ai-fill.ts)
   registerCompanionRoutes(app, getDeps, auth, { reserveAi, needDevice: (c) => needDevice(c as never) }); // Bơ: daily lines, quick replies, chat / tâm sự, crisis card (routes-companion.ts, D-036)
   registerIntegrationRoutes(app, getDeps, auth, { reserveAi, secretKey: (env) => (env as { INTEGRATIONS_KEY?: string } | undefined)?.INTEGRATIONS_KEY, kv: (env) => (env as { NEWS?: NewsKv } | undefined)?.NEWS }); // geofence, iCal, timetable, weather, lunar, receipts, replies (routes-integrations.ts)
 

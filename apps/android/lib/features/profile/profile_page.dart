@@ -19,7 +19,7 @@ import 'owner_account.dart';
 
 enum _PhotoAction { camera, gallery, remove }
 
-/// "Hồ sơ": owner photo (kept on this device), display name, sign-in email, password change and sign-out.
+/// "Hồ sơ": owner photo (shared with LiMa), display name, sign-in email, password change and sign-out.
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
 
@@ -32,6 +32,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   final _name = TextEditingController();
   bool _nameLoaded = false;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The photo may have changed in LiMa: ask the server (cheap when unchanged).
+    Future.microtask(() => ref.read(avatarProvider.notifier).refresh());
+  }
 
   @override
   void dispose() {
@@ -88,7 +95,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             icon: Symbols.delete_rounded,
           ),
       ],
-      footnote: 'Ảnh chỉ lưu trên máy này.',
+      footnote: 'Ảnh dùng chung cho MoMa và LiMa.',
     );
     if (action == null || !mounted) return;
     final avatar = ref.read(avatarProvider.notifier);

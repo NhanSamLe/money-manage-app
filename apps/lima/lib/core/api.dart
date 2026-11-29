@@ -289,6 +289,21 @@ class LimaApi {
 
   Future<Object?> delete(String path) async => _decode(await _send(() async => _http.delete(_uri(path), headers: await _headers())));
 
+  /// Replaces a binary resource (the shared profile photo) with raw bytes; online only.
+  Future<Object?> putBytes(String path, List<int> bytes, {String contentType = 'image/jpeg'}) async =>
+      _decode(await _send(() async => _http.put(_uri(path), headers: await _headers(contentType), body: bytes)));
+
+  /// Downloads a binary resource; errors come back as [ApiException] like JSON calls. Never cached here.
+  Future<Uint8List> getBytes(String path) async {
+    final r = await _send(() async => _http.get(_uri(path), headers: await _headers(null)));
+    if (r.statusCode >= 200 && r.statusCode < 300) return r.bodyBytes;
+    _decode(r);
+    throw ApiException('SERVER', 'Máy chủ đang gặp sự cố (mã ${r.statusCode}).', status: r.statusCode);
+  }
+
+  /// A JSON read that never falls back to the saved copy (decisions that must not use old answers).
+  Future<Object?> getLive(String path) async => _decode(await _send(() async => _http.get(_uri(path), headers: await _headers())));
+
   /// Shared idempotent command endpoint (PROFILE_UPDATE, DEVICE_REVOKE), online only.
   Future<Object?> command(String type, Map<String, Object?> payload) async {
     final id = newId();

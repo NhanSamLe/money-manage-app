@@ -62,6 +62,8 @@ export function ownerRateRule(method: string, path: string): RateRule | null {
   if (method === "POST" && /^\/v1\/transactions\/[^/]+\/attachments\/?$/.test(path)) return { group: "upload", limit: 20, windowSeconds: 60 };
   // Pre-release audit PR-M-01: LiMa journal photos share the upload budget; AI-calling LiMa/integration routes share the AI one.
   if (method === "POST" && /^\/v1\/life\/journal\/[^/]+\/photos\/?$/.test(path)) return { group: "upload", limit: 20, windowSeconds: 60 };
+  // The shared profile photo (routes-profile-avatar.ts): replacing or removing it uses the upload budget.
+  if ((method === "PUT" || method === "DELETE") && /^\/v1\/profile\/avatar\/?$/.test(path)) return { group: "upload", limit: 20, windowSeconds: 60 };
   if (method === "POST" && (path === "/v1/life/log" || path === "/v1/life/review" || path === "/v1/life/recap" || path === "/v1/integrations/timetable/parse" || path === "/v1/integrations/reply/suggest")) {
     return { group: "ai", limit: 30, windowSeconds: 60 };
   }

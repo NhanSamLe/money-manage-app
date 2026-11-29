@@ -142,6 +142,22 @@ class ApiClient {
     );
   }
 
+  /// Replaces a binary resource (the shared profile photo) with raw bytes; returns the decoded `data`.
+  Future<dynamic> putBytes(
+    String path,
+    List<int> bytes, {
+    String contentType = 'image/jpeg',
+  }) async {
+    final uri = Uri.parse('${await _store.apiBase()}$path');
+    final headers = {...await _headers(), 'content-type': contentType};
+    return _decode(
+      await _send(
+        () => _http.put(uri, headers: headers, body: bytes),
+        timeout: const Duration(seconds: 60),
+      ),
+    );
+  }
+
   /// Downloads a binary resource (an attachment picture). Errors come back as [ApiException] like JSON calls.
   Future<List<int>> getBytes(String path) async {
     final uri = Uri.parse('${await _store.apiBase()}$path');

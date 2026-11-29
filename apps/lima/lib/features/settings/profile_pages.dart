@@ -16,6 +16,7 @@ import '../../ui/lima_page.dart';
 import '../../ui/lima_settings.dart';
 import '../auth/auth_pages.dart';
 import '../auth/auth_service.dart';
+import '../profile/avatar.dart';
 
 /// Confirms and signs out (wipes LiMa's local copies; MoMa on this phone keeps its own sign-in).
 Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
@@ -93,7 +94,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return LimaSubPage(title: 'Hồ sơ', children: [
       const LimaOfflineBanner(),
       const SizedBox(height: LimaSpace.s),
-      const Center(child: LimaIconTile(icon: Symbols.person_rounded, size: 88, sunrise: true)),
+      const Center(child: OwnerAvatarEditor()),
       const SizedBox(height: LimaSpace.m),
       Text(
         (profile?['display_name'] as String?)?.trim().isNotEmpty == true ? (profile!['display_name'] as String).trim() : 'Chủ sở hữu',

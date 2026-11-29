@@ -12,6 +12,7 @@ import '../../ui/lima_page.dart';
 import '../../ui/lima_settings.dart';
 import '../auth/auth_service.dart';
 import '../lock/lock_controller.dart';
+import '../profile/avatar.dart';
 import 'about_page.dart';
 import 'profile_pages.dart';
 
@@ -36,7 +37,7 @@ class SettingsPage extends ConsumerWidget {
         key: const ValueKey('settings-profile'),
         onTap: () => context.push('/profile'),
         child: Row(children: [
-          const LimaIconTile(icon: Symbols.person_rounded, size: 52, sunrise: true),
+          const OwnerAvatar(size: 52),
           const SizedBox(width: LimaSpace.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

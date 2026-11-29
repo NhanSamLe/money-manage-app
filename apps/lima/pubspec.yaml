@@ -60,6 +60,7 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   # Wellbeing support: tap a help line to open the dialer (tel:).
   url_launcher: ^6.3.2
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:
