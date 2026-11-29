@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing material lives outside the repository (android/key.properties, git-ignored). Never commit it.
+// Security audit 2026-11-29 (pre-release, H-01): no fallback to the debug key for release builds.
+val keyProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseKey = keyProperties.getProperty("storeFile") != null
 
 android {
     namespace = "vn.lima.app"
@@ -32,12 +42,30 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // No silent fallback to debug keys: a release build without a real key must fail.
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else null
         }
+    }
+}
+
+// Fail fast when a release artifact is requested without a signing key.
+gradle.taskGraph.whenReady {
+    val wantsRelease = allTasks.any { it.name.contains("Release", ignoreCase = true) && it.name.startsWith("assemble") || it.name.startsWith("bundleRelease") }
+    if (wantsRelease && !hasReleaseKey) {
+        throw GradleException("Release build requires android/key.properties. Refusing to sign with debug keys.")
     }
 }
 
