@@ -202,7 +202,10 @@ Future<bool> enableAutoPlaces(BuildContext context, WidgetRef ref) async {
         icon: Symbols.where_to_vote_rounded);
     if (!go) return false;
     await native.requestLocationAlways();
-    if (!await native.locationAlways()) await _waitResume();
+    // Wait only while the system settings screen is really in front. If the owner is already back, say so at once.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!await native.locationAlways() && state != null && state != AppLifecycleState.resumed) await _waitResume();
   }
   if (!await native.locationAlways()) {
     if (context.mounted) LimaToast.show(context, 'Chưa có vị trí "Luôn cho phép" nên Bơ chưa tự nhận diện được', tone: LimaTone.danger);
@@ -271,7 +274,10 @@ class AutoPlacesRow extends ConsumerWidget {
                     const SizedBox(width: LimaSpace.xs + 2),
                     const LimaInfo(message: 'Bơ tự nhận ra nhà, nơi làm, quán quen. Bạn không cần nhập gì.'),
                   ]),
-                  Text('Nhà, nơi làm, nơi đã đến', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                  if ((st?.settings.enabled ?? false) && !(st?.always ?? false))
+                    Text('Chưa có vị trí "Luôn cho phép"\nBật công tắc để mở Cài đặt',style: TextStyle(fontSize: LimaType.caption, fontWeight: FontWeight.w700, color: p.primaryInk))
+                  else
+                    Text('Nhà, nơi làm, nơi đã đến', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
                 ]),
               ),
             ]),

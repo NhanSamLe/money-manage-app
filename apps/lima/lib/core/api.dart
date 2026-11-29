@@ -256,7 +256,10 @@ class LimaApi {
     }
 
     try {
-      return await bases.send(one, retryAfterSend: retryAfterSend(method, headers), timeout: _timeout, health: _healthGet);
+      return await bases.send(one, retryAfterSend: retryAfterSend(method, headers),
+          // A conversation turn may think before it answers.
+          timeout: path.startsWith('/ai/agent') || path.startsWith('/companion/chat') ? const Duration(seconds: 80) : _timeout,
+          health: _healthGet);
     } on BaseUnreachable {
       throw _offline();
     } catch (_) {

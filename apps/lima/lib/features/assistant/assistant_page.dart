@@ -65,7 +65,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       _busy = true;
     });
     try {
-      final history = [for (final m in _msgs.reversed.skip(1).take(6).toList().reversed) {'role': m.mine ? 'user' : 'agent', 'text': m.text.length > 300 ? m.text.substring(0, 300) : m.text}];
+      final history = [for (final m in _msgs.reversed.skip(1).take(40).toList().reversed) {'role': m.mine ? 'user' : 'agent', 'text': m.text.length > 3900 ? m.text.substring(0, 3900) : m.text}];
       final r = (await ref.read(limaApiProvider).post('/ai/agent', {'text': text, 'context': 'life', 'history': history}, queueOffline: false) as Map).cast<String, dynamic>();
       final actions = [for (final a in (r['actions'] as List? ?? const [])) (a as Map).cast<String, dynamic>()];
       setState(() => _msgs.add(ChatMsg('${r['reply'] ?? ''}', false, actions: actions)));

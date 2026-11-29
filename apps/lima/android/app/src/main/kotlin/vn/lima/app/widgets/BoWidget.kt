@@ -120,7 +120,7 @@ object BoModel {
         val poked = c.optLong("poked_at", 0L).let { it > 0 && now - it in 0..POKE_MS }
         if (quiet(hour)) return fallback(hour).copy(hidden = hidden)
         if (hidden) {
-            val lines = if (poked) listOf("Bơ đây!", TIPS[c.optInt("tip_i", 0).mod(TIPS.size)]) else listOf("Mở LiMa để xem")
+            val lines = if (poked) listOf("Bơ đây!", TIPS[c.optInt("tip_i", 0).mod(TIPS.size)]) else listOf("Chạm để nhắn cho Bơ")
             return BoView(if (poked) "wave" else "idle", "life", lines, emptyList(), false, true, "/")
         }
         val fetched = c.optLong("fetched", 0L)
@@ -207,11 +207,14 @@ object BoLinks {
                 return Intent(Intent.ACTION_VIEW, Uri.parse("moma://app/$path")).setPackage(MOMA)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
-            return lima(ctx, "/bo")
+            return if (path == "quick-entry") quickLog(ctx) else lima(ctx, "/bo")
         }
-        if (route == "quicklog") return Intent(ctx, QuickLogActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (route == "quicklog") return quickLog(ctx)
         return lima(ctx, route.takeIf { it in WidgetsBridge.ALLOWED_ROUTES } ?: "/bo")
     }
+
+    private fun quickLog(ctx: Context) =
+        Intent(ctx, QuickLogActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
     private fun lima(ctx: Context, route: String) = Intent(ctx, MainActivity::class.java).putExtra(WidgetStore.ROUTE, route)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -219,9 +222,16 @@ object BoLinks {
     fun pending(ctx: Context, route: String, code: Int): PendingIntent =
         PendingIntent.getActivity(ctx, code, intent(ctx, route), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    /** Tap on a quick reply: "app" opens, "post" / "dismiss" go to the non-exported action receiver. */
+    /** Bơ's small chat over the home screen (the app is not opened). */
+    fun chat(ctx: Context, code: Int, today: Boolean = false): PendingIntent =
+        PendingIntent.getActivity(ctx, code, BoChatActivity.intent(ctx, today), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /**
+     * Tap on a quick reply: talking to Bơ stays here (the small chat; a reply other than "Nhắn cho Bơ" also asks for
+     * today's quick replies), "app" opens its screen, "post" / "dismiss" go to the non-exported action receiver.
+     */
     fun chip(ctx: Context, c: BoChip, code: Int): PendingIntent = when (c.kind) {
-        "app" -> pending(ctx, c.route, code)
+        "app" -> if (c.route in BoChatModel.CHAT_ROUTES) chat(ctx, code, c.label != "Nhắn cho Bơ") else pending(ctx, c.route, code)
         else -> PendingIntent.getBroadcast(
             ctx, code,
             Intent(ctx, WidgetActionReceiver::class.java).setAction("vn.lima.app.WIDGET_BO_$code")
@@ -326,7 +336,8 @@ class BoWidget : AppWidgetProvider() {
                 r.setImageViewResource(R.id.w_bo, BoArt.still(v.state, v.accent))
                 r.setOnClickPendingIntent(R.id.w_bo, BoLinks.poke(ctx))
             }
-            r.setOnClickPendingIntent(R.id.w_root, BoLinks.pending(ctx, if (v.hidden) "/" else v.route, 8171))
+            // The card opens the small chat.
+            r.setOnClickPendingIntent(R.id.w_root, BoLinks.chat(ctx, 8171))
             val lineIds = if (wide) listOf(R.id.w_l0, R.id.w_l1, R.id.w_l2) else listOf(R.id.w_l0)
             for ((i, id) in lineIds.withIndex()) {
                 // Each line on its own row, never joined. The 2x2 shows the first line only.

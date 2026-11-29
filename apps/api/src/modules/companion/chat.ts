@@ -12,10 +12,10 @@ import { BO_GROUNDING, BO_PERSONA, isCompanionState, type CompanionState } from 
 export type ChatMode = "chat" | "vent";
 
 export const CHAT_MAX_INPUT = 4000;
-export const CHAT_MAX_OUTPUT_TOKENS = 1800;
-export const CHAT_MAX_HISTORY = 20;
-export const CHAT_MAX_HISTORY_CHARS = 2000;
-const CHAT_MAX_REPLY = 4000;
+export const CHAT_MAX_OUTPUT_TOKENS = 4000;
+export const CHAT_MAX_HISTORY = 40;
+export const CHAT_MAX_HISTORY_CHARS = 4000;
+const CHAT_MAX_REPLY = 8000;
 export const SUMMARY_MAX = 120;
 
 const COMMON = [

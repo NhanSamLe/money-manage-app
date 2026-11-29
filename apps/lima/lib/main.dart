@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,7 @@ import 'features/review/review_page.dart';
 import 'features/calendar/calendar_page.dart';
 import 'features/checkin/checkin_page.dart';
 import 'features/habits/habits_pages.dart';
+import 'features/home_widgets/bo_chat.dart';
 import 'features/home_widgets/bo_settings_page.dart';
 import 'features/home_widgets/bo_sync.dart';
 import 'features/home_widgets/quick_log_overlay.dart';
@@ -121,6 +123,21 @@ Future<void> companionRefreshMain() async {
     if (Supabase.instance.client.auth.currentSession != null) ok = await BoSync(api).refresh(force: true);
   } catch (_) {}
   await const BoNative().done(ok);
+}
+
+/// Bơ's chat without opening LiMa (headless; BoChat.kt runs it while the bubble panel or the widget dialog is open and
+/// calls it over "lima/bochat"). Tells native "ready" once the session is restored.
+@pragma('vm:entry-point')
+Future<void> boChatMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('lima/bochat');
+  var ok = false;
+  try {
+    final session = BoChatSession(await _boot(), signedIn: () => Supabase.instance.client.auth.currentSession != null);
+    channel.setMethodCallHandler(session.handle);
+    ok = true;
+  } catch (_) {}
+  await channel.invokeMethod<void>('ready', {'ok': ok});
 }
 
 /// Queue access for [runBackgroundSync] (a fake in tests).

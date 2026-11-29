@@ -36,7 +36,7 @@ class SettingsPage extends ConsumerWidget {
         key: const ValueKey('settings-profile'),
         onTap: () => context.push('/profile'),
         child: Row(children: [
-          const OwnerAvatar(size: 52),
+          const OwnerAvatar(size: 48),
           const SizedBox(width: LimaSpace.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

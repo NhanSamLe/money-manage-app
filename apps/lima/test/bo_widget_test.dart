@@ -151,9 +151,9 @@ void main() {
       expect(boView(null, at)['state'], 'wave');
     });
 
-    test('lock or "Ẩn chi tiết" on: only "Mở LiMa để xem", no actions', () {
+    test('"Ẩn chi tiết" on: no details, an invitation to chat', () {
       final v = boView(boPayload(_now, now: at, hidden: true), at);
-      expect(v['lines'], ['Mở LiMa để xem']);
+      expect(v['lines'], ['Chạm để nhắn cho Bơ']);
       expect(v['chips'], isEmpty);
     });
 

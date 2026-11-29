@@ -16,12 +16,12 @@ import type { CrisisCard } from "../companion/crisis";
 // exact payload of an existing idempotent command and returned to the app, which executes it (automatically for
 // low-risk steps if the owner allows it, otherwise after one tap). The model never touches the ledger or does maths.
 
-export const AGENT_MAX_OUTPUT_TOKENS = 4000;
+export const AGENT_MAX_OUTPUT_TOKENS = 6000;
 export const MAX_STEPS = 12;
-export const MAX_HISTORY = 20;
+export const MAX_HISTORY = 40;
 /** Longest single turn of the conversation the model gets back as context. */
-export const MAX_HISTORY_CHARS = 2000;
-export const MAX_REPLY_CHARS = 4000;
+export const MAX_HISTORY_CHARS = 4000;
+export const MAX_REPLY_CHARS = 8000;
 /** Extra model rounds for LOOKUP (search first, then act on what was found). */
 export const MAX_LOOKUP_ROUNDS = 2;
 

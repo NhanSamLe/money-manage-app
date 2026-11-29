@@ -65,8 +65,10 @@ import kotlin.math.sin
  * none of the specific types fit ("a companion bubble the owner turned on"), so it is `specialUse` with the subtype
  * declared in the manifest. The notification is silent (IMPORTANCE_MIN) and has a "Tắt" action.
  *
- * Privacy: the panel shows only what the widget may show (hidden = "Mở LiMa để xem" while the app lock or "Ẩn chi
- * tiết" is on). The bubble is never drawn on the lock screen (hidden while the keyguard is up) and the service,
+ * Tapping Bơ opens a small chat in the panel (BoChatView) without opening LiMa.
+ *
+ * Privacy: the panel shows only what the widget may show plus Bơ's answers to what the owner just asked (nothing but
+ * "Mở LiMa" while the app lock or "Ẩn chi tiết" is on). The bubble is never drawn on the lock screen (hidden while the keyguard is up) and the service,
  * receiver and notification PendingIntents are LiMa-only (exported=false, FLAG_IMMUTABLE).
  *
  * Auto-hide (shown again afterwards): quiet hours 23:00 - 06:59, a fullscreen app or game (status bar hidden), the
@@ -190,6 +192,12 @@ class BoBubbleService : Service() {
     private var rootLp: WindowManager.LayoutParams? = null
     private var target: View? = null
     private var panel: View? = null
+
+    /** The chat in the panel, or put aside for a moment (tap outside, recogniser, dialer) until Bơ is tapped again. */
+    private var chat: BoChatView? = null
+    private var chatSecure = false
+    private val forgetChat = Runnable { dropChat() }
+    private var outsideAt = -1_000L
     private var fullscreen = false
     private var ime = false
     private var recording = false
@@ -319,11 +327,15 @@ class BoBubbleService : Service() {
     fun evaluate() {
         val b = bubble ?: return
         val locked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked
-        val show = screenOn && !locked && !BoBubble.quietNow() && !fullscreen && !ime && !recording &&
+        // The keyboard of Bơ's own chat does not hide him.
+        val chatting = panel != null && panel === chat
+        val show = screenOn && !locked && !BoBubble.quietNow() && !fullscreen && (!ime || chatting) && !recording &&
             System.currentTimeMillis() >= BoBubble.hiddenUntil(this)
         b.visibility = if (show) View.VISIBLE else View.GONE
         b.running = show
         if (!show) closePanel()
+        // Screen off, locked or being recorded: the conversation is gone.
+        if (!screenOn || locked || recording) dropChat()
     }
 
     fun refresh() {
@@ -451,7 +463,7 @@ class BoBubbleService : Service() {
         return hypot(x - cx, y - cy) < dp(64f)
     }
 
-    // ---- panel: today's line + quick replies + "Nhắn cho Bơ" (or "Mở LiMa để xem" while hidden)
+    // ---- panel: Bơ's small chat, or the long-press menu
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
@@ -465,7 +477,6 @@ class BoBubbleService : Service() {
     }
 
     private fun ink() = getColor(R.color.lima_w_ink)
-    private fun muted() = getColor(R.color.lima_w_muted)
 
     private fun text(s: String, size: Float, bold: Boolean = false, color: Int = ink()) = TextView(this).apply {
         text = s
@@ -486,18 +497,17 @@ class BoBubbleService : Service() {
         it.topMargin = dp(top.toFloat())
     }.let { v to it }
 
-    private fun showPanelView(content: LinearLayout) {
+    private fun panelParams(width: Int, flags: Int) = overlayParams(width, WindowManager.LayoutParams.WRAP_CONTENT, flags).apply {
+        x = ((resources.displayMetrics.widthPixels - width) / 2).coerceAtLeast(0)
+    }
+
+    private fun showPanelView(content: View, lp: WindowManager.LayoutParams) {
         closePanel()
-        val lp = overlayParams(
-            dp(300f), WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
-        )
-        val m = resources.displayMetrics
-        val b = rootLp ?: return
-        lp.x = ((m.widthPixels - dp(300f)) / 2).coerceAtLeast(0)
-        lp.y = (b.y + dp(72f)).coerceAtMost(m.heightPixels - dp(320f)).coerceAtLeast(dp(24f))
         content.setOnTouchListener { _, e ->
-            if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) closePanel()
+            if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                outsideAt = SystemClock.uptimeMillis()
+                main.post { if (panel === content) closePanel() }
+            }
             false
         }
         runCatching { wm.addView(content, lp) }.onSuccess { panel = content }
@@ -505,36 +515,80 @@ class BoBubbleService : Service() {
 
     private fun togglePanel() {
         if (panel != null) return closePanel()
-        val v = BoStore.view(this)
-        val c = card()
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(android.widget.ImageView(this@BoBubbleService).apply { setImageResource(BoArt.still(v.state, v.accent)) }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
-            addView(text("Bơ", 16f, true).apply { setPadding(dp(10f), 0, 0, 0) })
+        // A tap on Bơ is also a tap "outside" the open panel: that one only closes it.
+        if (SystemClock.uptimeMillis() - outsideAt < 600) return
+        showChat()
+    }
+
+    /** The chat near the top of the screen (the keyboard takes the bottom). It takes focus so the owner can type. */
+    private fun showChat() {
+        closePanel()
+        main.removeCallbacks(forgetChat)
+        val m = resources.displayMetrics
+        val view = chat ?: BoChatView(this, chatHost, (m.heightPixels * 0.52f).toInt()).also {
+            chat = it
+            chatSecure = false
         }
-        c.addView(header)
-        for ((i, line) in v.lines.withIndex()) {
-            val (tv, lp) = spaced(text(line, if (i == 0) 15f else 14f, i == 0, if (i == 0) ink() else muted()), if (i == 0) 10 else 2)
-            c.addView(tv, lp)
+        val secure = if (chatSecure) WindowManager.LayoutParams.FLAG_SECURE else 0
+        val lp = panelParams(
+            minOf(dp(340f), m.widthPixels - dp(24f)),
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or secure,
+        )
+        lp.y = dp(40f)
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        showPanelView(view, lp)
+    }
+
+    private val chatHost = object : BoChatHost {
+        override fun close() {
+            main.post { dropChat() } // not while the window is still handling the tap / Back key
         }
-        for ((i, chip) in v.chips.withIndex()) {
-            val (bt, lp) = spaced(button(chip.label, false) {
-                closePanel()
-                try {
-                    if (chip.kind == "app") startActivity(BoLinks.intent(this, chip.route)) else BoLinks.chip(this, chip, 8180 + i).send()
-                } catch (_: Exception) {
-                }
-            }, if (i == 0) 12 else 6)
-            c.addView(bt, lp)
-        }
-        val label = if (v.hidden) "Mở LiMa để xem" else "Nhắn cho Bơ"
-        val (open, lp) = spaced(button(label, true) {
+
+        override fun open(route: String) {
             closePanel()
-            runCatching { startActivity(BoLinks.intent(this, if (v.hidden) "/" else "/bo")) }
-        }, 12)
-        c.addView(open, lp)
-        showPanelView(c)
+            runCatching { startActivity(BoLinks.intent(this@BoBubbleService, route)) }
+        }
+
+        override fun dial(phone: String) {
+            closePanel()
+            runCatching { startActivity(BoChatView.dialIntent(phone)) }
+        }
+
+        override fun listen() {
+            closePanel() // the recogniser's own sheet must be on top
+            val i = Intent(this@BoBubbleService, BoVoiceActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            runCatching { startActivity(i) }.onFailure { showChat() }
+        }
+
+        override fun secure(on: Boolean) {
+            chatSecure = on
+            val v = panel ?: return
+            if (v !== chat) return
+            val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
+            lp.flags = if (on) lp.flags or WindowManager.LayoutParams.FLAG_SECURE else lp.flags and WindowManager.LayoutParams.FLAG_SECURE.inv()
+            runCatching { wm.updateViewLayout(v, lp) }
+        }
+
+        override fun replied() {
+            bubble?.hop()
+        }
+    }
+
+    /** From [BoVoiceActivity]: back to the chat, with what was said (null = nothing). */
+    fun onVoice(text: String?) {
+        main.post {
+            if (chat == null) return@post // locked or turned off meanwhile
+            showChat()
+            if (text != null) chat?.heard(text)
+        }
+    }
+
+    private fun dropChat() {
+        if (panel != null && panel === chat) closePanel()
+        main.removeCallbacks(forgetChat)
+        chat?.release()
+        chat = null
+        chatSecure = false
     }
 
     private fun showMenu() {
@@ -552,17 +606,24 @@ class BoBubbleService : Service() {
             }, if (i == 0) 10 else 6)
             c.addView(bt, lp)
         }
-        showPanelView(c)
+        val lp = panelParams(dp(300f), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+        val y = rootLp?.y ?: return
+        lp.y = (y + dp(72f)).coerceAtMost(resources.displayMetrics.heightPixels - dp(320f)).coerceAtLeast(dp(24f))
+        showPanelView(c, lp)
     }
 
     private fun closePanel() {
-        panel?.let { runCatching { wm.removeView(it) } }
+        val p = panel ?: return
         panel = null
+        runCatching { wm.removeViewImmediate(p) }
+        // A chat put aside is kept for 2 minutes at most.
+        if (p === chat) main.postDelayed(forgetChat, 2 * 60 * 1000L)
     }
 
     override fun onDestroy() {
-        main.removeCallbacksAndMessages(null)
+        dropChat()
         closePanel()
+        main.removeCallbacksAndMessages(null)
         hideTarget()
         root?.let { runCatching { wm.removeView(it) } }
         runCatching { unregisterReceiver(screen) }

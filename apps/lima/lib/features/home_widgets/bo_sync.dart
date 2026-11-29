@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../../core/api.dart';
-import '../lock/lock_controller.dart' show LockConfig, kLockConfigKey;
-import '../lock/lock_services.dart' show SecureLockStorage;
 
 /// Bơ, the ONE companion for MoMa + LiMa, on LiMa's home-screen widget and floating bubble.
 ///
@@ -136,7 +134,7 @@ Map<String, Object?> boPayload(Map d, {required DateTime now, required bool hidd
 /// What the widget shows now (Dart mirror of BoModel.view, for tests and the settings preview).
 Map<String, Object?> boView(Map<String, Object?>? copy, DateTime now) {
   if (boQuiet(now)) return boFallback(now);
-  if (copy?['hidden'] == true) return {'state': 'idle', 'domain': 'life', 'lines': ['Mở LiMa để xem'], 'chips': <Object>[], 'route': '/'};
+  if (copy?['hidden'] == true) return {'state': 'idle', 'domain': 'life', 'lines': ['Chạm để nhắn cho Bơ'], 'chips': <Object>[], 'route': '/'};
   final fetched = (copy?['fetched'] as num?)?.toInt() ?? 0;
   final age = now.millisecondsSinceEpoch - fetched;
   final lines = (copy?['lines'] as List?) ?? const [];
@@ -194,11 +192,12 @@ class BoNative {
 
 /// Lock on or "Ẩn chi tiết trên widget" on → Bơ hides its lines everywhere outside the app.
 Future<bool> boHiddenDefault(LimaApi api) async {
-  if ((await api.store.read('widget_private')) == '1') return true;
+  // Owner decision (29/11/2026): the app lock does not hide Bơ; his reminders and chat stay usable outside the app.
+  // Only the explicit "Ẩn chi tiết" switch hides details. Journal, vault, moments and health are never sent to Bơ.
   try {
-    return LockConfig.decode(await SecureLockStorage().read(kLockConfigKey)).enabled;
+    return (await api.store.read('widget_private')) == '1';
   } catch (_) {
-    return true; // unknown lock state: hide rather than leak
+    return true; // unknown setting: hide rather than leak
   }
 }
 

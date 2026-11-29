@@ -105,7 +105,7 @@ class _BoSettingsPageState extends ConsumerState<BoSettingsPage> with WidgetsBin
         },
       ),
       const SizedBox(height: LimaSpace.m),
-      Text('Khi bật Khóa ứng dụng hoặc Ẩn chi tiết trên widget, Bơ chỉ nói "Mở LiMa để xem". Bơ không hiện trên màn hình khóa.',
+      Text('Bơ hiện lời nhắc và trò chuyện được kể cả khi LiMa đang khóa. Bật Ẩn chi tiết trên widget nếu muốn giấu lời nhắc. Nhật ký và mật khẩu không bao giờ hiện. Bơ không hiện trên màn hình khóa.',
           style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
     ]);
   }

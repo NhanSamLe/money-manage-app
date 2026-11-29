@@ -1,7 +1,7 @@
 import type { Context, Hono } from "hono";
 import type { Config } from "../bootstrap/config";
 import type { CommandContext, FinanceGateway } from "../modules/ledger/ports";
-import { actualMicro, buildRequestBody, estimateMicro, parseModelJson, type ProviderCall } from "../modules/ai/assistant";
+import { THINKING_EXTRA_TOKENS, actualMicro, buildRequestBody, callJson, estimateMicro, needsThinking, parseModelJson, type ProviderCall } from "../modules/ai/assistant";
 import {
   AGENT_MAX_OUTPUT_TOKENS,
   AgentRequest,
@@ -292,19 +292,19 @@ async function loadLifeSnapshot(d: AgentDeps, owner: string, ctx: AgentContext):
   }
 }
 
-async function callModel(d: AgentDeps, h: AgentHelpers, owner: string, messages: { role: string; content: string }[], bytes: number): Promise<unknown> {
-  const est = estimateMicro(bytes, AGENT_MAX_OUTPUT_TOKENS);
+async function callModel(d: AgentDeps, h: AgentHelpers, owner: string, messages: { role: string; content: string }[], bytes: number, think = false): Promise<unknown> {
+  const est = estimateMicro(bytes, AGENT_MAX_OUTPUT_TOKENS + (think ? THINKING_EXTRA_TOKENS : 0));
   const reservation = await h.reserveAi(d, owner, est, "agent");
   let out;
   try {
     // A little warmth so conversation does not come out word for word the same; every step is still validated.
-    out = await d.ai!({ ...buildRequestBody(messages, AGENT_MAX_OUTPUT_TOKENS), temperature: 0.3 });
+    out = await callJson(d.ai!, messages, { maxTokens: AGENT_MAX_OUTPUT_TOKENS, temperature: 0.3, think });
   } catch (e) {
     if (reservation) await d.gw.aiMarkUnknown(owner, reservation).catch(() => undefined);
     throw e instanceof DomainError ? e : new DomainError("AI_UNAVAILABLE");
   }
   if (reservation) await d.gw.aiSettle(owner, reservation, actualMicro(out.usage)).catch(() => undefined);
-  return parseModelJson(out.content);
+  return out.parsed;
 }
 
 /** "Quên cái đó đi": FORGET calls become deletes of the matching memory entries (or a question). */
@@ -445,7 +445,7 @@ export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelper
   let raw: unknown = null;
   for (let round = 0; round <= MAX_LOOKUP_ROUNDS; round++) {
     const { messages, bytes } = buildAgentMessages(body.text, body.history ?? [], ctx, { auto: body.auto === true, previous: body.previous, memory, lookups, knowledge });
-    raw = await callModel(d, h, owner, messages, bytes);
+    raw = await callModel(d, h, owner, messages, bytes, !isPhotoTurn && needsThinking(body.text));
     const steps = Array.isArray((raw as { steps?: unknown })?.steps) ? ((raw as { steps: Record<string, unknown>[] }).steps) : [];
     if (round === MAX_LOOKUP_ROUNDS || !steps.some((s) => s?.do === "LOOKUP")) break;
     lookups = [...lookups, ...(await runLookups(d, owner, ctx, steps))].slice(-6);

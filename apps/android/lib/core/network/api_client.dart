@@ -226,7 +226,10 @@ class ApiClient {
       final res = await bases.send(
         one,
         retryAfterSend: retryAfterSend(method, headers),
-        timeout: timeout,
+        // A conversation turn may think before it answers.
+        timeout: path.startsWith('/ai/agent') || path.startsWith('/companion/chat')
+            ? const Duration(seconds: 80)
+            : timeout,
         health: _healthGet,
       );
       if (res.statusCode < 500) NetStatus.online();

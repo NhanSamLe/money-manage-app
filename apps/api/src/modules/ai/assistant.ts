@@ -121,7 +121,7 @@ export function deepseekProvider(apiKey: string, fetchImpl: typeof fetch = fetch
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout((body.thinking as { type?: string } | undefined)?.type === "enabled" ? 40_000 : 30_000),
     });
     if (!res.ok) throw new DomainError("AI_UNAVAILABLE");
     const j = (await res.json()) as {
@@ -218,3 +218,40 @@ export function buildRequestBody(messages: unknown[], maxTokens: number = MAX_OU
     stream: false,
   };
 }
+
+/** Room for the hidden reasoning on top of the visible answer when thinking is on. */
+export const THINKING_EXTRA_TOKENS = 8000;
+
+/**
+ * Owner decision (29/11/2026): the assistant thinks before answering again (turning that off made it noticeably
+ * dumber). Only a short record command ("an expense of 65k") takes the quick path: it must feel instant.
+ */
+export function needsThinking(text: string): boolean {
+  const t = text.normalize("NFC").trim().toLowerCase();
+  const asks = /\?|(^|\s)(sao|thế nào|như nào|là gì|bao nhiêu|có nên|giải thích|tư vấn|gợi ý|so sánh)($|[\s,.!])/u.test(t);
+  const amount = /\d+([.,]\d+)*\s*(k|tr\d*|nghìn|ngàn|triệu|củ|đ|₫|vnd)($|[\s,.])|\d{1,3}([.,]\d{3})+/u.test(t);
+  return asks || !amount || t.length > 80;
+}
+
+/**
+ * One JSON answer. With [think] the model reasons first; if that call fails or its answer is unusable, the plain fast
+ * call is made instead, so thinking can never leave the owner without an answer.
+ */
+export async function callJson(
+  ai: ProviderCall,
+  messages: unknown[],
+  opts: { maxTokens: number; temperature: number; think: boolean },
+): Promise<{ parsed: unknown; usage: Usage }> {
+  const plain = { ...buildRequestBody(messages, opts.maxTokens), temperature: opts.temperature };
+  if (opts.think) {
+    try {
+      const out = await ai({ ...plain, max_tokens: opts.maxTokens + THINKING_EXTRA_TOKENS, thinking: { type: "enabled" } });
+      return { parsed: parseModelJson(out.content), usage: out.usage };
+    } catch {
+      // fall through to the plain call
+    }
+  }
+  const out = await ai(plain);
+  return { parsed: parseModelJson(out.content), usage: out.usage };
+}
+

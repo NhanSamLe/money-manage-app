@@ -116,6 +116,24 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize"/>
+        <!-- Bơ's small chat over the current screen (widget card / "Nhắn cho Bơ") and the speech recogniser for the
+             floating bubble. Only LiMa's own PendingIntents / bubble service open them. -->
+        <activity
+            android:name=".widgets.BoChatActivity"
+            android:exported="false"
+            android:theme="@style/LimaBoChatTheme"
+            android:taskAffinity="vn.lima.app.bochat"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:windowSoftInputMode="adjustResize|stateHidden"/>
+        <activity
+            android:name=".widgets.BoVoiceActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity="vn.lima.app.bovoice"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode"/>
         <!-- Home-screen widgets. Like MoMa's, not exported: APPWIDGET_UPDATE comes from the system. They only render
              stored data; actions go through the non-exported receiver below. -->
         <receiver android:name=".widgets.NextWidget" android:exported="false" android:label="@string/w_next_label">

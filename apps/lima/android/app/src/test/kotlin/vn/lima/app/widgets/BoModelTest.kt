@@ -43,7 +43,7 @@ class BoModelTest {
 
     @Test fun hiddenShowsNoDetails() {
         val v = BoModel.view(copy(now, hidden = true), now, 10)
-        assertEquals(listOf("Mở LiMa để xem"), v.lines)
+        assertEquals(listOf("Chạm để nhắn cho Bơ"), v.lines)
         assertTrue(v.chips.isEmpty())
     }
 

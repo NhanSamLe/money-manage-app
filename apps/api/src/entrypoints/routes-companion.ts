@@ -2,7 +2,7 @@ import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type { Config } from "../bootstrap/config";
 import type { CommandContext, FinanceGateway } from "../modules/ledger/ports";
-import { actualMicro, buildRequestBody, estimateMicro, parseModelJson, type ProviderCall } from "../modules/ai/assistant";
+import { THINKING_EXTRA_TOKENS, actualMicro, callJson, estimateMicro, needsThinking, type ProviderCall } from "../modules/ai/assistant";
 import type { MemoryGateway } from "../modules/ai/memory-gateway";
 import { SupabaseRemindersGateway, type RemindersGateway } from "../modules/reminders/gateway";
 import { ReminderSettingsPatch, resolveSettings, type ReminderSettings } from "../modules/reminders/settings";
@@ -250,16 +250,17 @@ export function registerCompanionRoutes(app: Hono<any>, getDeps: (env: any) => C
     }
     const memory = await agentMemory(d as never, owner, body.text);
     const { messages, bytes } = buildChatMessages(body.mode as ChatMode, body.text, { facts, memory, history: body.history ?? [], app: body.app, today: day.date });
-    const reservation = await h.reserveAi(d, owner, estimateMicro(bytes, CHAT_MAX_OUTPUT_TOKENS), "companion");
+    const think = needsThinking(body.text);
+    const reservation = await h.reserveAi(d, owner, estimateMicro(bytes, CHAT_MAX_OUTPUT_TOKENS + (think ? THINKING_EXTRA_TOKENS : 0)), "companion");
     let out;
     try {
-      out = await d.ai({ ...buildRequestBody(messages, CHAT_MAX_OUTPUT_TOKENS), temperature: 0.7 });
+      out = await callJson(d.ai, messages, { maxTokens: CHAT_MAX_OUTPUT_TOKENS, temperature: 0.7, think });
     } catch (e) {
       if (reservation) await d.gw.aiMarkUnknown(owner, reservation).catch(() => undefined);
       throw e instanceof DomainError ? e : new DomainError("AI_UNAVAILABLE");
     }
     if (reservation) await d.gw.aiSettle(owner, reservation, actualMicro(out.usage)).catch(() => undefined);
-    const r = parseChatReply(parseModelJson(out.content), body.mode as ChatMode, body.text, facts);
+    const r = parseChatReply(out.parsed, body.mode as ChatMode, body.text, facts);
     let saved = false;
     if (body.mode === "vent" && r.summary) {
       const settings = await readSettings(d, owner);

@@ -81,6 +81,8 @@ class LimaToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.lima;
     return LimaCard(
+      // The whole row switches, not only the small switch.
+      onTap: onChanged == null ? null : () => onChanged!(!value),
       child: Row(children: [
         if (icon != null) ...[LimaIconTile(icon: icon!, size: 36), const SizedBox(width: LimaSpace.m)],
         Expanded(
