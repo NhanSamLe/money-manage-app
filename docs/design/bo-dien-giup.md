@@ -5,7 +5,7 @@ Owner request (29/11/2026): every page and every function gets help from Bơ; no
 Status:
 - API `POST /v1/ai/fill`: done (`apps/api/src/entrypoints/routes-ai-fill.ts`, `apps/api/src/modules/ai/fill.ts`).
 - MoMa: done (`apps/android/lib/core/bo/`, wired into the forms listed in section 5).
-- LiMa: not started. This document is the brief for the agent that implements it (section 6).
+- LiMa: done (`apps/lima/lib/core/bo/`, wired into the screens marked in section 6.1; tests in `apps/lima/test/bo_fill_test.dart`).
 
 ## 1. The three layers
 
@@ -185,6 +185,22 @@ Mapping notes for LiMa:
 - `task.priority` is low/normal/high. LiMa uses 3/2/1. `due_date` + `due_time` gives `due_at` (23:59 when there is no time).
 - `habit.remind_time` gives LiMa's `usual_time`. LiMa's "Số lần mỗi ngày" is `target`.
 - Tests to add in LiMa: rules parity (the same ~30 sentences as `apps/api/test/unit/ai-fill.test.ts` for event and task); widget tests "defaults pre-filled", "sentence fills fields", "unsure highlighted", "nothing saved without the tap"; and a test that journal or vault text is never posted to `/ai/fill`.
+
+### 6.1 LiMa delivery (29/11/2026)
+| Screen | Sentence bar (form) | Layer 1 | Layer 3 |
+|---|---|---|---|
+| Thêm vào lịch (calendar `EventForm`) | `event`, mic, camera (ML Kit, rules only) | kind used most at this hour, kind from the title | titles of this hour and recent, "Thêm 30 phút / 1 giờ", places |
+| Việc mới (`TaskForm`) | `task` | estimate (same first word, else 30), priority Vừa | 15 / 30 / 60 phút, Hôm nay / Mai / Cuối tuần / Cuối tháng |
+| Thói quen mới (`HabitForm`) | `habit` (WEEKLY → period WEEK) | target 1, next free slot today, kind from the name | common habits, 06:00 / 07:30 / 21:00 |
+| Phiên tập trung | `task` (title → label, estimate → duration) | next open task, 25 phút | open tasks, 25 / 50 / 90 phút |
+| Ngày âm lịch (`LunarDayForm`) | `lunar`, rules only, no network | none | Giỗ, Sinh nhật âm, Rằm, Mùng 1 |
+| Nhật ký hôm nay | `journal_meta` in its own small bar, rules only; the journal text has no Bơ | today's mood from the mood log | mood icons, tags used before (from entries decrypted on the phone) |
+| Nhật ký quyết định | none (private) | Xem lại sau 30 ngày | 7 / 30 / 90 ngày |
+| Nơi đã đến: Đổi tên (`PlaceRenameForm`, new) | `place_rename` | current name and kind | names of places within 300 m, the 8 kinds |
+| Nhịp sinh hoạt | none | existing | 06:00 / 06:30 / 07:00, 22:30 / 23:00 / 23:30 |
+| Thông báo | none | existing | quiet hours pairs, 5 / 10 / 15 / 30 phút |
+
+Not given Bơ, on purpose or because there is no field: Check-in (one tap, no text field), Mục tiêu rõ ràng, decision review, mindset answers, vault, profile name, Kết nối, sign-in / PIN, Nhập nhanh widget (server-side `/life/log`). LiMa has no recurring-rule, template-block or goal-creation form yet.
 
 ## 7. Verification (MoMa delivery)
 - API: `npx tsc --noEmit -p .`; `npx vitest run test/unit`. `test/unit/ai-fill.test.ts` has 177 tests: 32 tx_expense inputs, 30 debt_create, 30 event, 22 task, rules for every other form, validation, fencing and route behaviour.

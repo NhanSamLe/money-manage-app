@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
+import '../../core/bo/bo_assist.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../integrations/integrations_api.dart';
@@ -15,6 +16,7 @@ import '../../integrations/integrations_page.dart' show integrationsNativeProvid
 import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
+import '../../ui/lima_inputs.dart';
 import '../../ui/lima_offline.dart';
 import '../../ui/lima_page.dart';
 import '../checkin/geo.dart';
@@ -108,7 +110,7 @@ class VisitedPlacesPage extends ConsumerWidget {
             ? const [LimaEmpty(art: LimaIllustrationKind.emptyPlaces, title: 'LiMa sẽ tự ghi lại nơi bạn đến', detail: 'Bật "Tự nhận diện địa điểm" trong Kết nối')]
             : [
                 for (final x in items) ...[
-                  _PlaceTile(place: x, ink: p.ink, muted: p.muted),
+                  _PlaceTile(place: x, ink: p.ink, muted: p.muted, onRename: x['id'] == null ? null : () => showPlaceRenameSheet(context, x, all: items)),
                   const SizedBox(height: LimaSpace.m),
                 ],
                 const _Attribution(),
@@ -119,10 +121,11 @@ class VisitedPlacesPage extends ConsumerWidget {
 }
 
 class _PlaceTile extends StatelessWidget {
-  const _PlaceTile({required this.place, required this.ink, required this.muted});
+  const _PlaceTile({required this.place, required this.ink, required this.muted, this.onRename});
   final Map<String, dynamic> place;
   final Color ink;
   final Color muted;
+  final VoidCallback? onRename;
 
   @override
   Widget build(BuildContext context) {
@@ -142,16 +145,23 @@ class _PlaceTile extends StatelessWidget {
             Text(kind.label, style: TextStyle(fontSize: LimaType.caption, color: muted)),
             Text('$visits lần ghé', style: TextStyle(fontSize: LimaType.caption, color: muted)),
             if (last != null) Text('Lần cuối $last', style: TextStyle(fontSize: LimaType.caption, color: muted)),
-            if (lat != null && lon != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+            Wrap(children: [
+              if (onRename != null)
+                TextButton.icon(
+                  key: ValueKey('place-rename-${place['id']}'),
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: LimaSpace.s), minimumSize: const Size(0, LimaSpace.touch)),
+                  onPressed: onRename,
+                  icon: const Icon(Symbols.edit_rounded, size: 18),
+                  label: const Text('Đổi tên'),
+                ),
+              if (lat != null && lon != null)
+                TextButton.icon(
                   style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: LimaSpace.s), minimumSize: const Size(0, LimaSpace.touch)),
                   onPressed: () => openInMaps(lat, lon, name),
                   icon: const Icon(Symbols.map_rounded, size: 18),
                   label: const Text('Mở trong Google Maps'),
                 ),
-              ),
+            ]),
           ]),
         ),
       ]),
@@ -535,5 +545,130 @@ class _PlaceCardView extends ConsumerWidget {
         ]),
       ]),
     );
+  }
+}
+
+/// Place kinds the owner can pick (memories kinds).
+const placeKinds = ['HOME', 'WORK', 'SCHOOL', 'FOOD', 'CAFE', 'SHOP', 'TRAVEL', 'OTHER'];
+
+/// "Đổi tên": name and kind of a visited place. Saved only when the owner taps Lưu.
+Future<void> showPlaceRenameSheet(BuildContext context, Map<String, dynamic> place, {List<Map<String, dynamic>> all = const []}) =>
+    showLimaSheet<void>(context, title: 'Đổi tên địa điểm', child: PlaceRenameForm(place: place, all: all));
+
+class PlaceRenameForm extends ConsumerStatefulWidget {
+  const PlaceRenameForm({super.key, required this.place, this.all = const []});
+  final Map<String, dynamic> place;
+
+  /// Every visited place: names used before for places nearby become chips.
+  final List<Map<String, dynamic>> all;
+
+  @override
+  ConsumerState<PlaceRenameForm> createState() => _PlaceRenameFormState();
+}
+
+class _PlaceRenameFormState extends ConsumerState<PlaceRenameForm> {
+  late final _name = TextEditingController(text: '${widget.place['name'] ?? ''}');
+  late String _kind = placeKinds.contains(widget.place['kind']) ? '${widget.place['kind']}' : 'OTHER';
+  final _marks = BoMarks();
+  String? _err;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _marks.dispose();
+    super.dispose();
+  }
+
+  /// Names of other places within 300 m (the same building, a renamed shop...).
+  List<String> get _nearby {
+    final lat = (widget.place['lat'] as num?)?.toDouble(), lon = (widget.place['lon'] as num?)?.toDouble();
+    if (lat == null || lon == null) return const [];
+    final out = <String>[];
+    for (final x in widget.all) {
+      final a = (x['lat'] as num?)?.toDouble(), b = (x['lon'] as num?)?.toDouble();
+      final n = '${x['name'] ?? ''}'.trim();
+      if (x['id'] == widget.place['id'] || a == null || b == null || n.length < 2 || out.contains(n)) continue;
+      if (distanceM(lat, lon, a, b) <= 300) out.add(n);
+    }
+    return out.take(3).toList();
+  }
+
+  void _fill(BoFill r, BoForm _) {
+    setState(() {
+      if (r.get<String>('name') case final n?) _name.text = n;
+      if (r.fields.containsKey('kind')) _kind = boPlaceKind(r.fields['kind']);
+      _err = null;
+    });
+    boMarkFrom(_marks, r, 'name');
+    boMarkFrom(_marks, r, 'kind', label: (v) => placeKindMeta(boPlaceKind(v)).label);
+  }
+
+  Future<void> _save() async {
+    final n = _name.text.trim();
+    if (n.isEmpty) return setState(() => _err = 'Bạn chưa nhập tên địa điểm');
+    setState(() => _busy = true);
+    try {
+      await ref.read(limaApiProvider).post(
+        '/life/places/${widget.place['id']}',
+        {'name': n.length > 60 ? n.substring(0, 60) : n, 'kind': _kind, 'expected_version': ?widget.place['version']},
+        queueOffline: false,
+      );
+      ref.invalidate(visitedPlacesProvider);
+      if (mounted) Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (mounted) LimaToast.show(context, e.offline ? 'Không có kết nối mạng. Thử lại khi có mạng.' : e.message, tone: LimaTone.danger);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.lima;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      BoSentenceBar(form: BoForm.placeRename, example: 'đây là quán phở Thìn', onFill: _fill),
+      const SizedBox(height: LimaSpace.l),
+      BoField(
+        marks: _marks,
+        field: 'name',
+        child: LimaTextField(key: const ValueKey('place-name'), label: 'Tên địa điểm', placeholder: LimaTextField.nhap('tên địa điểm'), controller: _name, error: _err, onChanged: (_) => _marks.clear('name')),
+      ),
+      BoChips(
+        label: 'Gần đây',
+        items: [for (final n in _nearby) BoAlt(n, n)],
+        selected: _name.text.trim(),
+        onPick: (v) => setState(() {
+          _name.text = '$v';
+          _marks.clear('name');
+        }),
+      ),
+      const SizedBox(height: LimaSpace.l),
+      Text('Loại nơi', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink)),
+      const SizedBox(height: LimaSpace.s),
+      BoField(
+        marks: _marks,
+        field: 'kind',
+        onAlternative: (v) => setState(() {
+          _kind = boPlaceKind(v);
+          _marks.clear('kind');
+        }),
+        child: Wrap(spacing: LimaSpace.s, runSpacing: LimaSpace.s, children: [
+          for (final k in placeKinds)
+            BoChip(
+              key: ValueKey('place-kind-$k'),
+              label: placeKindMeta(k).label,
+              icon: placeKindMeta(k).icon,
+              selected: _kind == k,
+              onTap: () => setState(() {
+                _kind = k;
+                _marks.clear('kind');
+              }),
+            ),
+        ]),
+      ),
+      const SizedBox(height: LimaSpace.xl),
+      LimaButton(label: 'Lưu', busy: _busy, onPressed: _save),
+    ]);
   }
 }

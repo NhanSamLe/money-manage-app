@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
+import '../../core/bo/bo_assist.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/reminders.dart';
@@ -336,6 +337,14 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
               ),
             ],
           ),
+          BoChips(
+            items: const [BoAlt('22:00 đến 07:00', ('22:00', '07:00')), BoAlt('23:00 đến 06:30', ('23:00', '06:30'))],
+            selected: (p.quietStart, p.quietEnd),
+            onPick: (v) {
+              final (a, b) = v as (String, String);
+              _save(p.copyWith(quietStart: a, quietEnd: b));
+            },
+          ),
         ],
         const SizedBox(height: LimaSpace.l),
         LimaSelect<int>(
@@ -375,6 +384,14 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
           value: _lead,
           onChanged: (v) {
             setState(() => _lead = v);
+            _setting({'lead_min': v});
+          },
+        ),
+        BoChips(
+          items: boMinuteChips(const [5, 10, 15, 30]),
+          selected: _lead,
+          onPick: (v) {
+            setState(() => _lead = v as int);
             _setting({'lead_min': v});
           },
         ),

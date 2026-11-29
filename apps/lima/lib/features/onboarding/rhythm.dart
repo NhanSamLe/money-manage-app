@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
+import '../../core/bo/bo_assist.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
@@ -222,9 +223,20 @@ class RhythmForm extends StatelessWidget {
     final err = r.errors();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: LimaTimeField(key: const ValueKey('rhythm-wake'), label: 'Thức dậy', value: r.wake, onChanged: (v) => onChanged(r.copyWith(wake: v)))),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            LimaTimeField(key: const ValueKey('rhythm-wake'), label: 'Thức dậy', value: r.wake, onChanged: (v) => onChanged(r.copyWith(wake: v))),
+            // Bơ: one-tap usual times (layer 3).
+            BoChips(items: boTimeChips(const ['06:00', '06:30', '07:00']), selected: r.wake, onPick: (v) => onChanged(r.copyWith(wake: '$v'))),
+          ]),
+        ),
         const SizedBox(width: LimaSpace.m),
-        Expanded(child: LimaTimeField(key: const ValueKey('rhythm-sleep'), label: 'Đi ngủ', value: r.sleep, error: err['sleep'], onChanged: (v) => onChanged(r.copyWith(sleep: v)))),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            LimaTimeField(key: const ValueKey('rhythm-sleep'), label: 'Đi ngủ', value: r.sleep, error: err['sleep'], onChanged: (v) => onChanged(r.copyWith(sleep: v))),
+            BoChips(items: boTimeChips(const ['22:30', '23:00', '23:30']), selected: r.sleep, onPick: (v) => onChanged(r.copyWith(sleep: '$v'))),
+          ]),
+        ),
       ]),
       const SizedBox(height: LimaSpace.l),
       Text('Ngày thường bạn', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.lima.ink)),

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
+import '../../core/bo/bo_assist.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../ui/lima_basics.dart';
@@ -81,6 +82,8 @@ class MindsetPage extends ConsumerWidget {
   }
 }
 
+const _reviewOptions = {7: '7 ngày', 30: '30 ngày', 90: '90 ngày'};
+
 /// One form per tool (all stored as encrypted journal entries with their own kind).
 class MindsetToolPage extends ConsumerStatefulWidget {
   const MindsetToolPage({super.key, required this.tool, this.now});
@@ -99,6 +102,18 @@ class _MindsetToolPageState extends ConsumerState<MindsetToolPage> {
   int? _reviewDays = 30;
   String? _err;
   bool _busy = false;
+
+  /// Private screen (end-to-end encrypted): no sentence bar, no AI. Only a default and fixed chips (layers 1 and 3).
+  final _marks = BoMarks()..guess('review', 'Sau 1 tháng thường đủ để thấy kết quả của một quyết định');
+
+  @override
+  void dispose() {
+    for (final c in [_a, _b, _c, _d]) {
+      c.dispose();
+    }
+    _marks.dispose();
+    super.dispose();
+  }
 
   String get _title => switch (widget.tool) {
         'gratitude' => '3 điều tốt hôm nay',
@@ -189,7 +204,28 @@ class _MindsetToolPageState extends ConsumerState<MindsetToolPage> {
           gap,
           LimaTextField(label: 'Bạn mong điều gì sẽ xảy ra', placeholder: LimaTextField.nhap('kết quả mong đợi'), controller: _d, maxLines: 2),
           gap,
-          LimaSelect<int>(label: 'Xem lại sau', placeholder: LimaSelect.chon('thời gian'), options: const {7: '1 tuần', 30: '1 tháng', 90: '3 tháng'}, value: _reviewDays, onChanged: (v) => setState(() => _reviewDays = v)),
+          BoField(
+            marks: _marks,
+            field: 'review',
+            child: LimaSelect<int>(
+              label: 'Xem lại sau',
+              placeholder: LimaSelect.chon('thời gian'),
+              options: _reviewOptions,
+              value: _reviewDays,
+              onChanged: (v) => setState(() {
+                _reviewDays = v;
+                _marks.clear('review');
+              }),
+            ),
+          ),
+          BoChips(
+            items: [for (final e in _reviewOptions.entries) BoAlt(e.value, e.key)],
+            selected: _reviewDays,
+            onPick: (v) => setState(() {
+              _reviewDays = v as int;
+              _marks.clear('review');
+            }),
+          ),
         ],
       _ => [
           LimaTextField(label: 'Điều học được', placeholder: LimaTextField.nhap('điều học được'), controller: _a, error: _err, maxLines: 3),
@@ -243,14 +279,42 @@ class FocusPage extends ConsumerStatefulWidget {
 class _FocusPageState extends ConsumerState<FocusPage> {
   int? _minutes = 25;
   final _label = TextEditingController();
+  final _marks = BoMarks();
+  List<String> _open = const [];
   FocusSession? _s;
   Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _marks.guess('minutes', '25 phút là một phiên tập trung quen thuộc');
+    // Layer 1: the next open task (saved copy when offline).
+    ref.read(tasksProvider.future).then((list) {
+      if (!mounted) return;
+      final open = [for (final t in list) if (!t.done && t.title.trim().isNotEmpty) t.title.trim()];
+      setState(() => _open = open);
+      if (open.isNotEmpty && _label.text.isEmpty) {
+        _label.text = open.first;
+        _marks.guess('label', 'Việc tiếp theo trong danh sách của bạn');
+      }
+    }).catchError((_) {});
+  }
 
   @override
   void dispose() {
     _t?.cancel();
     _label.dispose();
+    _marks.dispose();
     super.dispose();
+  }
+
+  void _fill(BoFill r, BoForm _) {
+    setState(() {
+      if (r.get<String>('title') case final t?) _label.text = t;
+      if (r.get<int>('estimate_min') case final m?) _minutes = m.clamp(5, 180);
+    });
+    boMarkFrom(_marks, r, 'title', markAs: 'label');
+    boMarkFrom(_marks, r, 'estimate_min', markAs: 'minutes');
   }
 
   Future<void> _start() async {
@@ -286,9 +350,50 @@ class _FocusPageState extends ConsumerState<FocusPage> {
     final s = _s;
     if (s == null) {
       return LimaSubPage(title: 'Phiên tập trung', children: [
-        LimaTextField(label: 'Bạn sẽ làm gì', placeholder: LimaTextField.nhap('việc cần tập trung'), controller: _label),
+        BoSentenceBar(form: BoForm.task, example: 'viết báo cáo 50 phút', onFill: _fill),
+        const SizedBox(height: LimaSpace.l),
+        BoField(
+          marks: _marks,
+          field: 'label',
+          child: LimaTextField(
+            key: const ValueKey('focus-label'),
+            label: 'Bạn sẽ làm gì',
+            placeholder: LimaTextField.nhap('việc cần tập trung'),
+            controller: _label,
+            onChanged: (_) => _marks.clear('label'),
+          ),
+        ),
+        BoChips(
+          items: [for (final t in _open.take(3)) BoAlt(t, t)],
+          selected: _label.text.trim(),
+          onPick: (v) => setState(() {
+            _label.text = '$v';
+            _marks.clear('label');
+          }),
+        ),
         const SizedBox(height: LimaSpace.m),
-        LimaSelect<int>(label: 'Thời lượng', placeholder: LimaSelect.chon('thời lượng'), options: const {25: '25 phút', 50: '50 phút', 90: '90 phút'}, value: _minutes, onChanged: (v) => setState(() => _minutes = v)),
+        BoField(
+          marks: _marks,
+          field: 'minutes',
+          child: LimaSelect<int>(
+            label: 'Thời lượng',
+            placeholder: LimaSelect.chon('thời lượng'),
+            options: {for (final m in {25, 50, 90, ?_minutes}.toList()..sort()) m: Fmt.duration(m)},
+            value: _minutes,
+            onChanged: (v) => setState(() {
+              _minutes = v;
+              _marks.clear('minutes');
+            }),
+          ),
+        ),
+        BoChips(
+          items: boMinuteChips(const [25, 50, 90]),
+          selected: _minutes,
+          onPick: (v) => setState(() {
+            _minutes = v as int;
+            _marks.clear('minutes');
+          }),
+        ),
         const SizedBox(height: LimaSpace.xl),
         LimaButton(label: 'Bắt đầu', kind: LimaButtonKind.sunrise, icon: Symbols.play_arrow_rounded, onPressed: _start),
         const SizedBox(height: LimaSpace.m),

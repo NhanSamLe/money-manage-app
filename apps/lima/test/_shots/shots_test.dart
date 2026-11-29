@@ -101,7 +101,24 @@ void main() {
         await t.pumpWidget(_host(w.api(MemCache()), e.value(now), dark ? Brightness.dark : Brightness.light, lockOverrides));
         await t.pump(const Duration(milliseconds: 500));
         await shot(t, '${e.key}-$mode');
+        // "Bơ điền giúp" forms: as opened (defaults tagged), then after one sentence (unsure field highlighted).
+        Future<void> form(String open, String name, String sentence) async {
+          final b = find.byTooltip(open).evaluate().isNotEmpty ? find.byTooltip(open) : find.text(open);
+          if (b.evaluate().isEmpty) return;
+          await t.tap(b.first);
+          await t.pump(const Duration(milliseconds: 600));
+          await shot(t, '$name-$mode');
+          await t.enterText(find.byKey(const ValueKey('bo-sentence')), sentence);
+          await t.testTextInput.receiveAction(TextInputAction.done);
+          await t.pump(const Duration(milliseconds: 600));
+          await shot(t, '${name}_Bo-$mode');
+        }
+
         if (e.key == 'Lịch') {
+          await form('Thêm vào đây', 'Them_vao_lich', 'đi Đà Lạt cuối tuần ở Hồ Xuân Hương');
+          final bar = find.byKey(const ValueKey('bo-sentence-bar'));
+          if (bar.evaluate().isNotEmpty) await Navigator.of(t.element(bar)).maybePop();
+          await t.pump(const Duration(milliseconds: 600));
           for (final v in ['Tuần', 'Tháng']) {
             final m = find.text(v);
             if (m.evaluate().isEmpty) continue;
@@ -109,6 +126,8 @@ void main() {
             await shot(t, 'Lich_${v == 'Tuần' ? 'tuan' : 'thang'}-$mode');
           }
         }
+        if (e.key == 'Việc cần làm') await form('Thêm việc', 'Viec_moi', 'gửi báo cáo gấp trước 17h thứ 6');
+        if (e.key == 'Thói quen') await form('Thêm thói quen', 'Thoi_quen_moi', 'đọc sách 30 phút mỗi tối');
         if (e.key == 'Bắt đầu') {
           for (var i = 2; i <= 5; i++) {
             final next = find.byKey(ValueKey(i == 2 ? 'onb-start' : 'onb-skip'));

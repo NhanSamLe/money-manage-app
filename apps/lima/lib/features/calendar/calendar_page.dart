@@ -7,16 +7,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
+import '../../core/bo/bo_assist.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/text_expand.dart';
+import '../../integrations/timetable_ocr.dart';
 import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
 import '../../ui/lima_schedule.dart';
+import '../../ui/lima_time_field.dart';
 import '../today/today_page.dart';
 import '../today/integration_cards.dart';
 
@@ -168,43 +171,247 @@ class DayFullView extends ConsumerWidget {
   }
 }
 
-/// Add a block into a free slot (title + kind; start/end prefilled from the slot).
+/// Add a block into a free slot. Start / end come from the slot; "Bơ điền giúp" fills the rest from one sentence.
 Future<void> showAddBlockSheet(BuildContext context, WidgetRef ref, DateTime date, String start, String end) async {
-  final title = TextEditingController();
-  String? kind;
-  String? err;
-  await showLimaSheet<void>(
-    context,
-    title: 'Thêm vào $start - $end',
-    child: StatefulBuilder(
-      builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        LimaTextField(label: 'Việc cần làm', placeholder: LimaTextField.nhap('tên việc'), controller: title, error: err, onChanged: (_) => set(() => err = null)),
-        const SizedBox(height: LimaSpace.l),
-        LimaSelect<String>(label: 'Loại hoạt động', placeholder: LimaSelect.chon('loại hoạt động'), options: kindLabels, value: kind, onChanged: (v) => set(() => kind = v)),
-        const SizedBox(height: LimaSpace.xl),
-        LimaButton(
-          label: 'Thêm vào lịch',
-          onPressed: () async {
-            if (title.text.trim().isEmpty) return set(() => err = 'Bạn chưa nhập tên việc');
-            DateTime at(String hm) => DateTime(date.year, date.month, date.day, int.parse(hm.substring(0, 2)), int.parse(hm.substring(3, 5)));
-            // Expanded on the phone; the typed text stays in the note. The kind is guessed when not chosen.
-            final x = expandShort(title.text.trim(), now: DateTime.now());
-            final clean = x.changed && x.title.isNotEmpty ? x.title : title.text.trim();
-            await ref.read(limaApiProvider).post('/life/events', {
-              'id': LimaApi.newId(),
-              'title': clean,
-              if (clean != title.text.trim()) 'note': 'Bạn gõ: ${title.text.trim()}',
-              'kind': kind ?? x.kind ?? 'OTHER',
-              'start_at': at(start).toUtc().toIso8601String(),
-              'end_at': at(end).toUtc().toIso8601String(),
-            });
-            refreshLife(ref);
-            if (c.mounted) Navigator.pop(c);
+  await showLimaSheet<void>(context, title: 'Thêm vào $start - $end', child: EventForm(date: date, start: start, end: end));
+}
+
+/// The event / time block form: title, kind, date, start and end, place. Saved only when the owner taps the button.
+class EventForm extends ConsumerStatefulWidget {
+  const EventForm({super.key, required this.date, required this.start, required this.end, this.readPhoto});
+  final DateTime date;
+  final String start;
+  final String end;
+
+  /// Camera for an invitation / poster (text read on the phone, rules only). Defaults to ML Kit.
+  final Future<String?> Function()? readPhoto;
+
+  @override
+  ConsumerState<EventForm> createState() => _EventFormState();
+}
+
+class _EventFormState extends ConsumerState<EventForm> {
+  final _title = TextEditingController();
+  final _place = TextEditingController();
+  final _marks = BoMarks();
+  late DateTime _date = widget.date;
+  late String _start = widget.start;
+  late String _end = widget.end;
+  String? _kind;
+  bool _kindByOwner = false;
+  String? _err;
+  bool _busy = false;
+  BoHistory? _h;
+
+  @override
+  void initState() {
+    super.initState();
+    boHistoryOf(ref, now: widget.date).then((h) {
+      if (!mounted) return;
+      setState(() => _h = h);
+      // Layer 1: the kind the owner puts most in this hour.
+      final k = h.kindAt(minutesOf(_start)! ~/ 60);
+      if (k != null && _kind == null) {
+        setState(() => _kind = k.value);
+        _marks.guess('kind', k.reason);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _place.dispose();
+    _marks.dispose();
+    super.dispose();
+  }
+
+  /// Usual length when Bơ sets a start without an end.
+  int get _minutes => (minutesOf(widget.end)! - minutesOf(widget.start)!).clamp(15, 24 * 60);
+
+  void _onTitle(String v) {
+    setState(() => _err = null);
+    _marks.clear('title');
+    if (_kindByOwner) return;
+    final k = (_h ?? BoHistory()).kindFor(v);
+    if (k != null && k.value != _kind) {
+      setState(() => _kind = k.value);
+      _marks.guess('kind', k.reason);
+    }
+  }
+
+  void _fill(BoFill r, BoForm _) {
+    setState(() {
+      if (r.get<String>('title') case final t?) _title.text = t;
+      if (r.get<String>('kind') case final k? when kindLabels.containsKey(k)) {
+        _kind = k;
+        _kindByOwner = false;
+      }
+      if (boDate(r.fields['date']) case final d?) _date = d;
+      if (r.get<String>('start_time') case final s?) {
+        _start = s;
+        _end = r.get<String>('end_time') ?? hhmm(minutesOf(s)! + (_h?.minutesFor(_title.text, fallback: _minutes).value ?? _minutes));
+      }
+      if (r.get<String>('place') case final p?) _place.text = p;
+      _err = null;
+    });
+    boMarkFrom(_marks, r, 'title');
+    boMarkFrom(_marks, r, 'kind', label: (v) => kindLabels['$v'] ?? '$v');
+    boMarkFrom(_marks, r, 'date', label: boDateLabel);
+    boMarkFrom(_marks, r, 'start_time');
+    boMarkFrom(_marks, r, 'place');
+  }
+
+  Future<void> _save() async {
+    final typed = _title.text.trim();
+    if (typed.isEmpty) return setState(() => _err = 'Bạn chưa nhập tên việc');
+    final a = minutesOf(_start)!, b = minutesOf(_end)!;
+    if (b <= a) return setState(() => _err = 'Giờ kết thúc cần sau giờ bắt đầu');
+    setState(() => _busy = true);
+    DateTime at(int m) => DateTime(_date.year, _date.month, _date.day, m ~/ 60, m % 60);
+    // Expanded on the phone; the typed text stays in the note. The kind is guessed when not chosen.
+    final x = expandShort(typed, now: DateTime.now());
+    final clean = x.changed && x.title.isNotEmpty ? x.title : typed;
+    try {
+      await ref.read(limaApiProvider).post('/life/events', {
+        'id': LimaApi.newId(),
+        'title': clean,
+        if (clean != typed) 'note': 'Bạn gõ: $typed',
+        'kind': _kind ?? x.kind ?? 'OTHER',
+        'start_at': at(a).toUtc().toIso8601String(),
+        'end_at': at(b).toUtc().toIso8601String(),
+        if (_place.text.trim().isNotEmpty) 'place': _place.text.trim(),
+      });
+      refreshLife(ref);
+      if (mounted) Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (mounted) LimaToast.show(context, e.message, tone: LimaTone.danger);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.lima;
+    final h = _h;
+    final hour = minutesOf(_start)! ~/ 60;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      BoSentenceBar(
+        form: BoForm.event,
+        example: 'họp nhóm 9h sáng mai ở văn phòng',
+        onFill: _fill,
+        readPhoto: widget.readPhoto ?? () => TimetableOcr().pick(camera: true),
+      ),
+      const SizedBox(height: LimaSpace.l),
+      BoField(
+        marks: _marks,
+        field: 'title',
+        child: LimaTextField(key: const ValueKey('block-title'), label: 'Việc cần làm', placeholder: LimaTextField.nhap('tên việc'), controller: _title, error: _err, onChanged: _onTitle),
+      ),
+      if (h != null)
+        BoChips(
+          items: [for (final t in [...h.titlesAt(hour), ...h.recentTitles()]) BoAlt(t, t)],
+          selected: _title.text.trim(),
+          onPick: (v) {
+            _title.text = '$v';
+            _onTitle('$v');
           },
         ),
-      ]),
-    ),
-  );
+      const SizedBox(height: LimaSpace.l),
+      BoField(
+        marks: _marks,
+        field: 'kind',
+        onAlternative: (v) => setState(() {
+          _kind = '$v';
+          _marks.clear('kind');
+        }),
+        child: LimaSelect<String>(
+          label: 'Loại hoạt động',
+          placeholder: LimaSelect.chon('loại hoạt động'),
+          options: kindLabels,
+          value: _kind,
+          onChanged: (v) => setState(() {
+            _kind = v;
+            _kindByOwner = true;
+            _marks.clear('kind');
+          }),
+        ),
+      ),
+      const SizedBox(height: LimaSpace.l),
+      BoField(
+        marks: _marks,
+        field: 'date',
+        onAlternative: (v) => setState(() {
+          _date = boDate(v) ?? _date;
+          _marks.clear('date');
+        }),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Ngày', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink)),
+          const SizedBox(height: LimaSpace.s),
+          LimaButton(
+            key: const ValueKey('block-date'),
+            label: Fmt.dayLabel(_date),
+            kind: LimaButtonKind.outline,
+            height: 48,
+            onPressed: () async {
+              final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime(DateTime.now().year + 2), helpText: 'Chọn ngày');
+              if (d == null) return;
+              setState(() => _date = d);
+              _marks.clear('date');
+            },
+          ),
+        ]),
+      ),
+      const SizedBox(height: LimaSpace.l),
+      BoField(
+        marks: _marks,
+        field: 'start_time',
+        onAlternative: (v) => setState(() {
+          final len = minutesOf(_end)! - minutesOf(_start)!;
+          _start = '$v';
+          _end = hhmm(minutesOf(_start)! + (len > 0 ? len : _minutes));
+          _marks.clear('start_time');
+        }),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: LimaTimeField(
+              key: const ValueKey('block-start'),
+              label: 'Bắt đầu',
+              value: _start,
+              onChanged: (v) => setState(() {
+                _start = v;
+                _marks.clear('start_time');
+              }),
+            ),
+          ),
+          const SizedBox(width: LimaSpace.m),
+          Expanded(child: LimaTimeField(key: const ValueKey('block-end'), label: 'Kết thúc', value: _end, onChanged: (v) => setState(() => _end = v))),
+        ]),
+      ),
+      BoChips(
+        items: const [BoAlt('Thêm 30 phút', 30), BoAlt('Thêm 1 giờ', 60)],
+        onPick: (v) => setState(() => _end = hhmm(minutesOf(_end)! + (v as int))),
+      ),
+      const SizedBox(height: LimaSpace.l),
+      BoField(
+        marks: _marks,
+        field: 'place',
+        child: LimaTextField(label: 'Địa điểm', placeholder: LimaTextField.nhap('địa điểm'), controller: _place, onChanged: (_) => _marks.clear('place')),
+      ),
+      if (h != null && h.places.isNotEmpty)
+        BoChips(
+          items: [for (final x in h.places.take(4)) BoAlt(x, x)],
+          selected: _place.text.trim(),
+          onPick: (v) => setState(() {
+            _place.text = '$v';
+            _marks.clear('place');
+          }),
+        ),
+      const SizedBox(height: LimaSpace.xl),
+      LimaButton(label: 'Thêm vào lịch', busy: _busy, onPressed: _save),
+    ]);
+  }
 }
 
 DateTime _monday(DateTime d) => DateTime(d.year, d.month, d.day).subtract(Duration(days: d.weekday - 1));

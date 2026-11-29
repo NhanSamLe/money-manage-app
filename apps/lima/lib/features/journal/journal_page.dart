@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
+import '../../core/bo/bo_assist.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../ui/art/art.dart';
@@ -209,25 +210,74 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
     if (mounted) setState(() => _entries = out);
   }
 
+  /// Today's last mood (1..5) from the mood log (widget, earlier entries); only the number, never any text.
+  Future<int?> _todayMood() async {
+    try {
+      final now = DateTime.now();
+      final rows = await ref.read(limaApiProvider).get('/life/mood', query: {'from': Fmt.iso(now), 'to': Fmt.iso(now)});
+      final ms = [for (final r in (rows as List? ?? const [])) if (r is Map && r['mood'] is num) (r['mood'] as num).toInt()];
+      return ms.isEmpty ? null : ms.last.clamp(1, 5);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _write() async {
     final text = TextEditingController();
+    final marks = BoMarks();
     int? mood;
+    String? place;
+    final tags = <String>{};
+    // Tags used before: from the entries already decrypted on this phone (never sent anywhere).
+    final usedTags = {for (final e in _entries) ...e.entry.tags}.take(6).toList();
     String? err;
+    StateSetter? setSheet;
+    _todayMood().then((m) {
+      if (m == null || mood != null) return;
+      mood = m;
+      marks.guess('mood', 'Tâm trạng bạn đã ghi hôm nay');
+      setSheet?.call(() {});
+    });
     await showLimaSheet<void>(
       context,
       title: 'Hôm nay của bạn thế nào?',
       child: StatefulBuilder(builder: (c, set) {
+        setSheet = set;
         final p = c.lima;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Metadata only (mood, tags, place), rules on the phone: the journal text below never goes to Bơ or the AI.
+          BoSentenceBar(
+            form: BoForm.journalMeta,
+            allowAi: false,
+            label: 'Bơ điền tâm trạng',
+            example: 'vui, đi cà phê #banbe',
+            onFill: (r, _) {
+              set(() {
+                mood = r.get<int>('mood') ?? mood;
+                tags.addAll(r.get<List<String>>('tags') ?? const []);
+                place = r.get<String>('place') ?? place;
+                err = null;
+              });
+              boMarkFrom(marks, r, 'mood');
+            },
+          ),
+          const SizedBox(height: LimaSpace.l),
           Text('Tâm trạng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink)),
           const SizedBox(height: LimaSpace.s),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          BoField(
+            marks: marks,
+            field: 'mood',
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (final m in moodLabels.keys)
               Tooltip(
                 message: moodLabels[m]!,
                 child: InkWell(
+                  key: ValueKey('mood-$m'),
                   customBorder: const CircleBorder(),
-                  onTap: () => set(() => mood = m),
+                  onTap: () {
+                    set(() => mood = m);
+                    marks.clear('mood');
+                  },
                   child: Container(
                     width: 52,
                     height: 52,
@@ -236,8 +286,21 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
                   ),
                 ),
               ),
-          ]),
+            ]),
+          ),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(err!, style: TextStyle(color: p.danger, fontSize: LimaType.caption))),
+          const SizedBox(height: LimaSpace.l),
+          Text('Nhãn', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.ink)),
+          const SizedBox(height: LimaSpace.s),
+          Wrap(spacing: LimaSpace.s, runSpacing: LimaSpace.s, children: [
+            for (final t in {...tags, ...usedTags})
+              BoChip(key: ValueKey('tag-$t'), label: '#$t', selected: tags.contains(t), onTap: () => set(() => tags.contains(t) ? tags.remove(t) : tags.add(t))),
+            if (tags.isEmpty && usedTags.isEmpty) Text('Thêm nhãn bằng dấu # ở ô Bơ điền tâm trạng', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+          ]),
+          if (place != null) ...[
+            const SizedBox(height: LimaSpace.s),
+            Text('Ở $place', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+          ],
           const SizedBox(height: LimaSpace.l),
           LimaTextField(label: 'Ghi chép', placeholder: LimaTextField.nhap('điều bạn muốn ghi lại'), controller: text, maxLines: 6),
           const SizedBox(height: LimaSpace.xl),
@@ -246,7 +309,7 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
             onPressed: () async {
               if (mood == null) return set(() => err = 'Bạn chưa chọn tâm trạng');
               final now = DateTime.now();
-              final ct = await _crypto.encryptEntry(_key!, JournalEntry(text: text.text.trim(), mood: mood!, at: now));
+              final ct = await _crypto.encryptEntry(_key!, JournalEntry(text: text.text.trim(), mood: mood!, at: now, tags: tags.toList(), place: place));
               await ref.read(limaApiProvider).post('/life/journal', {'id': LimaApi.newId(), 'day': Fmt.iso(now), 'ciphertext': ct, 'alg': JournalCrypto.alg});
               // Only the 1..5 value feeds the energy model; the text stays encrypted.
               ref.read(limaApiProvider).post('/life/mood', {'id': LimaApi.newId(), 'mood': mood, 'source': 'JOURNAL'}).ignore();
@@ -258,6 +321,8 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
         ]);
       }),
     );
+    // The sheet may still be animating out: [marks] is left to the GC rather than disposed under a live listener.
+    setSheet = null;
   }
 
   @override

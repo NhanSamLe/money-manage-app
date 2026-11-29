@@ -268,7 +268,7 @@ void main() {
       expect(find.byKey(const ValueKey('cal-today')), findsNothing);
       await t.tap(find.text('Thêm vào đây'));
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).first, 'Đọc sách');
+      await t.enterText(find.descendant(of: find.byKey(const ValueKey('block-title')), matching: find.byType(TextField)), 'Đọc sách');
       await t.tap(find.text('Thêm vào lịch'));
       await t.pumpAndSettle();
       expect(w.posts['/life/events']!.single['title'], 'Đọc sách');
