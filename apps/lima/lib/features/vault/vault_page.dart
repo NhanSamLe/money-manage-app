@@ -18,7 +18,7 @@ import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
 import '../../ui/lima_page.dart';
 import '../../ui/lima_schedule.dart';
-import '../journal/journal_page.dart' show SecureWindow;
+import '../../core/secure_window.dart';
 import 'vault.dart';
 import 'vault_autofill.dart';
 
@@ -60,7 +60,7 @@ class _VaultPageState extends ConsumerState<VaultPage> with WidgetsBindingObserv
     _clip = SecureClipboard(ref.read(lifeNativeProvider), clearAfter: const Duration(seconds: 45)); // eager: dispose() must not touch ref
     _af = ref.read(autofillBridgeProvider);
     WidgetsBinding.instance.addObserver(this);
-    SecureWindow.set(true);
+    SecureWindow.hold('vault');
     _tick = Timer.periodic(const Duration(seconds: 5), (_) {
       if (_key != null && _timer.shouldLock()) _lock();
     });
@@ -72,7 +72,7 @@ class _VaultPageState extends ConsumerState<VaultPage> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
     _clip.clearNow();
-    SecureWindow.set(false);
+    SecureWindow.release('vault');
     _master.dispose();
     _master2.dispose();
     super.dispose();
