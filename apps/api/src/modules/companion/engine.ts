@@ -34,7 +34,8 @@ export interface QuickReply {
 
 export interface CompanionInput {
   now: Date;
-  app: "moma" | "lima";
+  /** "all" = the single Bơ widget that speaks for both apps: no per-app emphasis. */
+  app: "moma" | "lima" | "all";
   /** Quiet hours, local HH:MM; `from` > `to` wraps midnight. */
   quiet: { from: string; to: string };
   meals?: { done: Record<MealName, boolean>; skipped: string[] } | null;
@@ -60,6 +61,8 @@ export interface CompanionNow {
   quiet: boolean;
   /** Which rule spoke (stable id, for the app's analytics-free "don't repeat" logic and tests). */
   rule: string;
+  /** Which app the line is about: "money" (MoMa: spending, meals, budget) or "life" (LiMa: day, habits, sleep, mood). */
+  domain: "money" | "life";
   /** One idea per line, joined with "\n". */
   line: string;
   lines: string[];
@@ -138,7 +141,8 @@ interface Candidate {
 }
 
 /** Per-app emphasis: MoMa leans on money and meals, LiMa on the day, habits, sleep and mood. */
-const APP_WEIGHT: Record<"moma" | "lima", Partial<Record<string, number>>> = {
+const APP_WEIGHT: Record<"moma" | "lima" | "all", Partial<Record<string, number>>> = {
+  all: {},
   moma: { over_budget: 1.2, overpace: 1.2, meal: 1.2, spent_modest: 1.2 },
   lima: { short_sleep: 1.2, good_sleep: 1.2, next_event: 1.2, day_plan: 1.2, habit_streak: 1.2, habits_done: 1.2, mood_ask: 1.2, place_today: 1.2 },
 };
@@ -166,13 +170,19 @@ function mealCandidate(inp: CompanionInput, meal: MealName, minutes: number): Ca
   };
 }
 
+/** Money rules speak for MoMa; everything else (day, habits, sleep, mood, places, greetings, quiet) for LiMa. */
+const MONEY_RULES = new Set(["over_budget", "overpace", "spent_modest"]);
+export function domainOf(rule: string): "money" | "life" {
+  return MONEY_RULES.has(rule) || rule.startsWith("meal_") ? "money" : "life";
+}
+
 /** Everything Bơ could say now, then the strongest one (app-weighted). */
 export function companionNow(inp: CompanionInput): CompanionNow {
   const t = local(inp.now);
   const slot = slotOfDay(t.minutes);
   const quiet = inQuiet(t.minutes, inp.quiet);
   const base = { date: t.date, time: hhmm(t.minutes), slot, quiet };
-  const out = (c: Candidate): CompanionNow => ({ ...base, rule: c.rule, line: c.lines.join("\n"), lines: c.lines, mood_state: c.state, quick_replies: c.replies.slice(0, 3) });
+  const out = (c: Candidate): CompanionNow => ({ ...base, rule: c.rule, domain: domainOf(c.rule), line: c.lines.join("\n"), lines: c.lines, mood_state: c.state, quick_replies: c.replies.slice(0, 3) });
 
   if (quiet) {
     return out({
@@ -345,8 +355,10 @@ export function companionNow(inp: CompanionInput): CompanionNow {
     lines: pick(g.lines, t.date, `greet_${slot}`),
     replies: [
       { label: "Trò chuyện với Bơ", action: { type: "chat", prefill: "" } },
-      inp.app === "moma" ? { label: "Ghi chi tiêu", action: { type: "open", screen: "quick_entry" } } : { label: "Xem lịch", action: { type: "open", screen: "schedule" } },
-    ],
+      ...(inp.app === "all"
+        ? [{ label: "Ghi chi tiêu", action: { type: "open", screen: "quick_entry" } }, { label: "Xem lịch", action: { type: "open", screen: "schedule" } }]
+        : [inp.app === "moma" ? { label: "Ghi chi tiêu", action: { type: "open", screen: "quick_entry" } } : { label: "Xem lịch", action: { type: "open", screen: "schedule" } }]),
+    ] as QuickReply[],
   });
 
   const w = APP_WEIGHT[inp.app];

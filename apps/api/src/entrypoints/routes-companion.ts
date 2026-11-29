@@ -54,6 +54,8 @@ function parseOr400<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, v: unknown):
 const ownerOf = (c: Context<any>) => (c as any).get("owner") as string;
 
 const APP = z.enum(["moma", "lima"]);
+/** /now also accepts "all": the single Bơ widget that speaks for both apps. */
+const NOW_APP = z.enum(["moma", "lima", "all"]);
 const MEAL = z.enum(MEALS as [string, ...string[]]) as z.ZodType<"breakfast" | "lunch" | "dinner">;
 
 export const ActionSchema: z.ZodType<CompanionAction> = z.discriminatedUnion("type", [
@@ -104,7 +106,7 @@ async function readSettings(d: CompanionDeps, owner: string): Promise<ReminderSe
 type BudgetJson = { category_id: string | null; limit_amount: string; carried?: string; spent: string };
 
 /** Gathers today's inputs (parallel, bounded) and runs the rule engine. No AI. */
-export async function buildNow(d: CompanionDeps, owner: string, app: "moma" | "lima", now: Date): Promise<CompanionNow & { enabled: boolean }> {
+export async function buildNow(d: CompanionDeps, owner: string, app: "moma" | "lima" | "all", now: Date): Promise<CompanionNow & { enabled: boolean }> {
   const day = vnDay(now);
   const settings = await readSettings(d, owner);
   const quiet = { from: settings.companion.quiet_from, to: settings.companion.quiet_to };
@@ -205,7 +207,7 @@ export async function applyReply(d: CompanionDeps, owner: string, ctx: CommandCo
 export function registerCompanionRoutes(app: Hono<any>, getDeps: (env: any) => CompanionDeps, auth: (c: Context<any>, next: () => Promise<void>) => Promise<unknown>, h: CompanionHelpers) {
   // Widgets + app: what Bơ says right now. Rules and templates only (0 AI calls). Cached 60 s on the device.
   app.get("/v1/companion/now", auth, async (c) => {
-    const appName = parseOr400(APP.default("moma"), c.req.query("app") ?? undefined);
+    const appName = parseOr400(NOW_APP.default("moma"), c.req.query("app") ?? undefined);
     return ok(c, await buildNow(getDeps(c.env), ownerOf(c), appName, new Date()), { "cache-control": "private, max-age=60" });
   });
 

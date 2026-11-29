@@ -185,3 +185,21 @@ describe("companionNow (rules + templates, no AI)", () => {
     expect(mealDue(at("2026-11-29 20:00"), null)).toBeNull();
   });
 });
+
+describe("one Bơ for both apps (app=all, home-screen widget)", () => {
+  it("tags each line with its domain: money lines speak for MoMa, the rest for LiMa", () => {
+    const money = check(companionNow(base("2026-11-29 15:00", { app: "all", budget: { limit: 1_000_000, spent: 1_500_000 } })));
+    expect(money.domain).toBe("money");
+    const life = check(companionNow(base("2026-11-29 15:00", { app: "all" })));
+    expect(life.domain).toBe("life");
+  });
+
+  it("the greeting offers both apps' quick actions", () => {
+    const r = check(companionNow(base("2026-11-29 15:00", { app: "all" })));
+    if (r.rule.startsWith("greet_")) {
+      const labels = r.quick_replies.map((q) => q.label);
+      expect(labels).toContain("Ghi chi tiêu");
+      expect(labels).toContain("Xem lịch");
+    }
+  });
+});
