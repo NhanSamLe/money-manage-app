@@ -12,8 +12,10 @@ Bạn làm theo thứ tự dưới đây.
 
 1. Mở Supabase.
 2. Vào SQL Editor.
-3. Dán toàn bộ nội dung file:
-   `supabase/pending/apply-1.2.1-tu-023-den-031.sql`
+3. Kiểm tra URL trình duyệt có mã project `dedjaugwvhipnxbwxaav` (đúng project API đang dùng).
+   Dán toàn bộ nội dung file:
+   `supabase/pending/apply-catchup-013-031-tru-023.sql`
+   (DB thật thiếu 013 đến 022, đã có 023. File chạy trong một transaction: lỗi thì không ghi gì.)
 4. Bấm Run.
 5. Nhắn tôi: "đã chạy SQL".
 
