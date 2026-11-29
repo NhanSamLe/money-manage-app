@@ -94,6 +94,11 @@ describe("M-04 rate limits", () => {
     expect(rateHit).not.toHaveBeenCalled();
     expect(ownerRateRule("GET", "/v1/profile")).toBeNull();
     expect(ownerRateRule("POST", "/v1/commands")).toMatchObject({ limit: 120 });
+    // PR-M-01
+    expect(ownerRateRule("POST", "/v1/life/journal/abc/photos")).toMatchObject({ group: "upload", limit: 20 });
+    for (const p of ["/v1/life/log", "/v1/life/review", "/v1/integrations/timetable/parse", "/v1/integrations/reply/suggest"]) {
+      expect(ownerRateRule("POST", p)).toMatchObject({ group: "ai", limit: 30 });
+    }
     expect(ownerRateRule("POST", "/v1/transactions/x/attachments")).toMatchObject({ group: "upload" });
     expect(publicRateRule("GET", "/v1/health")).toBeNull();
   });
