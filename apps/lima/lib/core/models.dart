@@ -122,9 +122,12 @@ class Conflict {
 }
 
 class Reminder {
-  const Reminder({required this.id, required this.at, required this.kind, required this.title, required this.body});
+  const Reminder({required this.id, required this.at, required this.kind, required this.title, required this.body, this.eventId});
   factory Reminder.fromJson(Map<String, dynamic> j) =>
-      Reminder(id: (j['id'] as num).toInt(), at: _dt(j['at']) ?? DateTime.now(), kind: '${j['kind']}', title: '${j['title']}', body: '${j['body']}');
+      Reminder(id: (j['id'] as num).toInt(), at: _dt(j['at']) ?? DateTime.now(), kind: '${j['kind']}', title: '${j['title']}', body: '${j['body']}', eventId: j['event_id'] as String?);
+
+  /// The calendar block a BLOCK reminder is about (its notification gets "Xong" and "Nhắc lại sau").
+  final String? eventId;
   final int id;
   final DateTime at;
   final String kind;

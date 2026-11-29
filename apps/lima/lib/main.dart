@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' show NotificationResponse;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,6 +60,8 @@ Future<LimaApi> _boot() async {
   final cache = await SqliteLimaCache.open();
   final api = LimaApi(LimaStore(), cache: cache);
   LimaReminders.store = NoticeStore(api.store);
+  LimaReminders.kv = api.store;
+  LimaReminders.onBackgroundAction = reminderActionMain;
   // A device revoked from another phone (MoMa or LiMa) is signed out here; the router then shows the sign-in page.
   LimaApi.onDeviceRevoked = () async {
     try {
@@ -75,6 +79,22 @@ Future<void> main() async {
   } catch (_) {}
   api.flush().ignore();
   runApp(ProviderScope(overrides: [limaApiProvider.overrideWithValue(api)], retry: (_, _) => null, child: const LimaApp()));
+}
+
+/// "Xong" / "Nhắc lại sau" tapped on a reminder, also while LiMa is closed.
+@pragma('vm:entry-point')
+Future<void> reminderActionMain(NotificationResponse r) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  try {
+    LimaApi api;
+    try {
+      api = await _boot();
+    } catch (_) {
+      api = LimaApi(LimaStore(), cache: await SqliteLimaCache.open()); // already booted in this isolate
+    }
+    await LimaReminders.handleAction(api, r.actionId, r.payload, r.id ?? 0);
+  } catch (_) {}
 }
 
 /// Quick-log overlay opened from the home-screen widget (QuickLogActivity).

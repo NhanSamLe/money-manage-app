@@ -24,6 +24,8 @@ import '../../core/quick_parse.dart' show foldVietnamese;
 import '../../core/brands/person_avatar.dart';
 import '../collect/collect.dart' show openReminder;
 import 'debt_from_tx.dart';
+import 'people_view.dart';
+import '../../core/people.dart';
 import '../../core/ui/text_format.dart';
 
 class DebtsView extends ConsumerStatefulWidget {
@@ -60,30 +62,33 @@ class _DebtsViewState extends ConsumerState<DebtsView> {
                 segments: const [
                   ButtonSegment(value: 'RECEIVABLE', label: Text('Phải thu')),
                   ButtonSegment(value: 'PAYABLE', label: Text('Phải trả')),
+                  ButtonSegment(value: 'PEOPLE', label: Text('Theo người')),
                 ],
                 selected: {_direction},
                 onSelectionChanged: (s) => setState(() => _direction = s.first),
               ),
               const SizedBox(height: 16),
-              Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                color: context.pal.tint,
-                child: ListTile(
-                  title: Text(
-                    _direction == 'RECEIVABLE'
-                        ? 'Tổng phải thu'
-                        : 'Tổng phải trả',
-                  ),
-                  trailing: Text(
-                    formatVnd(total),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
+              if (_direction == 'PEOPLE') PeopleList(debts: all),
+              if (_direction != 'PEOPLE')
+                Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  color: context.pal.tint,
+                  child: ListTile(
+                    title: Text(
+                      _direction == 'RECEIVABLE'
+                          ? 'Tổng phải thu'
+                          : 'Tổng phải trả',
+                    ),
+                    trailing: Text(
+                      formatVnd(total),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (list.isEmpty)
+              if (_direction != 'PEOPLE' && list.isEmpty)
                 const EmptyState(
                   embedded: true,
                   icon: Symbols.handshake_rounded,
@@ -95,7 +100,11 @@ class _DebtsViewState extends ConsumerState<DebtsView> {
               OutlinedButton.icon(
                 onPressed: () => showFormSheet<void>(
                   context,
-                  (_) => _AddDebtSheet(initialDirection: _direction),
+                  (_) => _AddDebtSheet(
+                    initialDirection: _direction == 'PAYABLE'
+                        ? 'PAYABLE'
+                        : 'RECEIVABLE',
+                  ),
                 ),
                 icon: const Icon(Symbols.add_rounded),
                 label: const Text('Thêm công nợ'),
@@ -490,7 +499,9 @@ class _EditDebtSheetState extends ConsumerState<_EditDebtSheet> {
       final person = r.get<String>('person');
       final known = person == null
           ? null
-          : contacts.where((c) => foldVietnamese(c.alias) == foldVietnamese(person)).firstOrNull;
+          : contacts
+                .where((c) => foldVietnamese(c.alias) == foldVietnamese(person))
+                .firstOrNull;
       if (known != null) {
         _contactId = known.id;
         boMarkFrom(_marks, r, 'person');
@@ -503,7 +514,13 @@ class _EditDebtSheetState extends ConsumerState<_EditDebtSheet> {
       final due = DateTime.tryParse(r.get<String>('due_date') ?? '');
       if (due != null) {
         _due = due;
-        boMarkFrom(_marks, r, 'due_date', markAs: 'due', label: (v) => dateLabel(DateTime.parse('$v')));
+        boMarkFrom(
+          _marks,
+          r,
+          'due_date',
+          markAs: 'due',
+          label: (v) => dateLabel(DateTime.parse('$v')),
+        );
       }
       final note = r.get<String>('note');
       if (note != null) {
@@ -645,7 +662,11 @@ class _EditDebtSheetState extends ConsumerState<_EditDebtSheet> {
         BoField(
           marks: _marks,
           field: 'note',
-          child: LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+          child: LabeledField(
+            label: 'Ghi chú',
+            hint: 'Nhập ghi chú',
+            controller: _note,
+          ),
         ),
         FormError(_run.error),
         const SizedBox(height: 16),
@@ -684,7 +705,9 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
     _marks.guess('amount', 'Số còn nợ, trả hết một lần');
     // DEBT-02: the account of the original loan is the usual one for paying it back.
     _accountId = widget.debt.accountId;
-    if (_accountId != null) _marks.guess('account', 'Tài khoản của lần vay ban đầu');
+    if (_accountId != null) {
+      _marks.guess('account', 'Tài khoản của lần vay ban đầu');
+    }
   }
 
   Future<void> _useExisting() async {
@@ -802,8 +825,15 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
           onFill: (r, _, {required fromPhoto}) => setState(() {
             final amount = r.get<int>('amount');
             if (amount != null) {
-              _amount.text = formatVnd(amount > d.remaining ? d.remaining : amount).replaceAll(' ₫', '');
-              boMarkFrom(_marks, r, 'amount', label: (v) => formatVnd(v as int));
+              _amount.text = formatVnd(
+                amount > d.remaining ? d.remaining : amount,
+              ).replaceAll(' ₫', '');
+              boMarkFrom(
+                _marks,
+                r,
+                'amount',
+                label: (v) => formatVnd(v as int),
+              );
             }
             final acc = r.get<String>('account_id');
             if (acc != null && accounts.any((a) => a.id == acc)) {
@@ -846,7 +876,11 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
         BoChips(
           items: [
             BoAlt('Hết ${formatVnd(d.remaining)}', d.remaining),
-            if (d.remaining >= 2000) BoAlt('Một nửa ${formatVnd(d.remaining ~/ 2 ~/ 1000 * 1000)}', d.remaining ~/ 2 ~/ 1000 * 1000),
+            if (d.remaining >= 2000)
+              BoAlt(
+                'Một nửa ${formatVnd(d.remaining ~/ 2 ~/ 1000 * 1000)}',
+                d.remaining ~/ 2 ~/ 1000 * 1000,
+              ),
           ],
           selected: parseVndInput(_amount.text),
           onPick: (v) => setState(() {
@@ -931,7 +965,6 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
   bool _historical = false;
   DateTime? _due;
   SourceTx? _fromTx;
-  final String _contactCmd = ApiClient.newId();
   final String _debtCmd = ApiClient.newId();
 
   // "Bơ điền giúp": defaults on open (account, usual due date), one sentence -> the form, chips from history.
@@ -972,8 +1005,7 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
   /// Picks a known contact by name, or prepares a new one; then the usual amount with that person.
   void _pickPerson(String name, {BoMark? mark}) {
     final contacts = ref.read(contactsProvider).value ?? const <Contact>[];
-    final key = foldVietnamese(name.trim());
-    final known = contacts.where((c) => foldVietnamese(c.alias) == key).firstOrNull;
+    final known = findPeople(name, contacts).exact;
     if (known != null) {
       _existing = true;
       _contactId = known.id;
@@ -983,7 +1015,12 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
       _alias.text = name.trim();
     }
     if (mark != null) {
-      _marks.guess('person', mark.reason, confidence: mark.confidence, alternatives: mark.alternatives);
+      _marks.guess(
+        'person',
+        mark.reason,
+        confidence: mark.confidence,
+        alternatives: mark.alternatives,
+      );
     } else {
       _marks.clear('person');
     }
@@ -1004,7 +1041,12 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
       final dir = r.get<String>('direction');
       if (dir != null) {
         _direction = dir == 'BORROWED' ? 'PAYABLE' : 'RECEIVABLE';
-        boMarkFrom(_marks, r, 'direction', label: (v) => v == 'BORROWED' ? 'Đi vay' : 'Cho vay');
+        boMarkFrom(
+          _marks,
+          r,
+          'direction',
+          label: (v) => v == 'BORROWED' ? 'Đi vay' : 'Cho vay',
+        );
       }
       final person = r.get<String>('person');
       if (person != null) {
@@ -1013,7 +1055,10 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
           mark: BoMark(
             boReason(r, 'person'),
             confidence: r.conf('person'),
-            alternatives: [for (final a in r.alternatives['person'] ?? const <Object>[]) BoAlt('$a', a)],
+            alternatives: [
+              for (final a in r.alternatives['person'] ?? const <Object>[])
+                BoAlt('$a', a),
+            ],
           ),
         );
       }
@@ -1025,7 +1070,13 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
       final due = DateTime.tryParse(r.get<String>('due_date') ?? '');
       if (due != null) {
         _due = due;
-        boMarkFrom(_marks, r, 'due_date', markAs: 'due', label: (v) => dateLabel(DateTime.parse('$v')));
+        boMarkFrom(
+          _marks,
+          r,
+          'due_date',
+          markAs: 'due',
+          label: (v) => dateLabel(DateTime.parse('$v')),
+        );
       }
       final acc = r.get<String>('account_id');
       if (acc != null) {
@@ -1086,16 +1137,14 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
       return;
     }
     final from = _historical ? null : _fromTx;
+    var contact = pickExisting ? _contactId : null;
+    if (contact == null) {
+      final who = await resolvePerson(context, ref, _alias.text);
+      if (who == null || !mounted) return;
+      contact = who.id;
+    }
     final ok = await _run.run(() async {
       final api = ref.read(apiProvider);
-      var contact = pickExisting ? _contactId : null;
-      if (contact == null || !pickExisting) {
-        // Same command id on retry replays instead of creating a second contact.
-        final r = await api.command('CONTACT_CREATE', {
-          'alias': _alias.text.trim(),
-        }, commandId: _contactCmd);
-        contact = r['contact_id'] as String;
-      }
       await api.command('DEBT_CREATE', {
         'direction': _direction,
         'contact_id': contact,
@@ -1152,7 +1201,8 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
             selected: {_direction},
             onSelectionChanged: (s) => setState(() {
               _direction = s.first;
-              _fromTx = null; // the other direction needs the other kind of money
+              _fromTx =
+                  null; // the other direction needs the other kind of money
               _marks.clear('direction');
             }),
           ),
@@ -1202,7 +1252,10 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
         ),
         BoChips(
           items: [for (final p in _history.people()) BoAlt(p, p)],
-          selected: contacts.where((c) => c.id == _contactId).firstOrNull?.alias,
+          selected: contacts
+              .where((c) => c.id == _contactId)
+              .firstOrNull
+              ?.alias,
           onPick: (v) => setState(() => _pickPerson('$v')),
         ),
         const SizedBox(height: 12),
@@ -1292,7 +1345,11 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
         BoField(
           marks: _marks,
           field: 'note',
-          child: LabeledField(label: 'Ghi chú', hint: 'Nhập ghi chú', controller: _note),
+          child: LabeledField(
+            label: 'Ghi chú',
+            hint: 'Nhập ghi chú',
+            controller: _note,
+          ),
         ),
         FormError(_run.error),
         const SizedBox(height: 16),

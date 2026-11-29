@@ -49,6 +49,11 @@ Map<String, Object?> buildWidgetPayload(DayView day, {int? moodToday, required b
         {'id': h.id, 'name': private ? 'Thói quen ${i + 1}' : h.name, 'today': h.today, 'target': h.target},
     ],
     'mood_today': ?moodToday,
+    // Bơ's balloon: what is about to start (or just started) and still open.
+    'due': [
+      for (final e in events.where((e) => e.status == 'PLANNED' && e.start.isAfter(now.subtract(const Duration(minutes: 30)))).take(8))
+        {'id': e.id, 'title': title(e), 'time': Fmt.time(e.start), 'start': e.start.millisecondsSinceEpoch},
+    ],
   };
 }
 

@@ -504,8 +504,8 @@ export function resolveShares(
 }
 
 async function contactsOf(d: SplitDeps, owner: string): Promise<ContactRef[]> {
-  const raw = ((await d.gw.readContacts(owner)) as { id: string; alias: string; archived?: boolean }[]) ?? [];
-  return raw.filter((c) => !c.archived).map((c) => ({ id: c.id, alias: c.alias }));
+  const raw = ((await d.gw.readContacts(owner)) as { id: string; alias: string; note?: string | null; archived?: boolean }[]) ?? [];
+  return raw.filter((c) => !c.archived).map((c) => ({ id: c.id, alias: c.alias, note: c.note ?? null }));
 }
 
 async function expenseCategories(d: SplitDeps, owner: string): Promise<{ id: string; name: string }[]> {

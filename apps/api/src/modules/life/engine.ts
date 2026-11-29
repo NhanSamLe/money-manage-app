@@ -424,7 +424,7 @@ export function delayFrom(text: string, folded: string): number | null {
 }
 
 // ---------------------------------------------------------------- reminders (scheduled by the LiMa app locally)
-export interface Reminder { id: number; at: string; kind: "BLOCK" | "BRIEF" | "CHECKIN"; title: string; body: string; route: string }
+export interface Reminder { id: number; at: string; kind: "BLOCK" | "BRIEF" | "CHECKIN"; title: string; body: string; route: string; event_id?: string }
 
 const numId = (seed: string) => {
   let h = 2166136261;
@@ -443,7 +443,7 @@ export function reminderSchedule(day: string, events: EventIn[], settings: Setti
     const at = s - lead * 60_000;
     if (at <= t) continue;
     const end = e.end_at ? ` - ${hhmm(minOf(day, e.end_at))}` : "";
-    out.push({ id: numId(`${e.id}|${e.start_at}`), at: new Date(at).toISOString(), kind: "BLOCK", title: e.title, body: `${hhmm(minOf(day, e.start_at))}${end}`, route: `/day/${day}` });
+    out.push({ id: numId(`${e.id}|${e.start_at}`), at: new Date(at).toISOString(), kind: "BLOCK", title: e.title, body: `${hhmm(minOf(day, e.start_at))}${end}`, route: `/day/${day}`, ...(e.id ? { event_id: e.id } : {}) });
   }
   const brief = settings.brief_time ? toMin(settings.brief_time) : toMin(wakeHHMM) + 15;
   const briefAt = dayStartMs(day) + brief * 60_000;

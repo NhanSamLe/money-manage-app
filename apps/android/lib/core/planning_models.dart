@@ -1,15 +1,24 @@
 import 'money/money.dart';
 
 class Contact {
-  Contact({required this.id, required this.alias, required this.version});
+  Contact({
+    required this.id,
+    required this.alias,
+    required this.version,
+    this.note,
+  });
   factory Contact.fromJson(Map<String, dynamic> j) => Contact(
     id: j['id'] as String,
     alias: j['alias'] as String,
     version: j['version'] as int,
+    note: j['note'] as String?,
   );
   final String id;
   final String alias;
   final int version;
+
+  /// Holds the nickname line (core/people.dart).
+  final String? note;
 }
 
 /// One repayment or write-off of a debt (migration 014). [reversed] = already undone, kept for history.

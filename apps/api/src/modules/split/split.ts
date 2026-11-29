@@ -1,3 +1,4 @@
+import { onePerson, type Person } from "../../shared/people";
 import { DomainError } from "../../shared/errors";
 import { formatVnd } from "../../shared/money";
 import { facts } from "../../shared/text";
@@ -306,20 +307,9 @@ export function missedPush(name: string, dueDate: string, windowStart: number, w
 
 // ---------------------------------------------------------------- names -> contacts
 
-export interface ContactRef {
-  id: string;
-  alias: string;
-}
+export type ContactRef = Person;
 
-/** Contact for a name read from a bill or said in chat: exact folded match, then a unique first-word / contained match. */
+/** Contact for a name read from a bill or said in chat: saved name or nickname, else the only person it can mean. */
 export function matchContact(name: string, contacts: ContactRef[]): ContactRef | null {
-  const n = fold(name);
-  if (!n) return null;
-  const exact = contacts.filter((c) => fold(c.alias) === n);
-  if (exact.length === 1) return exact[0]!;
-  const loose = contacts.filter((c) => {
-    const a = fold(c.alias);
-    return a.split(" ").includes(n) || n.split(" ").includes(a) || (a.length >= 3 && n.includes(a));
-  });
-  return loose.length === 1 ? loose[0]! : null;
+  return onePerson(name, contacts);
 }

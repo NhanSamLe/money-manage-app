@@ -1,3 +1,4 @@
+import { onePerson } from "../../shared/people";
 import { computeShares, type SplitResult } from "../split/split";
 import { normalizeKey } from "./memory";
 
@@ -216,17 +217,9 @@ export function computeSplit(total: number, people: string[], opts: { includeOwn
   return shares;
 }
 // ---------------------------------------------------------------- names
-/** Fuzzy contact match: exact normalized alias, then alias containing / contained in the name (>= 2 chars). */
-export function matchContact<T extends { id: string; alias: string }>(name: string, contacts: T[]): T | undefined {
-  const k = normalizeKey(name);
-  if (!k) return undefined;
-  const exact = contacts.find((c) => normalizeKey(c.alias) === k);
-  if (exact) return exact;
-  const loose = contacts.filter((c) => {
-    const a = normalizeKey(c.alias);
-    return a.length >= 2 && (a.split(" ").includes(k) || k.split(" ").includes(a));
-  });
-  return loose.length === 1 ? loose[0] : undefined;
+/** A saved contact by name or nickname, else the only person the name can mean. */
+export function matchContact<T extends { id: string; alias: string; note?: string | null }>(name: string, contacts: T[]): T | undefined {
+  return onePerson(name, contacts) ?? undefined;
 }
 
 /** Memory key of a group of people who split together (order-insensitive). */

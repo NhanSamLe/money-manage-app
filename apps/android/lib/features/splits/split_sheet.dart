@@ -17,6 +17,8 @@ import '../../core/bo/bo_assist.dart';
 import '../../core/quick_parse.dart' show foldVietnamese;
 import '../transactions/tx_attachments.dart';
 import 'bill_people.dart';
+import '../../core/people.dart';
+import '../planning/people_view.dart' show resolvePerson;
 import 'split_api.dart';
 import 'split_models.dart';
 
@@ -132,7 +134,9 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
         text,
         total: widget.total,
         ownerName: owner,
-        contactNames: [for (final c in contacts) c.alias],
+        contactNames: [
+          for (final c in contacts) ...[c.alias, ...nicknamesOf(c.note)],
+        ],
       );
       if (r.people.isEmpty && text.isNotEmpty) {
         try {
@@ -161,10 +165,7 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
           return;
         }
         for (final bp in r.people) {
-          final key = foldVietnamese(bp.name);
-          final known = contacts
-              .where((c) => foldVietnamese(c.alias) == key)
-              .firstOrNull;
+          final known = findPeople(bp.name, contacts).exact;
           _suggested.add(
             known != null
                 ? _Person(
@@ -291,28 +292,48 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
   /// "lẩu với Nam, Hùng và Lan": everyone named joins the split (the owner reviews before confirming).
   void _applyBo(BoFill r, BoForm form, {required bool fromPhoto}) {
     final names = r.get<List<String>>('people') ?? const <String>[];
-    for (final n in names) {
-      _newName.text = n;
-      _addName();
-    }
+    () async {
+      for (final n in names) {
+        if (!mounted) return;
+        await _addPerson(n);
+      }
+    }();
   }
 
-  void _addName() {
+  Future<void> _addName() async {
     final n = _newName.text.trim();
     if (n.isEmpty) return;
-    final contacts = ref.read(contactsProvider).value ?? const <Contact>[];
-    final known = contacts
-        .where((c) => foldVietnamese(c.alias) == foldVietnamese(n))
-        .firstOrNull;
+    _newName.clear();
+    await _addPerson(n);
+  }
+
+  /// A saved name or nickname joins at once; anyone else is checked with the owner first.
+  Future<void> _addPerson(String name) async {
+    final who = await resolvePerson(context, ref, name);
+    if (who == null || !mounted) return;
     setState(() {
-      if (known != null) {
-        if (!_people.any((p) => p.contactId == known.id)) {
-          _people.add(_Person(contactId: known.id, name: known.alias));
-        }
-      } else if (!_people.any((p) => p.contactId == null && p.name == n)) {
-        _people.add(_Person(name: n));
+      if (!_people.any((p) => p.contactId == who.id)) {
+        _people.add(_Person(contactId: who.id, name: who.alias));
       }
-      _newName.clear();
+    });
+  }
+
+  /// A person read from a photo and not saved yet: pick who they are, or check the name and add them.
+  Future<void> _checkPerson(_Person person) async {
+    final who = await resolvePerson(context, ref, person.name);
+    if (who == null || !mounted) return;
+    final i = _people.indexOf(person);
+    if (i < 0) return;
+    setState(() {
+      if (_people.any((p) => p.contactId == who.id)) {
+        _people.removeAt(i);
+      } else {
+        final next = _Person(contactId: who.id, name: who.alias);
+        next.amount.text = person.amount.text;
+        _people[i] = next;
+        final s = _suggested.indexOf(person);
+        if (s >= 0) _suggested[s] = next;
+      }
     });
   }
 
@@ -329,6 +350,11 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
   }
 
   Future<void> _submit() async {
+    // Nobody is saved under a name the owner has not checked.
+    for (final person in [..._people.where((p) => p.contactId == null)]) {
+      await _checkPerson(person);
+      if (!mounted || _people.any((p) => identical(p, person))) return;
+    }
     final amounts = _amounts;
     final sum = amounts.fold<int>(0, (a, b) => a + b);
     if (_people.isEmpty) {
@@ -502,14 +528,28 @@ class _SplitSheetState extends ConsumerState<SplitSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _people[i].contactId == null
-                          ? '${_people[i].name} (mới)'
-                          : _people[i].name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: pal.ink,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _people[i].contactId == null
+                              ? '${_people[i].name} (mới)'
+                              : _people[i].name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: pal.ink,
+                          ),
+                        ),
+                        if (_people[i].contactId == null)
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                            ),
+                            onPressed: () => _checkPerson(_people[i]),
+                            child: const Text('Kiểm tra tên'),
+                          ),
+                      ],
                     ),
                   ),
                   if (_custom)

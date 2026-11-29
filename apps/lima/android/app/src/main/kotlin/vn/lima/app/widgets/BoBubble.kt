@@ -321,7 +321,54 @@ class BoBubbleService : Service() {
     private fun tick() {
         main.removeCallbacks(ticker)
         evaluate()
+        remind()
         if (screenOn) main.postDelayed(ticker, 60_000)
+    }
+
+    // ---- "Bơ nhắc việc": a balloon beside Bơ when a block is due, with "Xong" and "Nhắc lại sau"
+    private fun remindPrefs() = getSharedPreferences("bo_remind", Context.MODE_PRIVATE)
+
+    private fun remind() {
+        val b = bubble ?: return
+        // Never over another panel or chat, and only while Bơ himself is on screen (not locked, quiet or fullscreen).
+        if (panel != null || b.visibility != View.VISIBLE) return
+        val list = WidgetStore.payload(this).optJSONArray("due") ?: return
+        val items = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+            .map { BoDue(it.optString("id"), it.optString("title"), it.optString("time"), it.optLong("start")) }
+        val now = System.currentTimeMillis()
+        val due = BoRemind.pick(items, now) { remindPrefs().getLong(it, 0L) } ?: return
+        showReminder(due)
+        b.hop()
+    }
+
+    private fun silence(id: String, until: Long) = remindPrefs().edit().putLong(id, until).apply()
+
+    private fun showReminder(due: BoDue) {
+        val c = card()
+        c.addView(text("Bơ nhắc bạn", 13f, true))
+        val (time, timeLp) = spaced(text(due.time, 20f, true), 4)
+        c.addView(time, timeLp)
+        val (title, titleLp) = spaced(text(due.title, 15f), 2)
+        c.addView(title, titleLp)
+        val (done, doneLp) = spaced(button("Xong", true) {
+            silence(due.id, Long.MAX_VALUE)
+            sendBroadcast(Intent(this, WidgetActionReceiver::class.java).putExtra("type", "event_done").putExtra("ref", due.id))
+            closePanel()
+            bubble?.hop()
+        }, 10)
+        c.addView(done, doneLp)
+        val (later, laterLp) = spaced(button("Nhắc lại sau", false) {
+            silence(due.id, System.currentTimeMillis() + BoRemind.LATER_MS)
+            closePanel()
+        }, 6)
+        c.addView(later, laterLp)
+        val lp = panelParams(dp(300f), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+        val y = rootLp?.y ?: return
+        lp.y = (y + dp(72f)).coerceAtMost(resources.displayMetrics.heightPixels - dp(320f)).coerceAtLeast(dp(24f))
+        // Closed by a touch elsewhere: ask again a bit later instead of every minute.
+        silence(due.id, System.currentTimeMillis() + BoRemind.LATER_MS)
+        showPanelView(c, lp)
+        main.postDelayed({ if (panel === c) closePanel() }, 45_000L)
     }
 
     fun evaluate() {
