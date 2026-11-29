@@ -3,6 +3,8 @@ main = "src/entrypoints/http.ts"
 compatibility_date = "2026-11-01"
 # Secrets (wrangler secret put): SUPABASE_SERVICE_ROLE_KEY, BOOTSTRAP_SECRET, OWNER_EMAIL
 routes = [{ pattern = "moma-api.superaicore.indevs.in", custom_domain = true }]
+# Fallback address on Cloudflare's own domain: some resolvers (8.8.8.8) fail on the free indevs.in zone.
+workers_dev = true
 
 [vars]
 SUPABASE_URL = "https://dedjaugwvhipnxbwxaav.supabase.co"
