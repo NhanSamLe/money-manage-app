@@ -28,6 +28,8 @@ class MainActivity : FlutterFragmentActivity() {
         LifePlugins.register(this, flutterEngine)
         vn.lima.app.autofill.AutofillChannel.register(this, flutterEngine)
         ApkInstaller.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext) // in-app update
+        // Automatic place detection (sampling, encrypted raw samples, Geocoder).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lima/places").setMethodCallHandler(vn.lima.app.places.PlacesChannel(applicationContext))
     }
 
     // Quick Settings tile / widget / reminder taps arrive here while LiMa is open (singleTop); read via "launchAction"

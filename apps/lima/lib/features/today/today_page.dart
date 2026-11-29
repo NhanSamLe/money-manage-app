@@ -19,6 +19,7 @@ import '../home_widgets/widget_sync.dart';
 import '../insights/insights_pages.dart';
 import '../../core/life_native.dart';
 import '../notifications/notices.dart';
+import '../places/places_pages.dart' show AutoPlaceCards;
 import 'integration_cards.dart';
 
 /// Bơ on the Hôm nay greeting: offline when LiMa shows saved data offline, sleepy in the owner's quiet hours, waving
@@ -233,6 +234,7 @@ class _TodayBody extends ConsumerWidget {
             ]),
           ],
           TodayIntegrationCards(day: day, now: now),
+          const AutoPlaceCards(),
           const SizedBox(height: LimaSpace.m),
           EnergyCard(now: now),
           const SizedBox(height: LimaSpace.xl),

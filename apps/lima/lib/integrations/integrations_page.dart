@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -9,6 +10,7 @@ import '../app/theme/lima_tokens.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import '../features/places/places_pages.dart' show AutoPlacesRow;
 import '../ui/lima_basics.dart';
 import '../ui/lima_offline.dart';
 import '../ui/lima_feedback.dart';
@@ -242,6 +244,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                         LimaButton(label: 'Nhập thời khóa biểu', kind: LimaButtonKind.outline, height: 44, icon: Symbols.school_rounded, onPressed: _timetable),
                       ]),
                       _card('Địa điểm và thời tiết', [
+                        AutoPlacesRow(onOpen: () => context.push('/integrations/places')),
                         _switchRow(IntKind.geofence, 'Tự ghi nhận khi đến nơi', 'Nhà, trường, nơi làm việc', Symbols.where_to_vote_rounded),
                         _switchRow(IntKind.weather, 'Thời tiết', 'Báo mưa, gợi ý giờ chạy bộ', Symbols.partly_cloudy_day_rounded),
                       ]),

@@ -21,3 +21,8 @@
 -keep class androidx.work.** { *; }
 -keep class androidx.room.** { *; }
 -dontwarn androidx.room.paging.**
+
+# Automatic place detection: WorkManager creates PlacesWorker by class name; receivers are referenced from the manifest.
+-keep class vn.lima.app.places.PlacesWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }
+-keep class vn.lima.app.places.LocationSampleReceiver { <init>(); }
+-keep class vn.lima.app.places.StayExitReceiver { <init>(); }

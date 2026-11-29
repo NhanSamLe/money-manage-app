@@ -38,6 +38,7 @@ import 'features/insights/insights_service.dart';
 import 'features/journal/journal_page.dart';
 import 'features/journal/journal_session.dart';
 import 'features/mindset/mindset_pages.dart';
+import 'features/places/places_pages.dart';
 import 'features/settings/account_pages.dart';
 import 'features/update/update_sheet.dart';
 import 'ui/art/art_gallery_page.dart';
@@ -96,7 +97,7 @@ Future<void> backgroundSyncMain() async {
       await BgChannel.done(true); // signed out: nothing to post (queues are kept until sign-in)
       return;
     }
-    ok = await runBackgroundSync(api, BgQueues.channel);
+    ok = await runBackgroundSync(api, BgQueues.channel, places: () => backgroundAutoPlaces(api).process());
   } catch (_) {
     ok = false;
   }
@@ -111,8 +112,9 @@ class BgQueues {
   static const channel = BgQueues(BgChannel.drain, BgChannel.requeue);
 }
 
-/// Returns true when everything was posted (or safely queued in the outbox).
-Future<bool> runBackgroundSync(LimaApi api, BgQueues q) async {
+/// Returns true when everything was posted (or safely queued in the outbox). [places] = automatic place detection
+/// (finished visits → check-ins); its failures never fail the sync (it retries on the next pass).
+Future<bool> runBackgroundSync(LimaApi api, BgQueues q, {Future<Object?> Function()? places}) async {
   final failedWidgets = <Map<String, Object?>>[];
   final done = <String>{};
   for (final a in await q.drain('drainWidgetActions')) {
@@ -131,6 +133,11 @@ Future<bool> runBackgroundSync(LimaApi api, BgQueues q) async {
   }
   if (failedWidgets.isNotEmpty) await q.requeue('widgets', failedWidgets);
   if (failedGeo.isNotEmpty) await q.requeue('geofence', failedGeo);
+  if (places != null) {
+    try {
+      await places();
+    } catch (_) {}
+  }
   await api.flush();
   return failedWidgets.isEmpty && failedGeo.isEmpty;
 }
@@ -217,6 +224,8 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/tasks', builder: (_, _) => const TasksPage()),
         GoRoute(path: '/journal', builder: (_, _) => const JournalPage()),
         GoRoute(path: '/checkin', builder: (_, _) => const CheckinPage()),
+        GoRoute(path: '/places', builder: (_, _) => const VisitedPlacesPage()),
+        GoRoute(path: '/integrations/places', builder: (_, _) => const AutoPlacesSettingsPage()),
         GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
         GoRoute(path: '/settings/lock', builder: (_, _) => const LockSettingsPage()),
         GoRoute(path: '/settings/devices', builder: (_, _) => const DevicesPage()),
@@ -330,6 +339,20 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
       final svc = ref.read(integrationsServiceProvider);
       final s = await svc.load();
       if (s.on(IntKind.geofence)) await svc.geofence.drain();
+    } catch (_) {}
+    try {
+      // Automatic place detection: keep the native sampler in step with the setting (it starts by itself once
+      // "Luôn cho phép" is granted), then post finished visits and refresh the Hôm nay cards.
+      final places = ref.read(autoPlacesProvider);
+      final want = (await places.settings()).enabled;
+      final st = await ref.read(placesNativeProvider).status();
+      if (st['enabled'] != want && (!want || st['permission'] == true)) await ref.read(placesNativeProvider).configure(enabled: want);
+      await places.process();
+      ref.invalidate(autoPlacesStateProvider);
+    } catch (_) {}
+    try {
+      final svc = ref.read(integrationsServiceProvider);
+      final s = svc.settings ?? await svc.load();
       if (s.on(IntKind.lunar)) {
         await LimaReminders.setExtras('lunar', lunarReminders(now, personal: await LunarLocal(api.store).load()));
       } else {

@@ -167,6 +167,8 @@ class BgSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
                     else -> result.notImplemented()
                 }
             }
+            // Automatic place detection: Dart reads the encrypted samples here to post finished visits.
+            MethodChannel(e.dartExecutor.binaryMessenger, "lima/places").setMethodCallHandler(vn.lima.app.places.PlacesChannel(applicationContext))
             e.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "backgroundSyncMain"))
         }
         val ok = withTimeoutOrNull(60_000) { done.await() } ?: false

@@ -109,6 +109,11 @@ class IntegrationsBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Geofences.register(context)
+        // Automatic place detection: location requests and the stay geofence do not survive a reboot.
+        if (vn.lima.app.places.AutoPlaces.enabled(context)) {
+            vn.lima.app.places.AutoPlaces.start(context)
+            vn.lima.app.places.AutoPlaces.schedule(context)
+        }
         if (IntConfig.load(context).replies) ChatTracker.schedule(context, System.currentTimeMillis() + 60_000L)
     }
 }

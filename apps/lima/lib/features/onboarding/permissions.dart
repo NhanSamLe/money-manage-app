@@ -12,11 +12,15 @@ import '../../integrations/native_bridge.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_page.dart';
 import '../insights/insights_service.dart';
+import '../places/auto_places.dart';
+import '../places/places_pages.dart' show autoPlacesProvider;
 
 /// The permissions LiMa may ask for, each with the reason shown before the system prompt.
 enum LimaPermission {
   notifications(Symbols.notifications_rounded, 'Thông báo', 'Nhắc trước mỗi việc, bản tin sáng, nhìn lại buổi tối.'),
   location(Symbols.location_on_rounded, 'Vị trí khi dùng ứng dụng', 'Check-in nơi bạn đến và thời tiết nơi bạn ở.\nChỉ khi bạn đang mở LiMa.'),
+  autoPlaces(Symbols.where_to_vote_rounded, 'Tự nhận diện địa điểm',
+      'Bơ tự nhận ra nhà, nơi làm, quán quen, bạn không cần nhập.\nCần vị trí "Luôn cho phép".\nVị trí thô chỉ nằm trên máy 7 ngày.'),
   usage(Symbols.phone_android_rounded, 'Thời gian dùng điện thoại', 'Tổng thời gian theo ngày, tính ngay trên máy.\nKhông lưu tên ứng dụng lạ.'),
   notificationAccess(Symbols.mark_chat_unread_rounded, 'Đọc thông báo', 'Nhắc trả lời tin nhắn quan trọng.\nNội dung tin nhắn không rời máy.'),
   health(Symbols.favorite_rounded, 'Health Connect', 'Bước chân, giấc ngủ, vận động.\nChỉ đọc, không ghi.');
@@ -36,10 +40,11 @@ abstract class PermissionGateway {
 }
 
 class DevicePermissions implements PermissionGateway {
-  DevicePermissions(this._native, this._ints, this._health);
+  DevicePermissions(this._native, this._ints, this._health, [this._places]);
   final LifeNative _native;
   final IntegrationsNative _ints;
   final HealthSync _health;
+  final AutoPlacesService? _places;
   static const _healthKinds = {'steps', 'sleep', 'exercise'};
 
   @override
@@ -51,6 +56,7 @@ class DevicePermissions implements PermissionGateway {
             LocationPermission.whileInUse || LocationPermission.always => true,
             _ => false,
           },
+        LimaPermission.autoPlaces => (await _places?.settings())?.enabled == true && await _ints.locationAlways(),
         LimaPermission.usage => await _native.usageAccess(),
         LimaPermission.notificationAccess => await _ints.notificationAccess(),
         LimaPermission.health => await _native.healthStatus() == 'ok' && (await _native.healthGranted()).isNotEmpty,
@@ -71,6 +77,12 @@ class DevicePermissions implements PermissionGateway {
           var s = await Geolocator.checkPermission();
           if (s == LocationPermission.denied) s = await Geolocator.requestPermission();
           if (s == LocationPermission.deniedForever) await Geolocator.openAppSettings();
+        case LimaPermission.autoPlaces:
+          // On by default: foreground location first, then "Luôn cho phép" (the row's text is the reason).
+          var s = await Geolocator.checkPermission();
+          if (s == LocationPermission.denied) s = await Geolocator.requestPermission();
+          if (s == LocationPermission.whileInUse || s == LocationPermission.always) await _ints.requestLocationAlways();
+          await _places?.setEnabled(true);
         case LimaPermission.usage:
           await _native.openUsageSettings();
         case LimaPermission.notificationAccess:
@@ -89,7 +101,8 @@ class DevicePermissions implements PermissionGateway {
 }
 
 final permissionGatewayProvider = Provider<PermissionGateway>(
-  (ref) => DevicePermissions(ref.read(lifeNativeProvider), ref.read(integrationsNativeProvider), HealthSync(ref.read(limaApiProvider), ref.read(lifeNativeProvider))),
+  (ref) => DevicePermissions(ref.read(lifeNativeProvider), ref.read(integrationsNativeProvider), HealthSync(ref.read(limaApiProvider), ref.read(lifeNativeProvider)),
+      ref.read(autoPlacesProvider)),
 );
 
 /// The permission list (setup step 4 and Cài đặt > Quyền truy cập): reason first, one "Cho phép" per row, re-checked

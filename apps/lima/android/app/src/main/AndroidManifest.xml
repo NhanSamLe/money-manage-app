@@ -70,6 +70,10 @@
         </service>
         <receiver android:name=".integrations.GeofenceReceiver" android:exported="false"/>
         <receiver android:name=".integrations.ReplyReminderReceiver" android:exported="false"/>
+        <!-- Automatic place detection: batched location fixes and the stay-point geofence exit (LiMa's own
+             PendingIntents only). No foreground service: sampling is passive / balanced power. -->
+        <receiver android:name=".places.LocationSampleReceiver" android:exported="false"/>
+        <receiver android:name=".places.StayExitReceiver" android:exported="false"/>
         <receiver android:name=".integrations.IntegrationsBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
@@ -208,6 +212,11 @@
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <!-- "Mở trong Google Maps": a geo: intent (free, no API key). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="geo"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

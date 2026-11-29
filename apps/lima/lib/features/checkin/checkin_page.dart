@@ -1,5 +1,6 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,6 +85,22 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                 error: (e, _) => LimaErrorView(error: e, what: 'hành trình', onRetry: () => ref.invalidate(checkinsProvider)),
                 data: (items) => ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 40), children: [
                   LimaButton(label: 'Check-in tại đây', icon: Symbols.my_location_rounded, kind: LimaButtonKind.sunrise, busy: _busy, onPressed: _go),
+                  const SizedBox(height: LimaSpace.m),
+                  LimaCard(
+                    key: const ValueKey('checkin-places'),
+                    onTap: () => context.push('/places'),
+                    child: Row(children: [
+                      const LimaIconTile(icon: Symbols.pin_drop_rounded),
+                      const SizedBox(width: LimaSpace.m),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Nơi đã đến', style: TextStyle(fontSize: LimaType.cardTitleSmall, fontWeight: FontWeight.w700, color: p.ink)),
+                          Text('Bơ tự ghi lại, bạn không cần nhập', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                        ]),
+                      ),
+                      Icon(Symbols.chevron_right_rounded, color: p.muted),
+                    ]),
+                  ),
                   const SizedBox(height: LimaSpace.l),
                   if (widget.showMap && items.isNotEmpty)
                     ClipRRect(
