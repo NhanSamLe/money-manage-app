@@ -10,12 +10,20 @@ import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import 'api_bases.dart';
+
+export 'api_bases.dart' show ApiBases, NetDiag, NetFailure;
+
 /// Public configuration (same backend and Supabase project as MoMa: one account, one owner). No secrets here.
 class LimaConfig {
   LimaConfig._();
   static const supabaseUrl = String.fromEnvironment('LIMA_SUPABASE_URL', defaultValue: 'https://dedjaugwvhipnxbwxaav.supabase.co');
   static const supabaseKey = String.fromEnvironment('LIMA_SUPABASE_KEY', defaultValue: 'sb_publishable_RamavXHPtMcVAwC6PswQWQ_wZPBdXol');
   static const apiBase = String.fromEnvironment('LIMA_API_BASE', defaultValue: 'https://moma-api.superaicore.indevs.in/v1');
+
+  /// Second address of the same API Worker, used when [apiBase] does not answer (DNS SERVFAIL on some resolvers).
+  /// Build-time only, never committed: `--dart-define-from-file=...api-endpoints.json` (docs/RELEASE.md). Empty = none.
+  static const apiFallback = String.fromEnvironment('LIMA_API_FALLBACK');
 }
 
 /// LiMa's own Keystore-backed storage (separate keys from MoMa; a different app package anyway): device id, theme,
@@ -155,12 +163,19 @@ class Freshness {
 
 /// HTTP client for /v1 (LiMa routes are /life/*; the shared assistant is /ai/agent with context "life").
 class LimaApi {
-  LimaApi(this.store, {http.Client? client, this.cache, this.base = LimaConfig.apiBase, this.token, this.refresher, this.refreshTimeout = const Duration(seconds: 10)})
-      : _http = client ?? http.Client();
+  LimaApi(this.store,
+      {http.Client? client, this.cache, this.base = LimaConfig.apiBase, String fallback = LimaConfig.apiFallback, this.token, this.refresher, this.refreshTimeout = const Duration(seconds: 10), DateTime Function()? clock})
+      : _http = client ?? http.Client(),
+        bases = ApiBases(primary: () async => base, fallback: fallback, load: () => store.read('api_active'), save: (v) => store.write('api_active', v), clock: clock);
   final LimaStore store;
   final LimaCache? cache;
+
+  /// Primary API base (also the stable part of the saved-copy keys, whichever server answered).
   final String base;
   final http.Client _http;
+
+  /// Primary + optional fallback address: failover, recovery to the primary, diagnostics in Giới thiệu.
+  final ApiBases bases;
 
   /// Overridable for tests; defaults to the Supabase session.
   final String? Function()? token;
@@ -218,13 +233,56 @@ class LimaApi {
 
   Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('$base$path').replace(queryParameters: q);
 
-  Future<http.Response> _send(Future<http.Response> Function() f) async {
+  static ApiException _offline() => ApiException('OFFLINE', 'Không có kết nối mạng. LiMa dùng dữ liệu đã lưu.', retryable: true);
+
+  /// One request against the active base, repeated once on the other base after a network-layer failure when safe:
+  /// reads always, writes with an idempotency key always, other writes only when nothing was sent (DNS, connect, TLS).
+  /// Same headers on both bases; redirects are never followed; certificates are checked as usual. An HTTP 5xx is an
+  /// answer, not "offline".
+  Future<http.Response> _send(String method, String path, {Map<String, String>? query, Object? body, String? contentType = 'application/json', Map<String, String>? extraHeaders}) async {
+    final Map<String, String> headers;
     try {
-      return await f().timeout(_timeout);
+      headers = {...await _headers(contentType), ...?extraHeaders};
     } catch (_) {
-      throw ApiException('OFFLINE', 'Không có kết nối mạng. LiMa dùng dữ liệu đã lưu.', retryable: true);
+      throw _offline();
+    }
+    Future<http.Response> one(String b) async {
+      final req = http.Request(method, Uri.parse('$b$path').replace(queryParameters: query))
+        ..followRedirects = false
+        ..headers.addAll(headers);
+      if (body is String) req.body = body;
+      if (body is List<int>) req.bodyBytes = body;
+      return http.Response.fromStream(await _http.send(req));
+    }
+
+    try {
+      return await bases.send(one, retryAfterSend: retryAfterSend(method, headers), timeout: _timeout, health: _healthGet);
+    } on BaseUnreachable {
+      throw _offline();
+    } catch (_) {
+      throw _offline();
     }
   }
+
+  /// Whether a request that may already have reached the server can be repeated on the other base.
+  static bool retryAfterSend(String method, Map<String, String> headers) => method == 'GET' || (headers['idempotency-key'] ?? '').isNotEmpty;
+
+  Future<http.Response> _healthGet(Uri url) async => http.Response.fromStream(await _http.send(http.Request('GET', url)..followRedirects = false));
+
+  /// "Is a server reachable?" (app resume, the offline banner's "Thử lại", the 20 s tick while offline). On the
+  /// fallback the primary is asked first and used again if it answers; then `/health` across both bases.
+  Future<bool> probe() async {
+    await bases.checkPrimary(_healthGet, force: true);
+    try {
+      await _send('GET', '/health', contentType: null);
+      return true;
+    } on ApiException {
+      return false;
+    }
+  }
+
+  /// While on the fallback: asks the primary again at most once every 15 minutes (a no-op otherwise).
+  Future<void> recheckPrimary() => bases.checkPrimary(_healthGet);
 
   Object? _decode(http.Response r) {
     Object? body;
@@ -255,7 +313,7 @@ class LimaApi {
   Future<Object?> _get(String path, Map<String, String>? query) async {
     final key = _uri(path, query).toString();
     try {
-      final data = _decode(await _send(() async => _http.get(_uri(path, query), headers: await _headers())));
+      final data = _decode(await _send('GET', path, query: query));
       await cache?.put(key, data);
       if (freshness.value.stale) freshness.value = const Freshness.live();
       return data;
@@ -275,7 +333,7 @@ class LimaApi {
   /// Writes: life writes are idempotent upserts keyed by client ids, so offline ones are queued and replayed.
   Future<Object?> post(String path, Object body, {bool queueOffline = true}) async {
     try {
-      return _decode(await _send(() async => _http.post(_uri(path), headers: await _headers(), body: jsonEncode(body))));
+      return _decode(await _send('POST', path, body: jsonEncode(body)));
     } on ApiException catch (e) {
       if (e.offline && queueOffline && cache != null) {
         await cache!.enqueue('POST', path, body);
@@ -285,33 +343,30 @@ class LimaApi {
     }
   }
 
-  Future<Object?> put(String path, Object body) async => _decode(await _send(() async => _http.put(_uri(path), headers: await _headers(), body: jsonEncode(body))));
+  Future<Object?> put(String path, Object body) async => _decode(await _send('PUT', path, body: jsonEncode(body)));
 
-  Future<Object?> delete(String path) async => _decode(await _send(() async => _http.delete(_uri(path), headers: await _headers())));
+  Future<Object?> delete(String path) async => _decode(await _send('DELETE', path));
 
   /// Replaces a binary resource (the shared profile photo) with raw bytes; online only.
   Future<Object?> putBytes(String path, List<int> bytes, {String contentType = 'image/jpeg'}) async =>
-      _decode(await _send(() async => _http.put(_uri(path), headers: await _headers(contentType), body: bytes)));
+      _decode(await _send('PUT', path, body: bytes, contentType: contentType));
 
   /// Downloads a binary resource; errors come back as [ApiException] like JSON calls. Never cached here.
   Future<Uint8List> getBytes(String path) async {
-    final r = await _send(() async => _http.get(_uri(path), headers: await _headers(null)));
+    final r = await _send('GET', path, contentType: null);
     if (r.statusCode >= 200 && r.statusCode < 300) return r.bodyBytes;
     _decode(r);
     throw ApiException('SERVER', 'Máy chủ đang gặp sự cố (mã ${r.statusCode}).', status: r.statusCode);
   }
 
   /// A JSON read that never falls back to the saved copy (decisions that must not use old answers).
-  Future<Object?> getLive(String path) async => _decode(await _send(() async => _http.get(_uri(path), headers: await _headers())));
+  Future<Object?> getLive(String path) async => _decode(await _send('GET', path));
 
   /// Shared idempotent command endpoint (PROFILE_UPDATE, DEVICE_REVOKE), online only.
   Future<Object?> command(String type, Map<String, Object?> payload) async {
     final id = newId();
-    return _decode(await _send(() async {
-      final h = await _headers();
-      h['idempotency-key'] = id;
-      return _http.post(_uri('/commands'), headers: h, body: jsonEncode({'command_id': id, 'command_type': type, 'schema_version': 1, 'payload': payload}));
-    }));
+    return _decode(await _send('POST', '/commands',
+        extraHeaders: {'idempotency-key': id}, body: jsonEncode({'command_id': id, 'command_type': type, 'schema_version': 1, 'payload': payload})));
   }
 
   /// Sends queued writes in order; stops at the first network / server failure. Returns how many were sent.

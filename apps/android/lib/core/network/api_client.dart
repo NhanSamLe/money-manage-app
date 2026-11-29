@@ -4,8 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../config/app_config.dart';
 import '../storage/local_store.dart';
 import '../storage/offline_cache.dart';
+import 'api_bases.dart';
 
 class ApiException implements Exception {
   ApiException(this.code, this.message, {this.retryable = false});
@@ -18,13 +20,30 @@ class ApiException implements Exception {
 
 /// Thin HTTP client for the MoMa API. Business rules live on the server/database, not here.
 class ApiClient {
-  ApiClient(this._store, {http.Client? client, OfflineCache? cache})
-    : _http = client ?? http.Client(),
-      _cache = cache ?? OfflineCache.instance;
+  /// [bases]: tests pass their own; the app shares one per process so every client agrees on the active server.
+  ApiClient(
+    this._store, {
+    http.Client? client,
+    OfflineCache? cache,
+    ApiBases? bases,
+  }) : _http = client ?? http.Client(),
+       _cache = cache ?? OfflineCache.instance,
+       bases = bases ?? (_shared ??= sharedBases(_store));
   final LocalStore _store;
   final http.Client _http;
   final OfflineCache? _cache;
+
+  /// Primary + optional fallback address (failover, diagnostics in Giới thiệu).
+  final ApiBases bases;
+  static ApiBases? _shared;
   static const _timeout = Duration(seconds: 15);
+
+  static ApiBases sharedBases(LocalStore store) => ApiBases(
+    primary: store.apiBase,
+    fallback: AppConfig.apiFallback,
+    load: store.apiActive,
+    save: store.setApiActive,
+  );
 
   /// Called once per DEVICE_REVOKED answer (set in main: signs out and wipes offline data).
   static Future<void> Function()? onDeviceRevoked;
@@ -55,12 +74,10 @@ class ApiClient {
       final fresh = await cache.fresh(path, key);
       if (fresh != null) return fresh.data;
     }
-    final uri = Uri.parse('${await _store.apiBase()}$path')
-        .replace(queryParameters: query);
     final headers = await _headers();
     final http.Response res;
     try {
-      res = await _send(() => _http.get(uri, headers: headers));
+      res = await _send('GET', path, headers, query: query);
     } on ApiException catch (e) {
       if (e.code == 'OFFLINE') {
         final saved = cacheable ? await cache.read(key) : null;
@@ -80,10 +97,8 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
   }) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path')
-        .replace(queryParameters: query);
     final headers = await _headers();
-    final res = await _send(() => _http.get(uri, headers: headers));
+    final res = await _send('GET', path, headers, query: query);
     final data = _decode(res);
     final Object? body = jsonDecode(utf8.decode(res.bodyBytes));
     final meta = body is Map<String, dynamic> && body['meta'] is Map
@@ -98,32 +113,21 @@ class ApiClient {
     String? idempotencyKey,
     Map<String, String>? extraHeaders,
   }) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path');
     final headers = {
       ...await _headers(idempotencyKey: idempotencyKey),
       ...?extraHeaders,
     };
-    return _decode(
-      await _send(
-        () => _http.post(uri, headers: headers, body: jsonEncode(body)),
-      ),
-    );
+    return _decode(await _send('POST', path, headers, body: jsonEncode(body)));
   }
 
   Future<dynamic> put(String path, Object body) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path');
     final headers = await _headers();
-    return _decode(
-      await _send(
-        () => _http.put(uri, headers: headers, body: jsonEncode(body)),
-      ),
-    );
+    return _decode(await _send('PUT', path, headers, body: jsonEncode(body)));
   }
 
   Future<dynamic> delete(String path) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path');
     final headers = await _headers();
-    return _decode(await _send(() => _http.delete(uri, headers: headers)));
+    return _decode(await _send('DELETE', path, headers));
   }
 
   /// Uploads raw bytes (a compressed photo) as the request body; returns the decoded `data`.
@@ -132,11 +136,13 @@ class ApiClient {
     List<int> bytes, {
     String contentType = 'image/jpeg',
   }) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path');
     final headers = {...await _headers(), 'content-type': contentType};
     return _decode(
       await _send(
-        () => _http.post(uri, headers: headers, body: bytes),
+        'POST',
+        path,
+        headers,
+        body: bytes,
         timeout: const Duration(seconds: 60),
       ),
     );
@@ -148,11 +154,13 @@ class ApiClient {
     List<int> bytes, {
     String contentType = 'image/jpeg',
   }) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path');
     final headers = {...await _headers(), 'content-type': contentType};
     return _decode(
       await _send(
-        () => _http.put(uri, headers: headers, body: bytes),
+        'PUT',
+        path,
+        headers,
+        body: bytes,
         timeout: const Duration(seconds: 60),
       ),
     );
@@ -160,10 +168,11 @@ class ApiClient {
 
   /// Downloads a binary resource (an attachment picture). Errors come back as [ApiException] like JSON calls.
   Future<List<int>> getBytes(String path) async {
-    final uri = Uri.parse('${await _store.apiBase()}$path');
     final headers = await _headers();
     final res = await _send(
-      () => _http.get(uri, headers: headers),
+      'GET',
+      path,
+      headers,
       timeout: const Duration(seconds: 60),
     );
     if (res.statusCode >= 200 && res.statusCode < 300) return res.bodyBytes;
@@ -192,16 +201,38 @@ class ApiClient {
 
   Future<String> deviceIdForRegistration() => _store.deviceId();
 
+  /// One request against the active base, repeated once on the other base after a network-layer failure when
+  /// safe (see [retryAfterSend]). Redirects are never followed; certificates are checked as usual. Only when every
+  /// base failed is the app marked offline; an HTTP 5xx is an answer, not "offline".
   Future<http.Response> _send(
-    Future<http.Response> Function() call, {
+    String method,
+    String path,
+    Map<String, String> headers, {
+    Map<String, String>? query,
+    Object? body,
     Duration timeout = _timeout,
   }) async {
+    Future<http.Response> one(String base) async {
+      final uri = Uri.parse('$base$path').replace(queryParameters: query);
+      final req = http.Request(method, uri)
+        ..followRedirects = false
+        ..headers.addAll(headers);
+      if (body is String) req.body = body;
+      if (body is List<int>) req.bodyBytes = body;
+      return http.Response.fromStream(await _http.send(req));
+    }
+
     try {
-      final res = await call().timeout(timeout);
+      final res = await bases.send(
+        one,
+        retryAfterSend: retryAfterSend(method, headers),
+        timeout: timeout,
+        health: _healthGet,
+      );
       if (res.statusCode < 500) NetStatus.online();
       return res;
-    } on Exception {
-      NetStatus.wentOffline();
+    } on BaseUnreachable catch (e) {
+      if (e.allTried) NetStatus.wentOffline();
       throw ApiException(
         'OFFLINE',
         'Đang offline: thao tác này cần mạng. MoMa sẽ dùng được ngay khi có kết nối.',
@@ -209,6 +240,37 @@ class ApiClient {
       );
     }
   }
+
+  /// Whether a request that may already have reached the server can be sent again to the other base: reads
+  /// always; writes only with an idempotency key (commands). Other writes are repeated only when the failure
+  /// happened before sending (DNS, connect, TLS) - decided in [ApiBases.send].
+  static bool retryAfterSend(String method, Map<String, String> headers) =>
+      method == 'GET' || (headers['idempotency-key'] ?? '').isNotEmpty;
+
+  Future<http.Response> _healthGet(Uri url) async {
+    final req = http.Request('GET', url)..followRedirects = false;
+    return http.Response.fromStream(await _http.send(req));
+  }
+
+  /// "Is a server reachable?" for app resume, the offline banner's "Thử lại" and the background tick. When on the
+  /// fallback the primary is asked first (and used again if it answers), then `/health` across both bases.
+  Future<bool> probe() async {
+    await bases.checkPrimary(_healthGet, force: true);
+    try {
+      await _send(
+        'GET',
+        '/health',
+        await _headers(),
+        timeout: const Duration(seconds: 6),
+      );
+      return true;
+    } on ApiException {
+      return false;
+    }
+  }
+
+  /// While on the fallback: asks the primary again at most once every 15 minutes (a no-op otherwise).
+  Future<void> recheckPrimary() => bases.checkPrimary(_healthGet);
 
   dynamic _decode(http.Response res) {
     final Object? body = res.body.isEmpty

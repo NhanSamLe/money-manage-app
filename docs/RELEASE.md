@@ -43,6 +43,26 @@ Lỗi ở bước 4-5 sẽ khôi phục các file phiên bản. `-DryRun`/`--dry
 
 Ghi chú phát hành: lấy từ `-Notes`/`--notes` hoặc `-NotesFile`/`--notes-file`; nếu không có, script tự tạo danh sách commit kể từ tag gần nhất. Ghi chú hiển thị trong app (đã bỏ ký hiệu markdown), nên viết ngắn, bằng tiếng Việt.
 
+## Địa chỉ API dự phòng (không nằm trong mã nguồn)
+
+Tên miền chính `moma-api.superaicore.indevs.in` bị một số DNS trả SERVFAIL (ví dụ 8.8.8.8), làm app tưởng là mất mạng. Cùng Worker đó có địa chỉ dự phòng `workers.dev`. Địa chỉ này chứa tên tài khoản nên **không commit**: nó chỉ được nạp lúc build.
+
+Tạo một lần trên máy phát hành tệp `C:\Users\Le Dao Nhan Sam\MoMa-keys\api-endpoints.json` (tức `%USERPROFILE%\MoMa-keys\api-endpoints.json`, cạnh khóa ký):
+
+```json
+{
+  "MOMA_API_FALLBACK": "https://<worker>.<tai-khoan>.workers.dev/v1",
+  "LIMA_API_FALLBACK": "https://<worker>.<tai-khoan>.workers.dev/v1"
+}
+```
+
+- Có tệp: `scripts\release.ps1` và `scripts\release-lima.ps1` (và `scripts/release.sh`, đường dẫn `$HOME/MoMa-keys/api-endpoints.json` hoặc biến `MOMA_API_ENDPOINTS`) thêm cờ `--dart-define-from-file=<đường dẫn tệp>` vào `flutter build apk`. Script dừng nếu tệp không phải JSON hoặc địa chỉ không bắt đầu bằng `https://`.
+- Không có tệp, hoặc giá trị rỗng: app không có địa chỉ dự phòng, hoạt động như trước.
+- Build tay: `flutter build apk --release --dart-define-from-file="%USERPROFILE%\MoMa-keys\api-endpoints.json"`.
+- App nhận giá trị qua `String.fromEnvironment('MOMA_API_FALLBACK')` (MoMa) và `String.fromEnvironment('LIMA_API_FALLBACK')` (LiMa). Thiếu `/v1` thì app tự thêm; địa chỉ không phải `https`, có user/mật khẩu hoặc trùng host với địa chỉ chính bị bỏ qua.
+
+Cách app dùng: một yêu cầu lỗi ở tầng mạng (DNS, từ chối kết nối, TLS, đứt kết nối, hết giờ chờ) trên địa chỉ đang dùng được gửi lại **một lần** sang địa chỉ kia. GET luôn được gửi lại; lệnh có `idempotency-key` cũng vậy; các ghi khác chỉ gửi lại khi lỗi xảy ra trước khi gửi (DNS, kết nối, TLS). Địa chỉ nào trả lời thì thành địa chỉ đang dùng và được nhớ. Khi đang ở địa chỉ dự phòng, app hỏi lại `/v1/health` của địa chỉ chính mỗi 15 phút và khi mở lại app, rồi quay về ngay khi nó trả lời. App chỉ báo offline khi cả hai địa chỉ đều lỗi mạng; lỗi HTTP 5xx không tính là offline. Cài đặt > Giới thiệu > "Kết nối máy chủ" cho biết đang dùng "Máy chủ chính" hay "Máy chủ dự phòng", lần liên lạc thành công gần nhất và loại lỗi mạng gần nhất (không hiện địa chỉ).
+
 ## Lưu ý
 
 - APK phải được ký bằng **cùng khóa** với bản đang cài; nếu khác, Android từ chối cài đè.

@@ -295,12 +295,14 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
   DateTime? _pausedAt;
   DateTime? _lastSync;
   StreamSubscription<AuthState>? _auth;
+  Timer? _netTick;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumed());
+    _netTick = Timer.periodic(const Duration(seconds: 20), (_) => _netCheck());
     // A notification tap opens where the reminder points (and the inbox shows it).
     LimaReminders.onTap = (route) {
       if (!_signedIn()) return;
@@ -321,6 +323,7 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     _auth?.cancel();
+    _netTick?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -338,6 +341,20 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Every 20 s: while on the fallback address, the primary is asked again every 15 minutes; while the screen shows
+  /// saved data for lack of network, `/health` is probed and a success sends the outbox and reloads the screen.
+  Future<void> _netCheck() async {
+    if (!_signedIn()) return;
+    final api = ref.read(limaApiProvider);
+    try {
+      await api.recheckPrimary();
+      if (api.freshness.value.reason != 'OFFLINE') return;
+      if (!await api.probe()) return;
+      await api.flush();
+      if (mounted) refreshLife(ref);
+    } catch (_) {}
+  }
+
   Future<void> _resumed() async {
     ref.read(selectedDateProvider.notifier).refreshIfStale(); // a new day never shows yesterday's date
     if (!_signedIn()) return;
@@ -348,6 +365,12 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
       target == '/' || target == '/calendar' || target == '/habits' || target == '/review' ? r.go(target) : r.push(target);
     }
     final api = ref.read(limaApiProvider);
+    // Reachability first (both server addresses; back to the primary when it answers again): a phone that was
+    // offline reloads what is on screen as soon as a server answers.
+    try {
+      final wasOffline = api.freshness.value.reason == 'OFFLINE';
+      if (await api.probe() && wasOffline) refreshLife(ref);
+    } catch (_) {}
     ref.invalidate(inboxProvider); // reminders shown while LiMa was closed move into "Thông báo"
     try {
       if (await WidgetSync(api, native).flush() > 0) ref.invalidate(dayProvider);

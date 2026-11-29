@@ -74,6 +74,21 @@ $sameVersion = git tag --list "lima-v$new+*"
 if ($sameVersion) { Fail "phien ban LiMa $new da duoc phat hanh ($($sameVersion -join ', '))" }
 if ((Invoke-Probe { gh release view $tag }) -eq 0) { Fail "GitHub Release $tag da ton tai" }
 
+# Fallback API address (build-time only, never committed): a JSON file with MOMA_API_FALLBACK / LIMA_API_FALLBACK.
+# Present -> passed to flutter build with --dart-define-from-file; absent -> the app has no fallback (docs/RELEASE.md).
+$Endpoints = Join-Path $env:USERPROFILE 'MoMa-keys\api-endpoints.json'
+$DefineArgs = @()
+if (Test-Path -LiteralPath $Endpoints) {
+    try { $ep = Get-Content -LiteralPath $Endpoints -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Fail "api-endpoints.json khong phai JSON hop le: $Endpoints" }
+    $v = $ep.LIMA_API_FALLBACK
+    if (-not $v) { Write-Host "Canh bao: api-endpoints.json khong co LIMA_API_FALLBACK: build khong co dia chi du phong" -ForegroundColor Yellow }
+    elseif ($v -notmatch '^https://') { Fail "LIMA_API_FALLBACK phai bat dau bang https://" }
+    else { Write-Host 'Dia chi API du phong: co (tu api-endpoints.json)' }
+    $DefineArgs = @("--dart-define-from-file=$Endpoints")
+} else {
+    Write-Host "Khong thay $Endpoints - build khong co dia chi API du phong" -ForegroundColor Yellow
+}
+
 # 4. Analyze + tests
 Push-Location $App
 try {
@@ -93,7 +108,7 @@ try {
 
     # 6. Build
     Push-Location $App
-    try { Run 'flutter build apk' { flutter build apk --release } } finally { Pop-Location }
+    try { Run 'flutter build apk' { flutter build apk --release @DefineArgs } } finally { Pop-Location }
     New-Item -ItemType Directory -Force (Join-Path $Root 'dist') | Out-Null
     Copy-Item (Join-Path $App 'build\app\outputs\flutter-apk\app-release.apk') $apk -Force
     $sha = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLower()

@@ -77,8 +77,11 @@ sed -i.bak -E "s/API_VERSION = \"[^\"]+\"/API_VERSION = \"$NEW\"/" apps/api/src/
 sed -i.bak -E "s/^version:.*/version: $FULL/" "$PUBSPEC" && rm -f "$PUBSPEC.bak"
 if command -v node >/dev/null; then node scripts/check-versions.mjs; fi
 
-# 6. Build
-( cd "$APP" && flutter build apk --release --target-platform android-arm64 )
+# 6. Build (fallback API address from a local, never-committed JSON file when present; docs/RELEASE.md)
+ENDPOINTS="${MOMA_API_ENDPOINTS:-$HOME/MoMa-keys/api-endpoints.json}"
+DEFINES=()
+if [ -f "$ENDPOINTS" ]; then DEFINES=("--dart-define-from-file=$ENDPOINTS"); else echo "Khong thay $ENDPOINTS - build khong co dia chi API du phong"; fi
+( cd "$APP" && flutter build apk --release --target-platform android-arm64 ${DEFINES[@]+"${DEFINES[@]}"} )
 mkdir -p dist
 APK="dist/MoMa-$FULL.apk"
 cp "$APP/build/app/outputs/flutter-apk/app-release.apk" "$APK"

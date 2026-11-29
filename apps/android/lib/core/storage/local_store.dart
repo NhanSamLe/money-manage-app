@@ -14,6 +14,12 @@ class LocalStore {
   Future<void> setApiBase(String v) =>
       _s.write(key: 'api_base', value: v.replaceAll(RegExp(r'/+$'), ''));
 
+  /// Which API base answered last: null = primary, `fallback:<epoch ms>` = the fallback address since then.
+  Future<String?> apiActive() => _s.read(key: 'api_active');
+  Future<void> setApiActive(String? v) => v == null
+      ? _s.delete(key: 'api_active')
+      : _s.write(key: 'api_active', value: v);
+
   /// Appearance: 'system' (default), 'light' or 'dark'.
   Future<String> themeMode() async =>
       await _s.read(key: 'theme_mode') ?? 'system';
