@@ -5,6 +5,32 @@ theo [Semantic Versioning](https://semver.org/lang/vi/): trước bản hoàn ch
 năng mới, PATCH khi chỉ sửa lỗi), bản hoàn chỉnh đầu tiên là `1.0.0` (quyết định D-016). Số build `+N` luôn tăng.
 Bản cài: [GitHub Releases](https://github.com/NhanSamLe/money-manage-app/releases).
 
+## [1.3.0] — 2026-11-29
+
+Sửa giao dịch đầy đủ, tính đúng tiền chưa phân loại, bảo mật toàn diện, nền tảng cho LiMa. Cần chạy
+`supabase/pending/apply-024-den-031.sql` trong Supabase SQL Editor **trước** khi cập nhật app.
+
+### Added
+- **Sửa giao dịch đầy đủ** (027, 030): sửa mọi trường, tải ảnh lên, "Khoản này sai?" với các cách sửa an toàn
+  (Không tính vào thu chi, Trùng với khoản khác, Chuyển giữa tài khoản của tôi); tìm kiếm trên server có tổng thu chi.
+- **Khoản đã hủy ẩn mặc định**, bật lại trong bộ lọc.
+- **Tạo nợ từ giao dịch đã có** ("Dùng giao dịch đã có") và trả nợ từ khoản tiền đã về (031).
+- **Báo cáo tháng đọc thẳng từ sổ cái**, khớp với màn hình chính (031).
+- **Thiết bị & bảo mật**: xem và thu hồi thiết bị, cầu chì chi phí AI (mặc định tắt), ẩn số tiền trong thông báo (026).
+- **Tin tức và tin IT trong ngày** (không lưu vào database), giá vàng, tỷ giá, chỉ số (024).
+- Thẻ cảnh báo khi hơn 24 giờ không đọc được thông báo ngân hàng.
+- Tab thứ 5 là "Kế hoạch"; Cài đặt mở từ ảnh đại diện.
+
+### Changed
+- **Tiền chưa phân loại tính vào tổng thu chi** (028); chỉ khoản đã hủy mới không tính.
+- Mỗi lần tiền về chỉ một thông báo; thông báo không gấp tối đa 6 cái mỗi ngày, không gửi từ 23:00 đến 06:59.
+- Gộp khoản trùng giữ nguyên liên kết định kỳ và chia hóa đơn; nợ chỉ tự gạch từ tiền SePay báo về (026, 031).
+- Định dạng thống nhất: tiền "1.020.000 ₫", không dùng "·", số thập phân dấu phẩy, mỗi ý một dòng.
+
+### Security
+- Trợ lý tách dữ liệu không tin cậy khỏi lời của chủ tài khoản; giới hạn tần suất; thu hồi thiết bị; khóa app chặt hơn;
+  hàng đợi thông báo được mã hóa; không cho sao chép dữ liệu khi chuyển máy.
+
 ## [1.2.0] — 2026-11-29
 
 Trợ lý tài chính tự động và người bạn đồng hành. Cần chạy `supabase/pending/apply-1.2.0-tu-013-den-022.sql` (hoặc
