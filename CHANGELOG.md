@@ -5,6 +5,11 @@ theo [Semantic Versioning](https://semver.org/lang/vi/): trước bản hoàn ch
 năng mới, PATCH khi chỉ sửa lỗi), bản hoàn chỉnh đầu tiên là `1.0.0` (quyết định D-016). Số build `+N` luôn tăng.
 Bản cài: [GitHub Releases](https://github.com/NhanSamLe/money-manage-app/releases).
 
+## [1.3.1] — 2026-11-29
+
+### Fixed
+- Trang Cài đặt (mở từ ảnh đại diện hoặc bánh răng) bị lỗi hiển thị: thiếu khung trang nên các nút và dòng chạm báo lỗi liên tục.
+
 ## [1.3.0] — 2026-11-29
 
 Sửa giao dịch đầy đủ, tính đúng tiền chưa phân loại, bảo mật toàn diện, nền tảng cho LiMa. Cần chạy
