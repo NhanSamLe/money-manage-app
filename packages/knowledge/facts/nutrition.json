@@ -1,0 +1,200 @@
+{
+  "domain": "nutrition",
+  "facts": [
+    {
+      "id": "health.diet.who_salt_sugar",
+      "domain": "nutrition",
+      "tags": [
+        "muối",
+        "đường",
+        "ăn mặn",
+        "ăn ngọt",
+        "chế độ ăn"
+      ],
+      "title_vi": "Muối và đường (WHO)",
+      "text_vi": "WHO: người lớn nên ăn dưới 5 g muối mỗi ngày (khoảng 2 g natri); đường tự do dưới 10% tổng năng lượng, giảm xuống 5% hoặc thấp hơn có thêm lợi ích.",
+      "numbers": {
+        "salt_g_max": 5,
+        "sodium_g": 2,
+        "free_sugar_pct_max": 10,
+        "free_sugar_pct_ideal": 5
+      },
+      "applies_to": "Người lớn",
+      "kind": "guideline",
+      "source": {
+        "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+        "publisher": "WHO",
+        "title": "Healthy diet – fact sheet",
+        "published": "2026-01-26",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": true,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "health.diet.who_veg_fat",
+      "domain": "nutrition",
+      "tags": [
+        "rau quả",
+        "chất béo",
+        "chế độ ăn"
+      ],
+      "title_vi": "Rau quả và chất béo (WHO)",
+      "text_vi": "WHO: ăn ít nhất 400 g rau quả mỗi ngày; tổng chất béo không quá 30% năng lượng, trong đó chất béo bão hòa không quá 10% và chất béo chuyển hóa không quá 1%.",
+      "numbers": {
+        "fruit_veg_g_min": 400,
+        "fat_pct_max": 30,
+        "sat_fat_pct_max": 10,
+        "trans_fat_pct_max": 1
+      },
+      "applies_to": "Người lớn",
+      "kind": "guideline",
+      "source": {
+        "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+        "publisher": "WHO",
+        "title": "Healthy diet – fact sheet",
+        "published": "2026-01-26",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": true,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "nutrition.fct2007.staples",
+      "domain": "nutrition",
+      "tags": [
+        "calo",
+        "gạo",
+        "cơm",
+        "bánh phở",
+        "bún",
+        "bánh mì"
+      ],
+      "title_vi": "Năng lượng tinh bột phổ biến (trên 100 g ăn được)",
+      "text_vi": "Bảng thành phần thực phẩm Việt Nam 2007: gạo tẻ máy 344 kcal; bánh phở 143 kcal; bún 110 kcal; bánh mì 249 kcal; mì sợi 349 kcal (đều tính trên 100 g phần ăn được, gạo và mì là dạng khô).",
+      "numbers": {
+        "rice_raw_kcal": 344,
+        "banh_pho_kcal": 143,
+        "bun_kcal": 110,
+        "banh_mi_kcal": 249,
+        "wheat_noodle_dry_kcal": 349
+      },
+      "applies_to": "Ước tính dinh dưỡng; mã TP 1004, 1013, 1020, 1012, 1022",
+      "kind": "reference_data",
+      "source": {
+        "url": "https://www.fao.org/fileadmin/templates/food_composition/documents/pdf/VTN_FCT_2007.pdf",
+        "publisher": "Bộ Y tế – Viện Dinh dưỡng (NXB Y học 2007), bản lưu FAO/INFOODS",
+        "title": "Bảng thành phần thực phẩm Việt Nam",
+        "published": "2007",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "Trích máy từ PDF; tên tiếng Việt khớp qua mã thực phẩm trong mục lục.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "nutrition.fct2007.protein",
+      "domain": "nutrition",
+      "tags": [
+        "calo",
+        "thịt lợn",
+        "thịt bò",
+        "trứng",
+        "cá rô phi",
+        "đạm"
+      ],
+      "title_vi": "Năng lượng thịt, trứng, cá (trên 100 g ăn được)",
+      "text_vi": "Bảng thành phần thực phẩm Việt Nam 2007: thịt lợn nạc 139 kcal; thịt lợn nửa nạc nửa mỡ 394 kcal; thịt bò loại I 118 kcal; thịt gà (trung bình) 199 kcal; trứng gà 166 kcal; cá rô phi 100 kcal; đậu phụ chiên 114 kcal.",
+      "numbers": {
+        "pork_lean_kcal": 139,
+        "pork_fatty_kcal": 394,
+        "beef_grade1_kcal": 118,
+        "chicken_avg_kcal": 199,
+        "hen_egg_kcal": 166,
+        "tilapia_kcal": 100,
+        "tofu_fried_kcal": 114
+      },
+      "applies_to": "Mã TP 7017, 7016, 7003, 7013, 9001, 8024, 3027",
+      "kind": "reference_data",
+      "source": {
+        "url": "https://www.fao.org/fileadmin/templates/food_composition/documents/pdf/VTN_FCT_2007.pdf",
+        "publisher": "Bộ Y tế – Viện Dinh dưỡng (NXB Y học 2007), bản lưu FAO/INFOODS",
+        "title": "Bảng thành phần thực phẩm Việt Nam",
+        "published": "2007",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "Trích máy từ PDF theo tên tiếng Anh + mã; 'đậu phụ chiên' dịch từ 'Curd tofu, fried'.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "nutrition.fct2007.veg_fruit_milk",
+      "domain": "nutrition",
+      "tags": [
+        "calo",
+        "rau muống",
+        "chuối",
+        "sữa",
+        "khoai lang"
+      ],
+      "title_vi": "Năng lượng rau, quả, sữa (trên 100 g ăn được)",
+      "text_vi": "Bảng thành phần thực phẩm Việt Nam 2007: rau muống 25 kcal; chuối 56 kcal; khoai lang trắng 119 kcal; sữa bò tươi 74 kcal; sữa đậu nành 28 kcal.",
+      "numbers": {
+        "water_spinach_kcal": 25,
+        "banana_kcal": 56,
+        "sweet_potato_white_kcal": 119,
+        "cow_milk_kcal": 74,
+        "soy_milk_kcal": 28
+      },
+      "applies_to": "Mã TP 4083, 5006, 2008, 10001, 3032",
+      "kind": "reference_data",
+      "source": {
+        "url": "https://www.fao.org/fileadmin/templates/food_composition/documents/pdf/VTN_FCT_2007.pdf",
+        "publisher": "Bộ Y tế – Viện Dinh dưỡng (NXB Y học 2007), bản lưu FAO/INFOODS",
+        "title": "Bảng thành phần thực phẩm Việt Nam",
+        "published": "2007",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "'Chuối' là mục 'Banana' (5006), chưa xác định giống (tiêu/tây).",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

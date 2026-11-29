@@ -1,0 +1,58 @@
+# Knowledge pack of the companion bot Bơ (D-036). Free tiers only: plain Node, no third-party actions, no AI calls.
+#   - Every Monday 01:30 UTC (08:30 VN) and on changes to the pack: validate facts/*.json against schema.json and check
+#     that dist/pack.json + apps/api/src/knowledge/pack.generated.ts were rebuilt.
+#   - Weekly only: open (or update) ONE issue "Tri thức cần rà soát" listing facts within 14 days of review_by or past
+#     valid_until (the API already hides facts past valid_until). Uses the gh CLI preinstalled on the runner.
+name: knowledge-review
+on:
+  schedule:
+    - cron: "30 1 * * 1"
+  push:
+    branches: [dev, main]
+    paths: ["packages/knowledge/**", "apps/api/src/knowledge/**"]
+  pull_request:
+    paths: ["packages/knowledge/**", "apps/api/src/knowledge/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: knowledge-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /packages/knowledge/
+            /apps/api/src/knowledge/
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Validate pack (schema, ids, generated files up to date)
+        run: node packages/knowledge/scripts/build.mjs --check
+      - name: Open or update the review issue
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node packages/knowledge/scripts/review.mjs > review.md
+          title="Tri thức cần rà soát"
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ ! -s review.md ]; then
+            echo "Nothing to review."
+            exit 0
+          fi
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file review.md
+          else
+            gh issue create --title "$title" --body-file review.md
+          fi

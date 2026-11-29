@@ -22,6 +22,8 @@ import { PHOTO_PREFIX, normalizeKey, describeMemory, type MemoryEntry, type Memo
 import { UndoRequest, type UndoOp } from "../modules/ai/tools";
 import { SLOT_QUESTION, missedDaily, optionText, routineOptions, slotOf, slotRecorded, type RoutineTx, type Slot } from "../modules/ai/routine";
 import { z } from "zod";
+import { applyCitations, retrieve } from "../modules/knowledge/retrieve";
+import { crisisCard, detectCrisis } from "../modules/companion/crisis";
 
 const RoutineRecord = z.object({
   slot: z.enum(["breakfast", "lunch", "dinner", "missed"]),
@@ -416,6 +418,14 @@ export async function fillCategories(d: AgentDeps, owner: string, raw: unknown, 
 }
 
 export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelpers, owner: string, body: ReturnType<typeof AgentRequest.parse>, now = new Date()): Promise<AgentResult> {
+  const isPhotoTurn = body.text.trimStart().startsWith(PHOTO_PREFIX);
+  // D-036 crisis safety: distress / self-harm phrases in the owner's own words get the FIXED card, never a model call.
+  const crisis = isPhotoTurn ? null : detectCrisis(body.text);
+  if (crisis) {
+    console.log(JSON.stringify({ op: "companion.crisis", via: "agent", category: crisis.category, rule: crisis.rule }));
+    const card = crisisCard(crisis.category, now);
+    return { reply: card.lines.join("\n"), actions: [], plan: [], crisis_card: card };
+  }
   const ctx = await loadContext(d, owner, now);
   if (body.context === "life") await loadLifeSnapshot(d, owner, ctx);
   // Habits that shape the turn: who the owner usually splits with, rounding, bill types never split.
@@ -428,10 +438,12 @@ export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelper
   if (body.text.trimStart().startsWith(PHOTO_PREFIX)) ctx.bill = analyzeBill(body.text.trimStart().slice(PHOTO_PREFIX.length), { noSplit: habits.noSplit });
 
   const memory = await agentMemory(d, owner, body.text);
+  // D-036: knowledge grounding: top facts for the owner's words (never for photo text), fenced as DATA.knowledge.
+  const knowledge = isPhotoTurn ? [] : retrieve(body.text, { today: ctx.today, app: body.context === "life" ? "lima" : "moma", screen: body.screen }).map((r) => r.fact);
   let lookups: unknown[] = [];
   let raw: unknown = null;
   for (let round = 0; round <= MAX_LOOKUP_ROUNDS; round++) {
-    const { messages, bytes } = buildAgentMessages(body.text, body.history ?? [], ctx, { auto: body.auto === true, previous: body.previous, memory, lookups });
+    const { messages, bytes } = buildAgentMessages(body.text, body.history ?? [], ctx, { auto: body.auto === true, previous: body.previous, memory, lookups, knowledge });
     raw = await callModel(d, h, owner, messages, bytes);
     const steps = Array.isArray((raw as { steps?: unknown })?.steps) ? ((raw as { steps: Record<string, unknown>[] }).steps) : [];
     if (round === MAX_LOOKUP_ROUNDS || !steps.some((s) => s?.do === "LOOKUP")) break;
@@ -444,6 +456,9 @@ export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelper
   ctx.untrusted = [...lookups, ...(isPhoto ? [body.text] : [])];
   ctx.followUp = Boolean(body.previous);
   const result = resolveAgentOutput(raw, ctx);
+  const cited = applyCitations(result.reply, knowledge);
+  result.reply = cited.text.replace(/\xB7/g, "-"); // owner rule: no middle dot in UI text
+  if (cited.citations.length) result.citations = cited.citations;
   // Remember the bill type on the pending split so a "không chia" answer can teach it.
   if (ctx.bill) for (const p of result.plan) if (p.do === "SPLIT_PENDING") p.purpose = ctx.bill.purpose;
   await afterAgentTurn(c, d, owner, body.text, raw, result.plan);
@@ -619,6 +634,39 @@ export async function routineMissedPush(gw: FinanceGateway, owner: string, now: 
   };
 }
 
+/**
+ * Records the chosen routine option(s) of a slot as expenses (push button, home chip, widget, Bơ's quick reply).
+ * Command ids are derived from (owner, day, slot, option), so the same tap twice records once. NOT_FOUND when the key
+ * is not one of the current options (the client cannot invent an item or an amount).
+ */
+export async function recordRoutine(gw: FinanceGateway, ctx: CommandContext, slot: "breakfast" | "lunch" | "dinner" | "missed", keys: string[], date: string | undefined, now: Date) {
+  const owner = ctx.ownerId;
+  const txs = await routineTxs(gw, owner, now);
+  const today = currentVnDate(now);
+  const missed = slot === "missed";
+  const day = date ?? (missed ? new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : today);
+  const options = missed ? missedDaily(txs, day, now) : routineOptions(txs, slot as Slot, now, { limit: 6 });
+  const wanted = keys.map((k) => k.replace(/-/g, " "));
+  const chosen = options.filter((o) => wanted.includes(o.key) || wanted.includes("all"));
+  if (!chosen.length) throw new DomainError("NOT_FOUND");
+  const accounts = ((await gw.readAccounts(owner)) as { id: string; archived?: boolean }[]).filter((a) => !a.archived);
+  const recorded: { tx_id: string; label: string; amount: number; command_id: string; undo: { ops: UndoOp[] } }[] = [];
+  for (const o of chosen) {
+    const account = accounts.find((a) => a.id === o.account_id) ?? accounts[0];
+    if (!account) throw new DomainError("NOT_FOUND");
+    const at = missed || day !== today ? new Date(Date.parse(`${day}T12:00:00+07:00`)).toISOString() : now.toISOString();
+    const commandId = await routineCommandId(owner, day, slot, o.key);
+    const command = {
+      command_id: commandId, command_type: "TX_CREATE" as const, schema_version: 1 as const,
+      payload: { kind: "EXPENSE" as const, account_id: account.id, amount: String(o.amount), effective_at: at, category_id: o.category_id, note: o.label, source: "AI" as const },
+    };
+    const hash = await sha256Hex(canonicalJson({ owner, command }));
+    const res = await gw.executeCommand(ctx, commandId, hash, command);
+    recorded.push({ tx_id: String(res.tx_id ?? ""), label: o.label, amount: o.amount, command_id: commandId, undo: { ops: [{ op: "REVERSE_TX", tx_id: String(res.tx_id ?? "") }] } });
+  }
+  return { recorded, message: `Đã ghi ${recorded.map((r) => optionText(r)).join(", ")}` };
+}
+
 export function registerAgentRoutes(app: Hono<any>, getDeps: (env: any) => AgentDeps, auth: (c: Context<any>, next: () => Promise<void>) => Promise<unknown>, h: AgentHelpers) {
   // The agent plans concrete commands from one sentence. It never writes: the app executes the returned commands
   // through the normal idempotent /v1/commands path (automatically for low-risk steps if the owner allows it).
@@ -655,32 +703,8 @@ export function registerAgentRoutes(app: Hono<any>, getDeps: (env: any) => Agent
     const body = RoutineRecord.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new DomainError("VALIDATION_FAILED");
     const owner = (c as any).get("owner") as string;
-    const now = new Date();
-    const txs = await routineTxs(d.gw, owner, now);
-    const today = currentVnDate(now);
-    const missed = body.data.slot === "missed";
-    const day = body.data.date ?? (missed ? new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : today);
-    const options = missed ? missedDaily(txs, day, now) : routineOptions(txs, body.data.slot as Slot, now, { limit: 6 });
-    const wanted = body.data.keys.map((k) => k.replace(/-/g, " "));
-    const chosen = options.filter((o) => wanted.includes(o.key) || wanted.includes("all"));
-    if (!chosen.length) throw new DomainError("NOT_FOUND");
-    const accounts = ((await d.gw.readAccounts(owner)) as { id: string; archived?: boolean }[]).filter((a) => !a.archived);
     const ctx: CommandContext = { ownerId: owner, sessionId: (c as any).get("session").sessionId, deviceId };
-    const recorded: { tx_id: string; label: string; amount: number; command_id: string; undo: { ops: UndoOp[] } }[] = [];
-    for (const o of chosen) {
-      const account = accounts.find((a) => a.id === o.account_id) ?? accounts[0];
-      if (!account) throw new DomainError("NOT_FOUND");
-      const at = missed || day !== today ? new Date(Date.parse(`${day}T12:00:00+07:00`)).toISOString() : now.toISOString();
-      const commandId = await routineCommandId(owner, day, body.data.slot, o.key);
-      const command = {
-        command_id: commandId, command_type: "TX_CREATE" as const, schema_version: 1 as const,
-        payload: { kind: "EXPENSE" as const, account_id: account.id, amount: String(o.amount), effective_at: at, category_id: o.category_id, note: o.label, source: "AI" as const },
-      };
-      const hash = await sha256Hex(canonicalJson({ owner, command }));
-      const res = await d.gw.executeCommand(ctx, commandId, hash, command);
-      recorded.push({ tx_id: String(res.tx_id ?? ""), label: o.label, amount: o.amount, command_id: commandId, undo: { ops: [{ op: "REVERSE_TX", tx_id: String(res.tx_id ?? "") }] } });
-    }
-    return ok(c, { recorded, message: `Đã ghi ${recorded.map((r) => optionText(r)).join(", ")}` });
+    return ok(c, await recordRoutine(d.gw, ctx, body.data.slot, body.data.keys, body.data.date, new Date()));
   });
 
   // "Hoàn tác" of an agent step: resolves current versions and runs the reverse commands (idempotent per step).

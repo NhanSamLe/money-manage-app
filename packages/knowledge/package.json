@@ -1,0 +1,12 @@
+{
+  "name": "@moma/knowledge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Curated, sourced knowledge pack that grounds the companion bot Bơ (MoMa + LiMa). No runtime dependencies.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "review": "node scripts/review.mjs"
+  }
+}

@@ -109,6 +109,8 @@ const learnedItem = z.object({
   value: z.string().trim().min(1).max(80),
 });
 const UNSAFE = /[{}<>`\\]|https?:|www\./i;
+/** Links / markup / braces: never stored as memory text (also used for the companion vent summary). */
+export const UNSAFE_TEXT = UNSAFE;
 export const PHOTO_PREFIX = "Ảnh hóa đơn/chuyển khoản:";
 
 /**

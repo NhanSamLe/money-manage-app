@@ -17,6 +17,11 @@ export const ReminderSettings = z.object({
   budget_pacing: z.object({ enabled: z.boolean() }),
   /** D-026: a new month without budgets gets last month's categories with habit-adjusted limits. */
   budget_auto: z.object({ enabled: z.boolean() }),
+  /**
+   * D-036: Bơ, the companion. quiet_from/quiet_to: Bơ only says "ngủ ngon" in this window (widgets show the sleepy
+   * state). save_vent_summary=false is the owner's "Không lưu tóm tắt tâm sự": not even a summary of a vent is kept.
+   */
+  companion: z.object({ enabled: z.boolean(), quiet_from: TIME, quiet_to: TIME, save_vent_summary: z.boolean() }),
 });
 export type ReminderSettings = z.infer<typeof ReminderSettings>;
 
@@ -30,6 +35,7 @@ export const ReminderSettingsPatch = z.object({
   budget_alerts: z.object({ enabled: z.boolean() }).partial().optional(),
   budget_pacing: z.object({ enabled: z.boolean() }).partial().optional(),
   budget_auto: z.object({ enabled: z.boolean() }).partial().optional(),
+  companion: z.object({ enabled: z.boolean(), quiet_from: TIME, quiet_to: TIME, save_vent_summary: z.boolean() }).partial().optional(),
 });
 export type ReminderSettingsPatch = z.infer<typeof ReminderSettingsPatch>;
 
@@ -46,6 +52,7 @@ export const DEFAULT_SETTINGS: ReminderSettings = {
   budget_alerts: { enabled: true },
   budget_pacing: { enabled: true },
   budget_auto: { enabled: true },
+  companion: { enabled: true, quiet_from: "23:00", quiet_to: "07:00", save_vent_summary: true },
 };
 
 function isObj(v: unknown): v is Record<string, unknown> {

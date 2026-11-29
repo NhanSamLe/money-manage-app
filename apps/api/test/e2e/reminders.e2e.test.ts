@@ -99,6 +99,8 @@ describe("reminders", () => {
       // D-026: pacing nudges and the monthly budget auto-apply (both on by default).
       budget_pacing: { enabled: true },
       budget_auto: { enabled: true },
+      // D-036: Bơ's quiet hours and the "Không lưu tóm tắt tâm sự" switch.
+      companion: { enabled: true, quiet_from: "23:00", quiet_to: "07:00", save_vent_summary: true },
     });
     const put = await call("PUT", "/v1/reminders/settings", { ...d.json.data, meals: { ...d.json.data.meals, lunch: { enabled: true, time: "12:30" } } });
     expect(put.status).toBe(200);

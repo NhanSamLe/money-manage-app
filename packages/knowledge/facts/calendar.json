@@ -1,0 +1,75 @@
+{
+  "domain": "calendar",
+  "facts": [
+    {
+      "id": "calendar.holidays.labour_code",
+      "domain": "calendar",
+      "tags": [
+        "ngày lễ",
+        "nghỉ lễ",
+        "tết",
+        "hưởng nguyên lương"
+      ],
+      "title_vi": "Ngày nghỉ lễ, Tết hưởng nguyên lương",
+      "text_vi": "Điều 112 Bộ luật Lao động 2019: người lao động được nghỉ 11 ngày lễ, Tết hưởng nguyên lương: Tết Dương lịch 1 ngày, Tết Âm lịch 5 ngày, Giỗ Tổ Hùng Vương (10/3 âm lịch) 1 ngày, 30/4 1 ngày, 1/5 1 ngày, Quốc khánh 2 ngày. Từ năm 2026 có thêm ngày 24/11 (Ngày Văn hóa Việt Nam).",
+      "numbers": {
+        "statutory_days": 11,
+        "tet_lunar_days": 5,
+        "national_day_days": 2
+      },
+      "applies_to": "Người lao động tại VN",
+      "kind": "law",
+      "source": {
+        "url": "https://tienphong.vn/nam-2026-co-26-ngay-nghi-le-post1812567.html",
+        "publisher": "Tiền Phong",
+        "title": "Năm 2026 có 26 ngày nghỉ lễ",
+        "published": "2026-01-13",
+        "checked": "2026-11-29",
+        "primary": "Bộ luật Lao động 2019, Điều 112"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Phân bổ ngày từng lễ theo Điều 112 (bài báo liệt kê các lễ); câu 24/11 lấy từ CafeF 02/10/2026.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "calendar.holidays.2026",
+      "domain": "calendar",
+      "tags": [
+        "lịch nghỉ 2026",
+        "tết bính ngọ",
+        "nghỉ bù",
+        "24/11"
+      ],
+      "title_vi": "Lịch nghỉ lễ năm 2026",
+      "text_vi": "2026: Tết Nguyên đán Bính Ngọ nghỉ liên tục 14/02-22/02; Giỗ Tổ 26/4 rơi vào Chủ nhật, nghỉ bù thứ Hai 27/4; 30/4-1/5 nghỉ 30/4-03/5 (nơi nghỉ thứ Bảy); Quốc khánh nghỉ 29/8-02/9 (công chức, có hoán đổi); Ngày Văn hóa Việt Nam nghỉ 1 ngày thứ Ba 24/11.",
+      "numbers": {},
+      "applies_to": "Năm 2026; khu vực tư nhân có thể khác về hoán đổi",
+      "kind": "law",
+      "source": {
+        "url": "https://tienphong.vn/nam-2026-co-26-ngay-nghi-le-post1812567.html",
+        "publisher": "Tiền Phong; CafeF (24/11)",
+        "title": "Năm 2026 có 26 ngày nghỉ lễ",
+        "published": "2026-01-13",
+        "checked": "2026-11-29",
+        "primary": "Công văn 10065/VPCP về ngày 24/11/2026"
+      },
+      "valid_from": "2026-01-01",
+      "valid_until": "2026-12-31",
+      "review_by": "2026-12-31",
+      "confidence": "high",
+      "confidence_note": "Mục hết hạn cuối năm; cần mục 2027 khi có thông báo.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

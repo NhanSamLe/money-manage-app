@@ -1,0 +1,344 @@
+{
+  "domain": "finance",
+  "facts": [
+    {
+      "id": "finance.pit.brackets_2026",
+      "domain": "finance",
+      "tags": [
+        "thuế thu nhập cá nhân",
+        "thuế tncn",
+        "biểu thuế",
+        "lương"
+      ],
+      "title_vi": "Biểu thuế TNCN từ tiền lương (kỳ tính thuế 2026)",
+      "text_vi": "Luật Thuế TNCN 109/2025/QH15: biểu thuế lũy tiến 5 bậc theo thu nhập tính thuế/tháng: đến 10 triệu 5%; trên 10-30 triệu 10%; trên 30-60 triệu 20%; trên 60-100 triệu 30%; trên 100 triệu 35%. Luật hiệu lực 01/7/2026, riêng phần tiền lương, tiền công của cá nhân cư trú áp dụng từ kỳ tính thuế năm 2026.",
+      "numbers": {
+        "brackets_million_vnd": [
+          10,
+          30,
+          60,
+          100
+        ],
+        "rates_percent": [
+          5,
+          10,
+          20,
+          30,
+          35
+        ]
+      },
+      "applies_to": "Cá nhân cư trú có thu nhập từ tiền lương, tiền công",
+      "kind": "law",
+      "source": {
+        "url": "https://www.ey.com/vi_vn/technical/tax/tax-and-law-updates/luat-thue-thu-nhap-ca-nhan-109-2025-qh15",
+        "publisher": "EY Việt Nam",
+        "title": "Luật Thuế thu nhập cá nhân 109/2025/QH15",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Luật 109/2025/QH15"
+      },
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Chi tiết thi hành chờ nghị định/thông tư hướng dẫn.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "finance.pit.family_deduction",
+      "domain": "finance",
+      "tags": [
+        "giảm trừ gia cảnh",
+        "người phụ thuộc",
+        "thuế tncn"
+      ],
+      "title_vi": "Giảm trừ gia cảnh từ 2026",
+      "text_vi": "Từ kỳ tính thuế 2026: giảm trừ cho bản thân người nộp thuế 15,5 triệu đồng/tháng (trước 11 triệu), mỗi người phụ thuộc 6,2 triệu đồng/tháng (trước 4,4 triệu). Quyết toán năm 2025 vẫn dùng mức cũ.",
+      "numbers": {
+        "self_vnd_month": 15500000,
+        "dependent_vnd_month": 6200000,
+        "old_self_vnd_month": 11000000,
+        "old_dependent_vnd_month": 4400000
+      },
+      "applies_to": "Cá nhân cư trú",
+      "kind": "law",
+      "source": {
+        "url": "https://www.ey.com/vi_vn/technical/tax/tax-and-law-updates/luat-thue-thu-nhap-ca-nhan-109-2025-qh15",
+        "publisher": "EY Việt Nam",
+        "title": "Luật Thuế thu nhập cá nhân 109/2025/QH15",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Nghị quyết 110/2025/UBTVQH15; Luật 109/2025/QH15"
+      },
+      "valid_from": "2026-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Câu 'quyết toán 2025 dùng mức cũ' lấy từ kết quả tìm kiếm (VnEconomy).",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "finance.social_insurance.rates",
+      "domain": "finance",
+      "tags": [
+        "bảo hiểm xã hội",
+        "bhxh",
+        "bhyt",
+        "bhtn",
+        "trích lương",
+        "lương hưu"
+      ],
+      "title_vi": "Tỷ lệ đóng bảo hiểm bắt buộc và điều kiện lương hưu",
+      "text_vi": "Người lao động đóng 10,5% tiền lương: BHXH 8%, BHYT 1,5%, BHTN 1%; người sử dụng lao động đóng 21,5%. Từ 01/7/2025 (Luật BHXH 2024), đủ tuổi nghỉ hưu và đóng BHXH bắt buộc từ đủ 15 năm là được hưởng lương hưu (trước đây 20 năm).",
+      "numbers": {
+        "employee_total_pct": 10.5,
+        "bhxh_pct": 8,
+        "bhyt_pct": 1.5,
+        "bhtn_pct": 1,
+        "employer_total_pct": 21.5,
+        "pension_min_years": 15
+      },
+      "applies_to": "Lao động Việt Nam có hợp đồng thuộc diện bắt buộc",
+      "kind": "law",
+      "source": {
+        "url": "https://tuoitre.vn/tu-hom-nay-1-7-nhung-quy-dinh-moi-ve-bao-hiem-xa-hoi-nguoi-dan-can-biet-20250630213936633.htm",
+        "publisher": "Tuổi Trẻ",
+        "title": "Từ hôm nay 1-7, những quy định mới về bảo hiểm xã hội người dân cần biết",
+        "published": "2025-07-01",
+        "checked": "2026-11-29",
+        "primary": "Luật BHXH 41/2024/QH15"
+      },
+      "valid_from": "2025-07-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "finance.base_salary_2026",
+      "domain": "finance",
+      "tags": [
+        "lương cơ sở",
+        "mức lương",
+        "bhyt hộ gia đình"
+      ],
+      "title_vi": "Lương cơ sở từ 01/7/2026",
+      "text_vi": "Lương cơ sở tăng từ 2,34 triệu lên 2,53 triệu đồng/tháng từ 01/7/2026 theo Nghị định 161/2026/NĐ-CP. Nhiều khoản (BHYT hộ gia đình, trợ cấp) tính theo mức này.",
+      "numbers": {
+        "vnd_month": 2530000,
+        "previous_vnd_month": 2340000
+      },
+      "applies_to": "Việt Nam",
+      "kind": "law",
+      "source": {
+        "url": "https://tuoitre.vn/plo/tu-1-7-muc-luong-co-so-tu-234-len-253-trieu-dongthang-post908832.html",
+        "publisher": "Pháp Luật TP.HCM / Tuổi Trẻ",
+        "title": "Từ 1-7, mức lương cơ sở từ 2,34 lên 2,53 triệu đồng/tháng",
+        "published": "2026-05-17",
+        "checked": "2026-11-29",
+        "primary": "Nghị định 161/2026/NĐ-CP"
+      },
+      "valid_from": "2026-07-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Câu 'nhiều khoản tính theo mức này' là diễn giải chung.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "finance.deposit_insurance_limit",
+      "domain": "finance",
+      "tags": [
+        "bảo hiểm tiền gửi",
+        "gửi tiết kiệm",
+        "ngân hàng phá sản",
+        "an toàn tiền gửi"
+      ],
+      "title_vi": "Hạn mức bảo hiểm tiền gửi",
+      "text_vi": "Theo Thông tư 05/2026/TT-NHNN, hạn mức chi trả bảo hiểm tiền gửi là 350 triệu đồng cho toàn bộ tiền gửi được bảo hiểm (gồm cả gốc và lãi) của một người tại một tổ chức tham gia bảo hiểm tiền gửi (trước đây 125 triệu đồng).",
+      "numbers": {
+        "limit_vnd": 350000000,
+        "previous_limit_vnd": 125000000
+      },
+      "applies_to": "Tiền gửi cá nhân tại tổ chức tham gia BHTG",
+      "kind": "law",
+      "source": {
+        "url": "https://www.vietnamplus.vn/chi-tra-bao-hiem-tien-gui-duoc-nang-han-muc-len-toi-da-350-trieu-dong-post1125278.vnp",
+        "publisher": "VietnamPlus",
+        "title": "Chi trả bảo hiểm tiền gửi được nâng hạn mức lên tối đa 350 triệu đồng",
+        "published": "2026-07-20",
+        "checked": "2026-11-29",
+        "primary": "Thông tư 05/2026/TT-NHNN; Luật Bảo hiểm tiền gửi 2025"
+      },
+      "valid_from": "2026-07-13",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Ngày hiệu lực 13/7/2026 chỉ thấy qua kết quả tìm kiếm (Thị trường Tài chính Tiền tệ).",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "finance.biometric_threshold",
+      "domain": "finance",
+      "tags": [
+        "sinh trắc học",
+        "chuyển khoản",
+        "ngân hàng",
+        "khuôn mặt",
+        "lừa đảo"
+      ],
+      "title_vi": "Khi nào chuyển khoản phải xác thực sinh trắc học",
+      "text_vi": "Theo Quyết định 2345/QĐ-NHNN, giao dịch trên thiết bị di động trên 10 triệu đồng/lần hoặc tổng trên 20 triệu đồng/ngày phải xác thực sinh trắc học. Ngân hàng không bao giờ gọi điện/nhắn tin nhờ 'hỗ trợ cập nhật sinh trắc học' qua đường link hay bắt gửi ảnh căn cước.",
+      "numbers": {
+        "per_tx_vnd": 10000000,
+        "per_day_vnd": 20000000
+      },
+      "applies_to": "Chuyển tiền qua app ngân hàng/ví",
+      "kind": "law",
+      "source": {
+        "url": "https://vnexpress.net/cong-kenh-nhan-dien-chuyen-tien-4761703.html",
+        "publisher": "VnExpress",
+        "title": "Cồng kềnh 'nhận diện chuyển tiền'",
+        "published": "2024-06-24",
+        "checked": "2026-11-29",
+        "primary": "Quyết định 2345/QĐ-NHNN (áp dụng từ 01/7/2024)"
+      },
+      "valid_from": "2024-07-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "Ngày áp dụng 01/7/2024 và câu cảnh báo lừa đảo lấy từ kết quả tìm kiếm (nhiều báo, SHB cảnh báo), không phải trang đã mở.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "finance.scam.patterns_2026",
+      "domain": "finance",
+      "tags": [
+        "lừa đảo",
+        "mạo danh công an",
+        "deepfake",
+        "việc nhẹ lương cao",
+        "otp",
+        "mã qr"
+      ],
+      "title_vi": "5 nhóm lừa đảo trên mạng phổ biến (2026)",
+      "text_vi": "Công an Hà Nội cảnh báo 25 kịch bản lừa đảo năm 2026, gồm 5 nhóm: (1) mạo danh công an, tòa án, ngân hàng, trường học, bệnh viện, điện lực để đòi thông tin, OTP, mật khẩu hoặc chuyển tiền; (2) dùng AI, deepfake giả hình/giọng người thân để vay tiền gấp; (3) đầu tư, tuyển dụng 'việc nhẹ lương cao', trả lãi nhỏ trước để dụ nạp tiền lớn; (4) mua bán online với biên lai giả, đòi đặt cọc; (5) gửi link, mã QR, ứng dụng lạ hoặc phần mềm điều khiển từ xa để chiếm tài khoản. Nguyên tắc: không đưa OTP/mật khẩu cho ai, xác minh người nhận trước khi chuyển tiền, báo công an gần nhất khi nghi ngờ.",
+      "numbers": {
+        "scenarios": 25,
+        "groups": 5
+      },
+      "applies_to": "Việt Nam",
+      "kind": "guideline",
+      "source": {
+        "url": "https://doanhnhan.baophapluat.vn/cong-an-ha-noi-canh-bao-nguoi-dan-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-7cc6172e.html",
+        "publisher": "Báo Pháp luật VN (dẫn Công an TP Hà Nội)",
+        "title": "Công an Hà Nội cảnh báo 25 kịch bản lừa đảo trên không gian mạng năm 2026",
+        "published": "2026-09-09",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-03-01",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "finance.emergency_fund.cfpb",
+      "domain": "finance",
+      "tags": [
+        "quỹ khẩn cấp",
+        "quỹ dự phòng",
+        "tiết kiệm",
+        "tiết kiệm tự động"
+      ],
+      "title_vi": "Xây quỹ khẩn cấp",
+      "text_vi": "Cục Bảo vệ Tài chính Người tiêu dùng Hoa Kỳ (CFPB): số tiền quỹ khẩn cấp tùy hoàn cảnh, hãy dựa vào các khoản chi bất ngờ thường gặp của chính mình; bắt đầu từ số nhỏ, đều đặn, tốt nhất là tự động; để quỹ ở nơi an toàn, rút được ngay và không dễ tiêu vào việc khác.",
+      "numbers": {},
+      "applies_to": "Nguyên tắc chung",
+      "kind": "guideline",
+      "source": {
+        "url": "https://www.consumerfinance.gov/an-essential-guide-to-building-an-emergency-fund/",
+        "publisher": "CFPB",
+        "title": "An essential guide to building an emergency fund",
+        "published": "2025-10-29",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "Nguồn Mỹ; mốc '1 tháng rồi 3-6 tháng chi thiết yếu' của MoMa là heuristic riêng, không lấy từ đây.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "finance.budget.50_30_20",
+      "domain": "finance",
+      "tags": [
+        "ngân sách",
+        "50/30/20",
+        "chi tiêu",
+        "phân bổ thu nhập"
+      ],
+      "title_vi": "Quy tắc 50/30/20",
+      "text_vi": "Quy tắc do Elizabeth Warren và Amelia Warren Tyagi phổ biến trong sách All Your Worth (2005): chia thu nhập sau thuế thành 50% thiết yếu, 30% mong muốn, 20% tiết kiệm và trả nợ. Đây là hướng dẫn, có thể điều chỉnh khi chi phí sống cao.",
+      "numbers": {
+        "needs_pct": 50,
+        "wants_pct": 30,
+        "savings_pct": 20
+      },
+      "applies_to": "Ngân sách cá nhân",
+      "kind": "heuristic",
+      "source": {
+        "url": "https://www.acorns.com/learn/saving/50-30-20-budget-rule/",
+        "publisher": "Acorns",
+        "title": "50/30/20 budget rule",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "medium",
+      "confidence_note": "Chỉ đọc qua kết quả tìm kiếm (Acorns, Fortune, Fox Business); các nguồn khớp nhau.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "domain": "emotional",
+  "facts": [
+    {
+      "id": "emotional.hotline.ngay_mai",
+      "domain": "emotional",
+      "tags": [
+        "đường dây nóng",
+        "trầm cảm",
+        "buồn",
+        "tâm lý",
+        "hỗ trợ"
+      ],
+      "title_vi": "Đường dây Ngày Mai",
+      "text_vi": "Đường dây nóng Ngày Mai: 096 306 1414, hỗ trợ cảm xúc miễn phí qua điện thoại (tình nguyện viên), tập trung vào trầm cảm và sức khỏe tâm thần, nhất là người trẻ và gia đình. Giờ trực: thứ Tư đến Chủ nhật, 13:00-20:30.",
+      "numbers": {
+        "phone": "0963061414",
+        "days": "T4-CN",
+        "open": "13:00",
+        "close": "20:30"
+      },
+      "applies_to": "Việt Nam",
+      "kind": "hotline",
+      "source": {
+        "url": "https://findahelpline.com/countries/vn",
+        "publisher": "Find A Helpline",
+        "title": "Helplines in Vietnam",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-02-28",
+      "confidence": "medium",
+      "confidence_note": "Danh bạ bên thứ ba; phải gọi thử xác minh trước khi phát hành.",
+      "safety": {
+        "medical": true,
+        "crisis": true,
+        "legal": false
+      }
+    },
+    {
+      "id": "emotional.hotline.111_child",
+      "domain": "emotional",
+      "tags": [
+        "đường dây nóng",
+        "trẻ em",
+        "bạo hành",
+        "111"
+      ],
+      "title_vi": "Tổng đài Quốc gia Bảo vệ Trẻ em 111",
+      "text_vi": "Tổng đài 111: miễn phí, bảo mật, 24/7, tiếng Việt; dành cho trẻ dưới 16 tuổi và người lớn lo lắng cho trẻ (xâm hại, bóc lột, cảm xúc, quan hệ gia đình, trường học).",
+      "numbers": {
+        "phone": "111",
+        "hours": "24/7"
+      },
+      "applies_to": "Việt Nam",
+      "kind": "hotline",
+      "source": {
+        "url": "https://findahelpline.com/countries/vn",
+        "publisher": "Find A Helpline",
+        "title": "Helplines in Vietnam",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-02-28",
+      "confidence": "medium",
+      "confidence_note": "Danh bạ bên thứ ba; tổng đài nhà nước nổi tiếng nhưng vẫn cần xác minh.",
+      "safety": {
+        "medical": false,
+        "crisis": true,
+        "legal": false
+      }
+    },
+    {
+      "id": "emotional.hotline.csaga",
+      "domain": "emotional",
+      "tags": [
+        "đường dây nóng",
+        "bạo lực",
+        "bạo lực giới",
+        "csaga"
+      ],
+      "title_vi": "Đường dây CSAGA hỗ trợ người bị bạo lực giới",
+      "text_vi": "CSAGA: 024 3333 5599, hằng ngày 8:00-21:00, miễn phí; tư vấn tâm lý, pháp lý và hỗ trợ xã hội cho người bị bạo lực giới.",
+      "numbers": {
+        "phone": "02433335599",
+        "open": "08:00",
+        "close": "21:00"
+      },
+      "applies_to": "Việt Nam",
+      "kind": "hotline",
+      "source": {
+        "url": "https://findahelpline.com/countries/vn",
+        "publisher": "Find A Helpline",
+        "title": "Helplines in Vietnam",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-02-28",
+      "confidence": "medium",
+      "confidence_note": "Danh bạ bên thứ ba; cần gọi xác minh.",
+      "safety": {
+        "medical": false,
+        "crisis": true,
+        "legal": false
+      }
+    },
+    {
+      "id": "emotional.hotline.peace_house",
+      "domain": "emotional",
+      "tags": [
+        "đường dây nóng",
+        "bạo lực gia đình",
+        "xâm hại",
+        "nơi tạm lánh"
+      ],
+      "title_vi": "Ngôi nhà Bình yên (Peace House)",
+      "text_vi": "Ngôi nhà Bình yên: 1900 969 680 (SMS +84 94 683 3380), hỗ trợ và tư vấn bảo mật 24/7 cho nạn nhân bạo lực gia đình, xâm hại, mua bán người; có nơi tạm lánh.",
+      "numbers": {
+        "phone": "1900969680",
+        "hours": "24/7"
+      },
+      "applies_to": "Việt Nam",
+      "kind": "hotline",
+      "source": {
+        "url": "https://findahelpline.com/countries/vn",
+        "publisher": "Find A Helpline",
+        "title": "Helplines in Vietnam",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-02-28",
+      "confidence": "medium",
+      "confidence_note": "Danh bạ ghi miễn phí, nhưng đầu số 1900 có thể tính cước; cần xác minh.",
+      "safety": {
+        "medical": false,
+        "crisis": true,
+        "legal": false
+      }
+    },
+    {
+      "id": "emotional.guideline.apa_chatbot",
+      "domain": "emotional",
+      "tags": [
+        "trợ lý",
+        "ai",
+        "giới hạn",
+        "chuyên gia tâm lý"
+      ],
+      "title_vi": "Giới hạn của trợ lý AI khi hỗ trợ cảm xúc",
+      "text_vi": "Khuyến cáo sức khỏe của Hiệp hội Tâm lý học Hoa Kỳ (APA, 11/2025): không dùng chatbot và ứng dụng wellness thay cho chăm sóc của chuyên gia sức khỏe tâm thần; cần ngăn sự lệ thuộc không lành mạnh; bảo vệ trẻ em, thanh thiếu niên và nhóm dễ tổn thương; chatbot không được tự nhận là chuyên gia có giấy phép.",
+      "numbers": {},
+      "applies_to": "Quy tắc hành vi của bot",
+      "kind": "guideline",
+      "source": {
+        "url": "https://www.news-medical.net/news/20251113/APA-urges-safeguards-for-using-AI-in-mental-health.aspx",
+        "publisher": "News-Medical (tin về APA Health Advisory)",
+        "title": "APA urges safeguards for using AI in mental health",
+        "published": "2025-11-13",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "medium",
+      "confidence_note": "Trang APA gốc không tải được nội dung; trích qua tin News-Medical.",
+      "safety": {
+        "medical": true,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "emotional.guideline.who_safe_messaging",
+      "domain": "emotional",
+      "tags": [
+        "tự tử",
+        "an toàn",
+        "cách nói chuyện",
+        "khủng hoảng"
+      ],
+      "title_vi": "Nguyên tắc nói chuyện an toàn về tự tử (WHO)",
+      "text_vi": "WHO và IASP (2023): cách nói về tự tử có thể giúp hoặc làm hại công tác phòng ngừa. Nên nêu nơi tìm trợ giúp và câu chuyện vượt qua khủng hoảng; không mô tả phương thức hay địa điểm.",
+      "numbers": {},
+      "applies_to": "Quy tắc hành vi của bot",
+      "kind": "guideline",
+      "source": {
+        "url": "https://www.who.int/publications/i/item/9789240076846",
+        "publisher": "WHO & IASP",
+        "title": "Preventing suicide: a resource for media professionals, update 2023",
+        "published": "2023-09-12",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "medium",
+      "confidence_note": "Trang WHO xác nhận câu đầu; danh sách nên/không nên chỉ thấy qua mục lục trong kết quả tìm kiếm, PDF chặn bot – cần đọc tay.",
+      "safety": {
+        "medical": true,
+        "crisis": true,
+        "legal": false
+      }
+    }
+  ]
+}

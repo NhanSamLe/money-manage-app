@@ -1,0 +1,299 @@
+{
+  "domain": "vehicle",
+  "facts": [
+    {
+      "id": "vehicle.honda.oil_interval",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "honda",
+        "thay nhớt",
+        "dầu máy",
+        "bảo dưỡng"
+      ],
+      "title_vi": "Chu kỳ thay dầu xe máy Honda (khuyến cáo chung)",
+      "text_vi": "Honda Việt Nam: sau 1.000 km đầu bắt buộc thay dầu; sau đó nên thay mỗi 6.000 km. Nếu đi trên 1.000 km/tháng nên rút ngắn chu kỳ. Lịch trong sổ hướng dẫn của đúng dòng xe luôn được ưu tiên.",
+      "numbers": {
+        "first_km": 1000,
+        "interval_km": 6000,
+        "heavy_use_km_per_month": 1000
+      },
+      "applies_to": "Xe máy Honda bán tại VN; mốc riêng từng dòng xem sổ HDSD",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://www.honda.com.vn/cau-hoi-thuong-gap",
+        "publisher": "Honda Việt Nam",
+        "title": "Câu hỏi thường gặp",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "medium",
+      "confidence_note": "FAQ chung của hãng; cao hơn nhiều so với mốc 1.500-2.000 km phổ biến ở cửa hàng. Trang dài, chỉ đọc 100.000 ký tự đầu.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      },
+      "note_vi": "Theo Honda VN. Cửa hàng thường khuyên thay sau 1.500 - 2.000 km. Khi bạn đã có lịch sử thay nhớt riêng, ưu tiên lịch sử đó."
+    },
+    {
+      "id": "vehicle.honda.coolant",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "honda",
+        "nước làm mát",
+        "két nước"
+      ],
+      "title_vi": "Nước làm mát xe máy Honda",
+      "text_vi": "Honda Việt Nam: kiểm tra nước làm mát sau mỗi 15.000 km hoặc 12 tháng; thay mới sau 30.000 km hoặc 36 tháng.",
+      "numbers": {
+        "check_km": 15000,
+        "check_months": 12,
+        "replace_km": 30000,
+        "replace_months": 36
+      },
+      "applies_to": "Xe Honda làm mát bằng dung dịch",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://www.honda.com.vn/cau-hoi-thuong-gap",
+        "publisher": "Honda Việt Nam",
+        "title": "Câu hỏi thường gặp",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "medium",
+      "confidence_note": "Đọc qua công cụ tóm tắt trang; khớp với sổ HDSD Winner R (thay nước làm mát 3 năm).",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "vehicle.honda.battery_idle",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "ắc quy",
+        "bình điện",
+        "để lâu không đi"
+      ],
+      "title_vi": "Giữ bình điện khi ít đi xe",
+      "text_vi": "Honda Việt Nam: nếu không dùng xe thường xuyên, nổ máy mỗi tuần một lần khoảng 10 phút để sạc bình; không để nổ cầm chừng quá lâu, nhất là xe làm mát bằng gió.",
+      "numbers": {
+        "times_per_week": 1,
+        "minutes": 10
+      },
+      "applies_to": "Xe máy Honda",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://www.honda.com.vn/cau-hoi-thuong-gap",
+        "publisher": "Honda Việt Nam",
+        "title": "Câu hỏi thường gặp",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "medium",
+      "confidence_note": "Đọc qua công cụ tóm tắt trang.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "vehicle.honda.warranty_activation",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "honda",
+        "bảo hành",
+        "my honda+",
+        "head"
+      ],
+      "title_vi": "Kích hoạt bảo hành xe Honda",
+      "text_vi": "Xe Honda sản xuất từ 01/01/2020 không còn sổ bảo hành giấy. Mua tại HEAD: hệ thống tự kích hoạt bảo hành sau 7 ngày. Mua ở nơi khác: tự kích hoạt trong ứng dụng My Honda+.",
+      "numbers": {
+        "auto_activation_days": 7
+      },
+      "applies_to": "Xe Honda sản xuất từ 01/01/2020",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://www.honda.com.vn/cau-hoi-thuong-gap",
+        "publisher": "Honda Việt Nam",
+        "title": "Câu hỏi thường gặp",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": "2020-01-01",
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "medium",
+      "confidence_note": "Đọc qua công cụ tóm tắt trang.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "vehicle.honda.winner_r.schedule",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "honda",
+        "winner r",
+        "lịch bảo dưỡng",
+        "xe côn tay"
+      ],
+      "title_vi": "Lịch bảo dưỡng Honda Winner R",
+      "text_vi": "Sổ HDSD Winner R: bảo dưỡng lần đầu ở 1.000 km, sau đó các mốc 6.000, 12.000, 18.000, 24.000, 30.000, 36.000 km rồi lặp lại; có mục kiểm tra hàng năm. Đi nhiều trong mưa, bụi thì bảo dưỡng lọc gió, thông hơi vách máy thường xuyên hơn.",
+      "numbers": {
+        "first_km": 1000,
+        "interval_km": 6000
+      },
+      "applies_to": "Honda Winner R (FS150F, FS150FA)",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://cdn.honda.com.vn/motorbike-manual/September2025/im0nZUX5oUFckKyXnVNi.pdf",
+        "publisher": "Honda Việt Nam",
+        "title": "Hướng dẫn sử dụng Winner R",
+        "published": "2025-09",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "high",
+      "confidence_note": "Ký hiệu kiểm tra/thay trong ma trận là hình vẽ, không trích được: không suy ra mốc thay lọc gió/bugi từ mục này.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "vehicle.honda.winner_r.fluids_chain",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "winner r",
+        "dầu phanh",
+        "nước làm mát",
+        "xích",
+        "sên"
+      ],
+      "title_vi": "Dầu phanh, nước làm mát, xích – Winner R",
+      "text_vi": "Sổ HDSD Winner R: thay dầu phanh 2 năm/lần; thay dung dịch làm mát 3 năm/lần; bôi trơn xích tải mỗi 1.000 km (bản FS150FA, xích có phớt O) hoặc mỗi 500 km (bản FS150F).",
+      "numbers": {
+        "brake_fluid_years": 2,
+        "coolant_years": 3,
+        "chain_lube_km_FS150FA": 1000,
+        "chain_lube_km_FS150F": 500
+      },
+      "applies_to": "Honda Winner R",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://cdn.honda.com.vn/motorbike-manual/September2025/im0nZUX5oUFckKyXnVNi.pdf",
+        "publisher": "Honda Việt Nam",
+        "title": "Hướng dẫn sử dụng Winner R",
+        "published": "2025-09",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "vehicle.honda.winner_r.tyre_oil_spec",
+      "domain": "vehicle",
+      "tags": [
+        "xe máy",
+        "winner r",
+        "lốp",
+        "gai lốp",
+        "áp suất lốp",
+        "loại dầu"
+      ],
+      "title_vi": "Lốp và loại dầu – Winner R",
+      "text_vi": "Sổ HDSD Winner R: độ sâu gai lốp tối thiểu trước 1,5 mm, sau 2,0 mm; áp suất lốp trước 200 kPa, sau 225 kPa; dầu máy 4 kỳ API SJ trở lên, JASO T 903 loại MA, độ nhớt SAE 10W-30.",
+      "numbers": {
+        "tread_front_mm": 1.5,
+        "tread_rear_mm": 2,
+        "pressure_front_kpa": 200,
+        "pressure_rear_kpa": 225
+      },
+      "applies_to": "Honda Winner R",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://cdn.honda.com.vn/motorbike-manual/September2025/im0nZUX5oUFckKyXnVNi.pdf",
+        "publisher": "Honda Việt Nam",
+        "title": "Hướng dẫn sử dụng Winner R",
+        "published": "2025-09",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "vehicle.toyota.service_interval",
+      "domain": "vehicle",
+      "tags": [
+        "ô tô",
+        "toyota",
+        "bảo dưỡng định kỳ",
+        "bảo hành"
+      ],
+      "title_vi": "Chu kỳ bảo dưỡng ô tô Toyota",
+      "text_vi": "Toyota Việt Nam khuyến nghị bảo dưỡng mỗi 6 tháng hoặc 5.000 km, tùy điều kiện nào đến trước; giữ đúng lịch tại đại lý chính hãng là điều kiện để được nối dài bảo hành theo các chương trình từ 2026.",
+      "numbers": {
+        "months": 6,
+        "km": 5000
+      },
+      "applies_to": "Xe Toyota tại VN",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://thuonghieucongluan.com.vn/toyota-viet-nam-cung-he-thong-dai-ly-trien-khai-chuong-trinh-khuyen-mai-thang-1-2026-a298400.html",
+        "publisher": "Thương hiệu & Công luận",
+        "title": "Toyota Việt Nam cùng hệ thống đại lý triển khai chương trình khuyến mãi tháng 1/2026",
+        "published": "2026-01-03",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "Tin báo trích khuyến nghị của hãng, không phải trang Toyota.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

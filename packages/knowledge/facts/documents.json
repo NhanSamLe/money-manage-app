@@ -1,0 +1,411 @@
+{
+  "domain": "documents",
+  "facts": [
+    {
+      "id": "documents.cancuoc.renew_ages",
+      "domain": "documents",
+      "tags": [
+        "căn cước",
+        "cccd",
+        "đổi thẻ",
+        "giấy tờ tùy thân"
+      ],
+      "title_vi": "Mốc tuổi phải đổi thẻ căn cước",
+      "text_vi": "Theo Điều 21 Luật Căn cước 2023, công dân phải đổi thẻ khi đủ 14, 25, 40 và 60 tuổi. Thẻ được cấp, đổi, cấp lại trong vòng 2 năm trước mốc tuổi thì dùng đến mốc tuổi đổi thẻ tiếp theo. Năm 2026 thuộc diện đổi: người sinh năm 2012, 2001, 1986, 1966.",
+      "numbers": {
+        "ages": [
+          14,
+          25,
+          40,
+          60
+        ],
+        "grace_years_before": 2
+      },
+      "applies_to": "Công dân Việt Nam",
+      "kind": "law",
+      "source": {
+        "url": "https://baoquocte.vn/4-do-tuoi-phai-doi-the-can-cuoc-trong-nam-2026-350421.html",
+        "publisher": "Báo Thế giới & Việt Nam",
+        "title": "4 độ tuổi phải đổi thẻ căn cước trong năm 2026",
+        "published": "2026-01-23",
+        "checked": "2026-11-29",
+        "primary": "Luật Căn cước 26/2023/QH15, Điều 21 (hiệu lực 01/7/2024)"
+      },
+      "valid_from": "2024-07-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Số hiệu luật và ngày hiệu lực lấy từ kết quả tìm kiếm (nhiều nguồn khớp), chưa mở văn bản gốc.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.gplx.validity",
+      "domain": "documents",
+      "tags": [
+        "gplx",
+        "bằng lái",
+        "giấy phép lái xe",
+        "thời hạn",
+        "hạng a1",
+        "hạng b"
+      ],
+      "title_vi": "Thời hạn giấy phép lái xe",
+      "text_vi": "Từ 01/01/2025 (Luật Trật tự, an toàn giao thông đường bộ 2024): hạng A1, A, B1 không thời hạn; hạng B và C1 có thời hạn 10 năm từ ngày cấp; hạng C, D1, D2, D, BE, C1E, CE, D1E, D2E, DE có thời hạn 5 năm. GPLX cấp trước đó tiếp tục dùng theo thời hạn ghi trên giấy.",
+      "numbers": {
+        "B_C1_years": 10,
+        "C_D_E_years": 5
+      },
+      "applies_to": "GPLX cấp từ 01/01/2025",
+      "kind": "law",
+      "source": {
+        "url": "https://luatvietnam.vn/tin-van-ban-moi/3-loai-giay-phep-lai-xe-khong-thoi-han-tu-01-01-2025-186-99355-article.html",
+        "publisher": "LuatVietnam",
+        "title": "3 loại giấy phép lái xe không thời hạn từ 01/01/2025",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Luật 36/2024/QH15, Điều 57"
+      },
+      "valid_from": "2025-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Câu về GPLX cũ lấy từ kết quả tìm kiếm.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.gplx.a1_definition",
+      "domain": "documents",
+      "tags": [
+        "gplx",
+        "hạng a1",
+        "xe máy",
+        "125cc",
+        "xe điện"
+      ],
+      "title_vi": "GPLX hạng A1 mới lái được xe gì",
+      "text_vi": "Từ 01/01/2025, hạng A1 cấp cho người lái mô tô hai bánh có dung tích xi-lanh đến 125 cm³ hoặc động cơ điện công suất đến 11 kW.",
+      "numbers": {
+        "max_cc": 125,
+        "max_kw": 11
+      },
+      "applies_to": "GPLX cấp từ 01/01/2025",
+      "kind": "law",
+      "source": {
+        "url": "https://luatvietnam.vn/giao-thong/luat-trat-tu-an-toan-giao-thong-duong-bo-2024-quy-dinh-nhu-the-nao-ve-giay-phep-lai-xe-hang-a1-863-100479-article.html",
+        "publisher": "LuatVietnam",
+        "title": "Luật TTATGTĐB 2024 quy định như thế nào về GPLX hạng A1?",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Luật 36/2024/QH15, Điều 57 k1-2"
+      },
+      "valid_from": "2025-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "Chỉ đọc qua trích đoạn kết quả tìm kiếm, chưa mở trang.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.gplx.points",
+      "domain": "documents",
+      "tags": [
+        "gplx",
+        "điểm bằng lái",
+        "trừ điểm",
+        "phục hồi điểm"
+      ],
+      "title_vi": "Điểm giấy phép lái xe",
+      "text_vi": "Từ 01/01/2025 mỗi GPLX có 12 điểm; vi phạm bị trừ 2-12 điểm. Bị trừ hết điểm thì không được lái loại xe của GPLX đó; sau ít nhất 6 tháng được kiểm tra kiến thức pháp luật để phục hồi đủ 12 điểm.",
+      "numbers": {
+        "points": 12,
+        "deduct_min": 2,
+        "deduct_max": 12,
+        "wait_months_after_zero": 6
+      },
+      "applies_to": "Mọi GPLX từ 01/01/2025",
+      "kind": "law",
+      "source": {
+        "url": "https://tienphong.vn/tu-112025-bang-lai-xe-se-co-12-diem-neu-bi-tru-het-diem-co-phai-thi-lai-post1695405.tpo",
+        "publisher": "Tiền Phong",
+        "title": "Từ 1/1/2025, bằng lái xe sẽ có 12 điểm",
+        "published": "2024-11-29",
+        "checked": "2026-11-29",
+        "primary": "Luật 36/2024/QH15, Điều 58"
+      },
+      "valid_from": "2025-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "Bài báo, chưa mở văn bản gốc. Quy tắc tự phục hồi sau 12 tháng không bị trừ chưa xác nhận nên không đưa vào.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.vehicle_sale.revoke_30d",
+      "domain": "documents",
+      "tags": [
+        "đăng ký xe",
+        "bán xe",
+        "sang tên",
+        "thu hồi biển số"
+      ],
+      "title_vi": "Bán xe: chủ cũ phải làm thu hồi trong 30 ngày",
+      "text_vi": "Khi bán, cho, tặng xe: chủ xe giữ lại chứng nhận đăng ký và biển số (không giao cho người mua), làm thủ tục thu hồi trong 30 ngày kể từ ngày làm giấy tờ chuyển quyền sở hữu. Chưa thu hồi xong thì người đứng tên vẫn chịu trách nhiệm chủ xe. Sau đó người mua mới đăng ký sang tên.",
+      "numbers": {
+        "deadline_days": 30
+      },
+      "applies_to": "Ô tô, xe máy đăng ký tại VN",
+      "kind": "law",
+      "source": {
+        "url": "https://lsvn.vn/cac-quy-dinh-ve-mua-ban-cho-tang-xe-cu-ma-nguoi-dan-can-luu-y-a180221.html",
+        "publisher": "Luật sư Việt Nam",
+        "title": "Các quy định về mua bán, cho tặng xe cũ mà người dân cần lưu ý",
+        "published": "2026-10-03",
+        "checked": "2026-11-29",
+        "primary": "Thông tư 79/2024/TT-BCA, Điều 6 k5, k7 (hiệu lực 01/01/2025)"
+      },
+      "valid_from": "2025-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "Có tin TT 37/2026/TT-BCA số hóa thủ tục từ 08/06/2026, chưa kiểm tra có đổi thời hạn không.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.car_inspection.cycle",
+      "domain": "documents",
+      "tags": [
+        "đăng kiểm",
+        "kiểm định",
+        "ô tô",
+        "chu kỳ"
+      ],
+      "title_vi": "Chu kỳ đăng kiểm ô tô cá nhân",
+      "text_vi": "Ô tô chở người đến 8 chỗ (không kể lái xe), không kinh doanh vận tải: chu kỳ đầu 36 tháng; định kỳ 24 tháng nếu sản xuất đến 7 năm, 12 tháng nếu trên 7 đến 20 năm, 6 tháng nếu trên 20 năm. Xe chưa qua sử dụng, năm sản xuất đến năm đề nghị dưới 2 năm được miễn kiểm định lần đầu.",
+      "numbers": {
+        "first_months": 36,
+        "age_le7_months": 24,
+        "age_7_20_months": 12,
+        "age_gt20_months": 6,
+        "new_car_exempt_years": 2
+      },
+      "applies_to": "Ô tô ≤ 8 chỗ không kinh doanh vận tải",
+      "kind": "law",
+      "source": {
+        "url": "https://luatvietnam.vn/linh-vuc-khac/chu-ky-dang-kiem-o-to-883-100507-article.html",
+        "publisher": "LuatVietnam",
+        "title": "Chu kỳ đăng kiểm ô tô từ 01/01/2025",
+        "published": "2024-12-29",
+        "checked": "2026-11-29",
+        "primary": "Thông tư 47/2024/TT-BGTVT, Phụ lục V; Điều 4 k3"
+      },
+      "valid_from": "2025-01-01",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "TT 47/2024 đã được sửa bởi 71/2025/TT-BXD và 24/2026/TT-BXD; chưa đối chiếu bảng chu kỳ sau sửa đổi.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.tnds.motorbike_premium",
+      "domain": "documents",
+      "tags": [
+        "bảo hiểm xe máy",
+        "tnds",
+        "bảo hiểm bắt buộc",
+        "phí"
+      ],
+      "title_vi": "Phí bảo hiểm TNDS bắt buộc xe máy",
+      "text_vi": "Theo Nghị định 67/2023/NĐ-CP, phí 1 năm chưa gồm 10% VAT: mô tô 2 bánh từ 50 cc trở xuống và xe máy điện 55.000 đồng; trên 50 cc 60.000 đồng (tức khoảng 60.500 và 66.000 đồng sau VAT). Mô tô 3 bánh 290.000 đồng.",
+      "numbers": {
+        "le50cc_vnd": 55000,
+        "electric_vnd": 55000,
+        "gt50cc_vnd": 60000,
+        "three_wheel_vnd": 290000,
+        "vat_percent": 10
+      },
+      "applies_to": "Chủ xe mô tô, xe máy tại VN",
+      "kind": "law",
+      "source": {
+        "url": "https://www.chubb.com/vn-vn/assurance/products/motorbike-ctpl.html",
+        "publisher": "Chubb Việt Nam",
+        "title": "Bảo hiểm bắt buộc TNDS xe máy",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Nghị định 67/2023/NĐ-CP, Phụ lục I"
+      },
+      "valid_from": "2023-09-06",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Số sau VAT là phép tính, không ghi trên trang.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.tnds.limits_term",
+      "domain": "documents",
+      "tags": [
+        "bảo hiểm xe máy",
+        "tnds",
+        "mức bồi thường",
+        "thời hạn bảo hiểm"
+      ],
+      "title_vi": "Mức bồi thường và thời hạn TNDS xe máy",
+      "text_vi": "Bảo hiểm TNDS bắt buộc xe máy bồi thường tối đa 150 triệu đồng/người/vụ cho thiệt hại sức khỏe, tính mạng và 50 triệu đồng/vụ cho thiệt hại tài sản. Xe máy có thể mua thời hạn từ 1 đến 3 năm.",
+      "numbers": {
+        "injury_max_vnd": 150000000,
+        "property_max_vnd": 50000000,
+        "term_years_min": 1,
+        "term_years_max": 3
+      },
+      "applies_to": "Xe mô tô, xe máy",
+      "kind": "law",
+      "source": {
+        "url": "https://www.chubb.com/vn-vn/assurance/products/motorbike-ctpl.html",
+        "publisher": "Chubb Việt Nam",
+        "title": "Bảo hiểm bắt buộc TNDS xe máy",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Nghị định 67/2023/NĐ-CP"
+      },
+      "valid_from": "2023-09-06",
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Thời hạn 1-3 năm lấy từ LuatVietnam (11/09/2023).",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.tnds.tt158_2026",
+      "domain": "documents",
+      "tags": [
+        "bảo hiểm xe máy",
+        "tnds",
+        "bỏ bảo hiểm xe máy",
+        "tin đồn"
+      ],
+      "title_vi": "Bãi bỏ Thông tư 04/2021 không bỏ bảo hiểm bắt buộc",
+      "text_vi": "Thông tư 158/2026/TT-BTC bãi bỏ toàn bộ Thông tư 04/2021/TT-BTC từ 15/12/2026, nhưng nghĩa vụ mua bảo hiểm TNDS bắt buộc của chủ xe vẫn còn theo Luật Kinh doanh bảo hiểm 08/2022/QH15 (Điều 8) và Nghị định 67/2023/NĐ-CP.",
+      "numbers": {},
+      "applies_to": "Chủ xe cơ giới",
+      "kind": "law",
+      "source": {
+        "url": "https://baolaocai.vn/bai-bo-thong-tu-04-ve-bao-hiem-xe-co-gioi-chu-xe-co-phai-mua-bao-hiem-bat-buoc-post913365.html",
+        "publisher": "Báo Lào Cai",
+        "title": "Bãi bỏ Thông tư 04 về bảo hiểm xe cơ giới, chủ xe có phải mua bảo hiểm bắt buộc?",
+        "published": "2026-11-02",
+        "checked": "2026-11-29"
+      },
+      "valid_from": "2026-12-15",
+      "valid_until": null,
+      "review_by": "2027-03-01",
+      "confidence": "medium",
+      "confidence_note": "Bài báo; chưa mở toàn văn TT 158/2026.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.passport.validity",
+      "domain": "documents",
+      "tags": [
+        "hộ chiếu",
+        "passport",
+        "thời hạn"
+      ],
+      "title_vi": "Thời hạn hộ chiếu phổ thông",
+      "text_vi": "Hộ chiếu phổ thông cấp cho công dân từ đủ 14 tuổi có giá trị 10 năm; dưới 14 tuổi 5 năm; hộ chiếu rút gọn tối đa 12 tháng (Điều 7 Luật Xuất cảnh, nhập cảnh của công dân Việt Nam 2019).",
+      "numbers": {
+        "adult_years": 10,
+        "child_years": 5,
+        "child_age_below": 14,
+        "short_max_months": 12
+      },
+      "applies_to": "Công dân Việt Nam",
+      "kind": "law",
+      "source": {
+        "url": "https://fptshop.com.vn/tin-tuc/danh-gia/ho-chieu-co-thoi-han-bao-lau-187709",
+        "publisher": "FPT Shop",
+        "title": "Hộ chiếu có thời hạn bao lâu?",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Luật 49/2019/QH14, Điều 7 k2"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "medium",
+      "confidence_note": "Nguồn thứ cấp trích nguyên văn Điều 7. Luật sửa đổi XNC hiệu lực 01/7/2026 chưa được mở.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "documents.rental_contract.notary",
+      "domain": "documents",
+      "tags": [
+        "hợp đồng thuê nhà",
+        "công chứng",
+        "thuê trọ"
+      ],
+      "title_vi": "Hợp đồng thuê nhà có cần công chứng?",
+      "text_vi": "Theo Điều 164 khoản 2 Luật Nhà ở 2023, hợp đồng thuê, mượn, ở nhờ, ủy quyền quản lý nhà ở không bắt buộc công chứng, chứng thực, trừ khi các bên có nhu cầu. Mua bán, thuê mua, tặng cho, đổi, góp vốn, thế chấp nhà ở thì phải công chứng hoặc chứng thực.",
+      "numbers": {},
+      "applies_to": "Nhà ở tại VN",
+      "kind": "law",
+      "source": {
+        "url": "https://hethongphapluat.com/luat-nha-o-2023/dieu-164",
+        "publisher": "Hệ thống pháp luật",
+        "title": "Điều 164 Luật Nhà ở 2023",
+        "published": null,
+        "checked": "2026-11-29",
+        "primary": "Luật Nhà ở 27/2023/QH15 (hiệu lực 01/8/2024)"
+      },
+      "valid_from": "2024-08-01",
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    }
+  ]
+}

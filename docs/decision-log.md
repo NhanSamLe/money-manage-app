@@ -549,3 +549,33 @@ Truy cập dữ liệu sử dụng (nếu bật), quyền Health Connect (từng
 **Hệ quả:** chủ sở hữu chạy `supabase/pending/apply-032.sql` (sau 001 - 031), triển khai Worker. Lượt bảo trì đầu tiên tự
 tính bù mọi tháng/quý/năm đã qua (24 tháng mỗi lượt, job GitHub Actions lặp tới khi xong).
 
+
+## D-036 — Bơ: bạn đồng hành chung của MoMa + LiMa, gói tri thức có nguồn, câu chuyện hằng ngày không AI, thẻ khủng hoảng cố định
+- **Bối cảnh (chủ sở hữu chốt):** bot tên **Bơ**, tinh nghịch, ấm áp, nhắc chi tiêu mà không làm chủ sở hữu thấy bị
+  mắng; một bot dùng chung cho hai app, trí nhớ chung. Tri thức nghiên cứu chỉ để AI dựa vào (chủ sở hữu không duyệt
+  từng mục). Chỉ gói miễn phí, AI tối thiểu, bảo mật là điều kiện phát hành.
+- **Gói tri thức `packages/knowledge/`:** `facts/<domain>.json` theo schema nghiên cứu (`schema.json`), khởi tạo từ 50
+  mục mẫu (giữ nguyên nguồn, không thêm số). `scripts/build.mjs` kiểm tra (schema, id trùng, hotline rà soát ≤ 3 tháng,
+  cấm link affiliate) rồi sinh `dist/pack.json` + chỉ mục BM25 (bỏ dấu, từ đơn + cặp từ) và
+  `apps/api/src/knowledge/pack.generated.ts` (Worker đóng gói sẵn, ~101 KB, bundle 275 KB gzip). Workflow
+  `knowledge-review.yml` (thứ Hai) kiểm tra và mở/cập nhật issue "Tri thức cần rà soát" cho mục còn ≤ 14 ngày tới
+  `review_by` (chỉ `gh` CLI, không thêm action bên thứ ba).
+- **Thay nhớt:** mặc định Honda VN 6.000 km, ghi "Theo Honda VN", kèm "cửa hàng thường khuyên 1.500 - 2.000 km"; có lịch
+  sử riêng thì ưu tiên lịch sử (`note_vi` của mục).
+- **Truy xuất:** `modules/knowledge/retrieve.ts`: BM25 + tăng điểm theo app và màn hình, lấy 3 - 5 mục, ẩn mục quá
+  `valid_until`. Mục được đưa vào khối DỮ LIỆU có rào (giữ M-01); bot phải ghi `[id]`, máy chủ bỏ mọi `[id]` không được
+  đưa; không có mục thì nói "mình chưa chắc"; không khẳng định y tế/pháp lý/thuế vượt quá mục. Gợi ý mua sắm chỉ loại
+  món + mức giá, không link affiliate.
+- **Câu chuyện hằng ngày (`modules/companion/engine.ts`):** luật + mẫu câu, **0 lời gọi AI**: sáng/trưa/tối/giờ yên lặng,
+  2 - 3 trả lời nhanh, đầu ra `{line, mood_state (12 trạng thái), quick_replies}`. `GET /v1/companion/now`,
+  `POST /v1/companion/reply` (ghi tâm trạng, bỏ bữa, tích thói quen, ghi món quen; món > 200.000 ₫ phải xác nhận).
+- **Khủng hoảng:** bộ lọc luật trên máy chủ chạy trước mọi lời gọi AI (chat Bơ và trợ lý). Trúng thì trả **thẻ cố định**:
+  115 + đường dây từ gói tri thức kèm nguồn, ngày kiểm tra, "nên gọi xác minh", đang mở hay không; không gọi AI.
+- **Tâm sự:** chữ chỉ gửi DeepSeek để trả lời lượt đó; chỉ lưu tóm tắt ≤ 120 ký tự (NOTE `tam su YYYY-MM-DD`), không bao
+  giờ lưu nguyên văn; cài đặt "Không lưu tóm tắt tâm sự" (`save_vent_summary=false`) tắt luôn tóm tắt. Chi tiết:
+  `docs/security/companion.md`. Hợp đồng API cho UI: `docs/api/companion.md`.
+- **Không SQL mới:** cài đặt của Bơ nằm trong tài liệu cài đặt nhắc việc (mục `companion`), tóm tắt dùng bảng ghi nhớ
+  (009). Không có migration 033.
+
+**Hệ quả:** chủ sở hữu gọi thử xác minh 4 số đường dây trước khi phát hành tính năng tâm sự; UI (MoMa + LiMa + widget)
+làm theo `docs/api/companion.md`.

@@ -1,0 +1,74 @@
+{
+  "domain": "places",
+  "facts": [
+    {
+      "id": "places.osm.nominatim_policy",
+      "domain": "places",
+      "tags": [
+        "nominatim",
+        "osm",
+        "tìm địa chỉ",
+        "giới hạn"
+      ],
+      "title_vi": "Chính sách dùng Nominatim công cộng",
+      "text_vi": "Nominatim (OSM Foundation): tối đa 1 request/giây tính chung cho cả ứng dụng; bắt buộc User-Agent hoặc Referer nhận diện ứng dụng; cấm tự hoàn thành (autocomplete); cấm geocoding hàng loạt và quét lưới; phải cache kết quả; ghi công theo ODbL.",
+      "numbers": {
+        "max_rps": 1
+      },
+      "applies_to": "Kỹ thuật – dịch vụ địa điểm",
+      "kind": "guideline",
+      "source": {
+        "url": "https://operations.osmfoundation.org/policies/nominatim/",
+        "publisher": "OpenStreetMap Foundation",
+        "title": "Nominatim Usage Policy",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Chính sách có thể đổi không báo trước.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": true
+      }
+    },
+    {
+      "id": "places.osm.overpass_fair_use",
+      "domain": "places",
+      "tags": [
+        "overpass",
+        "osm",
+        "tiệm sửa xe",
+        "giới hạn"
+      ],
+      "title_vi": "Giới hạn Overpass API công cộng",
+      "text_vi": "Overpass API công cộng: khoảng 10.000 truy vấn và 1 GB tải về mỗi ngày; quá slot trả 429, quá tải trả 504; không dùng làm backend cho ứng dụng phổ thông, nhu cầu lớn nên tự host hoặc dùng bản trích (planet dump). Ngày 29/11/2026 máy chủ chính trả 502 'at capacity'.",
+      "numbers": {
+        "queries_per_day": 10000,
+        "gb_per_day": 1
+      },
+      "applies_to": "Kỹ thuật – dịch vụ địa điểm",
+      "kind": "guideline",
+      "source": {
+        "url": "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html",
+        "publisher": "Overpass API User's Manual",
+        "title": "Commons",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-05-29",
+      "confidence": "high",
+      "confidence_note": "Phần 502 là kết quả probe thực tế.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

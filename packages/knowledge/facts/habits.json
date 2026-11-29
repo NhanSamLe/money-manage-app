@@ -1,0 +1,111 @@
+{
+  "domain": "habits",
+  "facts": [
+    {
+      "id": "habits.formation.lally",
+      "domain": "habits",
+      "tags": [
+        "thói quen",
+        "bao lâu",
+        "21 ngày",
+        "66 ngày",
+        "bỏ lỡ"
+      ],
+      "title_vi": "Mất bao lâu để hình thành thói quen",
+      "text_vi": "Nghiên cứu Lally và cộng sự (2010): trung bình 66 ngày để hành vi đạt mức tự động tối đa, dao động rất rộng từ 18 đến khoảng 254 ngày. Bỏ lỡ một lần không ảnh hưởng đáng kể; hành vi tập thể dục mất lâu hơn ăn uống khoảng 1,5 lần. Lặp lại trong cùng một bối cảnh giúp thói quen hình thành.",
+      "numbers": {
+        "mean_days": 66,
+        "range_min_days": 18,
+        "range_max_days": 254,
+        "exercise_multiplier": 1.5
+      },
+      "applies_to": "Thói quen hằng ngày đơn giản",
+      "kind": "research",
+      "source": {
+        "url": "https://bps.org.uk/research-digest/how-form-habit",
+        "publisher": "BPS Research Digest (Lally et al., EJSP 40(6):998-1009)",
+        "title": "How long does it take to form a habit?",
+        "published": "2010-10-06",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "254 ngày là ngoại suy vượt thời gian nghiên cứu 84 ngày.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "habits.implementation_intentions",
+      "domain": "habits",
+      "tags": [
+        "mục tiêu",
+        "khi thì",
+        "kế hoạch",
+        "if-then",
+        "trì hoãn"
+      ],
+      "title_vi": "Kế hoạch 'Khi... thì tôi sẽ...'",
+      "text_vi": "Ý định thực hiện là kế hoạch dạng 'nếu - thì' gắn một tình huống cụ thể (lúc nào, ở đâu) với hành động. Phân tích tổng hợp Gollwitzer & Sheeran (2006) trên 94 nghiên cứu cho thấy hiệu ứng vừa đến lớn lên việc đạt mục tiêu (d = 0,65).",
+      "numbers": {
+        "studies": 94,
+        "effect_size_d": 0.65
+      },
+      "applies_to": "Mục tiêu cá nhân",
+      "kind": "research",
+      "source": {
+        "url": "https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions",
+        "publisher": "US National Cancer Institute (Adv. Exp. Soc. Psychol. 38:69-119)",
+        "title": "Implementation Intentions",
+        "published": null,
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "Trang ghi không còn được bảo trì; số liệu là của bài 2006.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "habits.pomodoro.evidence",
+      "domain": "habits",
+      "tags": [
+        "pomodoro",
+        "tập trung",
+        "nghỉ giải lao",
+        "25 phút"
+      ],
+      "title_vi": "Pomodoro có hiệu quả không",
+      "text_vi": "Bằng chứng còn lẫn lộn: nghỉ theo lịch cố định giúp sinh viên thấy tập trung và có động lực hơn so với tự nghỉ (Biwer et al., 2023); nhưng một nghiên cứu năm 2025 thấy Pomodoro 25/5 làm mệt tăng nhanh hơn mà không khác về khối lượng việc hoàn thành. Nên coi là một lựa chọn, chọn độ dài phiên hợp với mình.",
+      "numbers": {},
+      "applies_to": "Học tập, làm việc trí óc",
+      "kind": "research",
+      "source": {
+        "url": "https://www.mdpi.com/2076-328X/15/7/861",
+        "publisher": "Behavioral Sciences 15(7):861 (Smits, Wenzel & de Bruin, 2025)",
+        "title": "So sánh nghỉ tự điều chỉnh, Pomodoro và Flowtime",
+        "published": "2025",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "low",
+      "confidence_note": "MDPI chặn bot (403); nội dung chỉ đọc qua kết quả tìm kiếm. Cần đọc tay tóm tắt bài trước khi dùng.",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

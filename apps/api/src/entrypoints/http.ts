@@ -35,6 +35,7 @@ import { registerNewsRoutes, type NewsKv } from "./routes-news";
 import { registerLifeRoutes } from "./routes-life";
 import { registerLifePhase2Routes } from "./routes-life-phase2";
 import { registerLifeMemoriesRoutes } from "./routes-life-memories";
+import { registerCompanionRoutes } from "./routes-companion";
 import { handleReceiptEmail, registerIntegrationRoutes, runCalendarSync, type EmailMessage } from "./routes-integrations";
 import { runLifeSweep } from "./routes-life-schedule";
 import { registerCollectRoutes, runCollectSweep } from "./routes-collect";
@@ -629,6 +630,7 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
   registerLifeRoutes(app, getDeps, auth, { reserveAi, getBucket: (env) => env?.ATTACHMENTS }); // LiMa: time blocks, to-dos, habits, quick logs, schedule, review (routes-life.ts)
   registerLifePhase2Routes(app, getDeps, auth); // LiMa phase 2: usage, health, mood, focus, energy, vault (routes-life-phase2.ts, D-033)
   registerLifeMemoriesRoutes(app, getDeps, auth, { reserveAi }); // LiMa memories: places, timeline, moments, summaries + compare (routes-life-memories.ts, D-035)
+  registerCompanionRoutes(app, getDeps, auth, { reserveAi, needDevice: (c) => needDevice(c as never) }); // Bơ: daily lines, quick replies, chat / tâm sự, crisis card (routes-companion.ts, D-036)
   registerIntegrationRoutes(app, getDeps, auth, { reserveAi, secretKey: (env) => (env as { INTEGRATIONS_KEY?: string } | undefined)?.INTEGRATIONS_KEY, kv: (env) => (env as { NEWS?: NewsKv } | undefined)?.NEWS }); // geofence, iCal, timetable, weather, lunar, receipts, replies (routes-integrations.ts)
 
   return app;

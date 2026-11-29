@@ -1,0 +1,42 @@
+{
+  "domain": "device",
+  "facts": [
+    {
+      "id": "device.iphone.charge_limit",
+      "domain": "device",
+      "tags": [
+        "điện thoại",
+        "iphone",
+        "pin",
+        "sạc",
+        "chai pin"
+      ],
+      "title_vi": "Giới hạn sạc pin iPhone",
+      "text_vi": "Apple: tuổi hóa học của pin phụ thuộc lịch sử nhiệt độ và cách sạc. iPhone cho đặt giới hạn sạc từ 80% đến 100% (bước 5%); Sạc pin được tối ưu hóa có thể hoãn sạc quá 80% để giảm thời gian pin ở mức đầy. Tắt tối ưu có thể làm pin hao mòn nhanh hơn.",
+      "numbers": {
+        "limit_min_percent": 80,
+        "limit_max_percent": 100,
+        "step_percent": 5
+      },
+      "applies_to": "iPhone có tính năng Charge Limit",
+      "kind": "manufacturer",
+      "source": {
+        "url": "https://support.apple.com/en-us/108055",
+        "publisher": "Apple",
+        "title": "About Charge Limit and Optimized Battery Charging on iPhone",
+        "published": "2025-12-08",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2027-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": false,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

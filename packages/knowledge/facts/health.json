@@ -1,0 +1,109 @@
+{
+  "domain": "health",
+  "facts": [
+    {
+      "id": "health.sleep.duration",
+      "domain": "health",
+      "tags": [
+        "ngủ",
+        "giấc ngủ",
+        "mấy tiếng",
+        "thiếu ngủ"
+      ],
+      "title_vi": "Người lớn nên ngủ bao lâu",
+      "text_vi": "Khuyến nghị đồng thuận của Viện Hàn lâm Y học Giấc ngủ Hoa Kỳ (AASM) và Hội Nghiên cứu Giấc ngủ (SRS): người lớn nên ngủ từ 7 giờ trở lên mỗi đêm một cách đều đặn. Ngủ hơn 9 giờ có thể phù hợp với người trẻ, người đang bù thiếu ngủ hoặc đang ốm.",
+      "numbers": {
+        "min_hours": 7,
+        "upper_note_hours": 9
+      },
+      "applies_to": "Người lớn 18-60 tuổi khỏe mạnh",
+      "kind": "guideline",
+      "source": {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/",
+        "publisher": "AASM & SRS (SLEEP 2015;38(6):843-844)",
+        "title": "Recommended Amount of Sleep for a Healthy Adult",
+        "published": "2015-06",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "",
+      "safety": {
+        "medical": true,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "health.activity.who_adult",
+      "domain": "health",
+      "tags": [
+        "vận động",
+        "tập thể dục",
+        "đi bộ",
+        "ngồi lâu"
+      ],
+      "title_vi": "Vận động tối thiểu cho người lớn (WHO)",
+      "text_vi": "WHO: người lớn nên có ít nhất 150 phút hoạt động thể lực cường độ vừa mỗi tuần; mọi lứa tuổi nên hạn chế thời gian ngồi yên; tập tăng cường cơ có lợi cho mọi người.",
+      "numbers": {
+        "moderate_min_per_week": 150
+      },
+      "applies_to": "Người lớn",
+      "kind": "guideline",
+      "source": {
+        "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+        "publisher": "WHO",
+        "title": "Physical activity – fact sheet",
+        "published": "2026-11-04",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "Trang không nêu mốc 300 phút / 75 phút cường độ cao nên không đưa vào.",
+      "safety": {
+        "medical": true,
+        "crisis": false,
+        "legal": false
+      }
+    },
+    {
+      "id": "health.hydration.efsa",
+      "domain": "health",
+      "tags": [
+        "uống nước",
+        "nước",
+        "bao nhiêu lít"
+      ],
+      "title_vi": "Lượng nước mỗi ngày",
+      "text_vi": "Cơ quan An toàn Thực phẩm châu Âu (EFSA) đặt mức nước đủ (tổng từ mọi nguồn, gồm cả thức ăn) là 2,5 lít/ngày cho nam và 2,0 lít/ngày cho nữ; thức ăn thường đóng góp khoảng 20%. Trời nóng, vận động nhiều cần hơn; người bệnh thận, tim nên hỏi bác sĩ.",
+      "numbers": {
+        "men_l": 2.5,
+        "women_l": 2,
+        "from_food_pct": 20
+      },
+      "applies_to": "Người lớn (từ 14 tuổi)",
+      "kind": "guideline",
+      "source": {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4472938/",
+        "publisher": "Eur J Nutr 2015;54(Suppl 2):35-43 (trích EFSA 2010)",
+        "title": "Total fluid intake and its determinants",
+        "published": "2015",
+        "checked": "2026-11-29"
+      },
+      "valid_from": null,
+      "valid_until": null,
+      "review_by": "2028-11-29",
+      "confidence": "high",
+      "confidence_note": "Trích EFSA qua bài báo khoa học, chưa mở ý kiến gốc của EFSA. Câu về bệnh thận/tim là lời khuyên an toàn của app.",
+      "safety": {
+        "medical": true,
+        "crisis": false,
+        "legal": false
+      }
+    }
+  ]
+}

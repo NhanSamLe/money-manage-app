@@ -68,6 +68,9 @@ export function ownerRateRule(method: string, path: string): RateRule | null {
   if (path === "/v1/commands") return { group: "commands", limit: 120, windowSeconds: 60 };
   // D-035: multi-year comparisons and timeline pages are the heaviest reads of LiMa (bounded per call, limited per owner).
   if (/^\/v1\/life\/(compare|summary|summaries|timeline|places\/sync)\/?$/.test(path)) return { group: "life-heavy", limit: 60, windowSeconds: 60 };
+  // D-036 Bơ: chat calls the AI (shares the AI budget); the daily line and quick replies are cheap reads / log writes.
+  if (path === "/v1/companion/chat") return { group: "ai", limit: 30, windowSeconds: 60 };
+  if (path.startsWith("/v1/companion/")) return method === "GET" ? { group: "companion-read", limit: 60, windowSeconds: 60 } : { group: "companion", limit: 60, windowSeconds: 60 };
   if (path.startsWith("/v1/ai/") || path === "/v1/life/agent" || path === "/v1/life/schedule") {
     return method === "GET" ? { group: "ai-read", limit: 120, windowSeconds: 60 } : { group: "ai", limit: 30, windowSeconds: 60 };
   }
