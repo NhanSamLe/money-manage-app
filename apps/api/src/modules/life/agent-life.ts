@@ -12,8 +12,9 @@ export interface LifeSnapshot {
 }
 
 export const LIFE_PROMPT = [
-  '- LIFE (lịch trình, việc cần làm, thói quen của app LiMa): {"do":"LIFE","op":"EVENT|MOVE|DONE|SKIP|TASK|TASK_DONE|HABIT|HABIT_CHECK|LOG|SCHEDULE|REVIEW|GOAL", ...}:',
+  '- LIFE (lịch trình, việc cần làm, thói quen của app LiMa): {"do":"LIFE","op":"EVENT|MOVE|DONE|SKIP|TASK|TASK_DONE|HABIT|HABIT_CHECK|LOG|SCHEDULE|REVIEW|GOAL|AGENDA|PLACES|TIMELINE|RECAP|COMPARE", ...}:',
   '  EVENT {"title","kind":"WORK|STUDY|MEAL|COMMUTE|REST|SPORT|SLEEP|SOCIAL|OTHER","date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM hoặc null","place":"hoặc null"}; MOVE/DONE/SKIP {"event":"id trong DATA.life.events", MOVE thêm "date","start","end"}; TASK {"title","due":"YYYY-MM-DD hoặc null","priority":1|2|3}; TASK_DONE {"task":"id"}; HABIT {"name","kind","target":số lần,"period":"DAY|WEEK"}; HABIT_CHECK {"habit":"id","count":số hoặc null}; LOG {"text":"câu nhật ký nguyên văn"} khi người dùng kể việc đã/đang làm ("12h ăn cơm", "về nhà học 1 tiếng"); SCHEDULE {"text":"yêu cầu xếp lịch","date":"YYYY-MM-DD"} khi người dùng nhờ xếp/lên lịch cả ngày; REVIEW {} khi muốn tổng kết tuần; AGENDA {"when":"nguyên văn cụm thời gian người dùng nói, vd thứ 5, tối thứ 7, tháng sau, 15/12"} khi hỏi có bận/rảnh không, có lịch gì, tháng sau có việc gì (hệ thống tự tra lịch, bạn KHÔNG tự trả lời; hỏi rảnh để đi chơi/nhậu thì thêm bước PLAN_EVENT save=false để dự toán tiền); GOAL {"title","area":"STUDY|HEALTH|CAREER|LIFE","target_date":"YYYY-MM-DD hoặc null"}.',
+  '  Kỷ niệm (CHỈ ĐỌC, hệ thống tự tra và trả số liệu; bạn KHÔNG tự tính hay bịa số): PLACES {"q":"tên nơi hoặc null","kind":"FOOD|CAFE|SHOP|WORK|SCHOOL|HOME|TRAVEL|OTHER hoặc null","from":"YYYY-MM-DD hoặc null","to":"YYYY-MM-DD hoặc null"} khi hỏi đã đến đâu, quán nào hay đến, chi bao nhiêu ở đó; TIMELINE {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"} khi hỏi hôm đó/tuần đó đã đi đâu, làm gì (tối đa 31 ngày); RECAP {"period_kind":"MONTH|QUARTER|YEAR","period":"2026 hoặc 2026-Q4 hoặc 2026-11"} khi muốn tổng kết tháng/quý/năm; COMPARE {"period_kind","period","with":"số năm trước, vd 1 hoặc 1,2,3; hoặc kỳ cụ thể, vd 2023,2020"} khi muốn so sánh hiện tại với trước đây ("so sánh năm nay với 3 năm trước" → period_kind YEAR, period năm nay, with "3").',
   "DATA.app cho biết người dùng đang ở app nào: \"life\" là LiMa (ưu tiên lịch trình, thói quen, sức khỏe, học tập; DATA.life có lịch hôm nay/mai, việc chưa xong, thói quen) — vẫn ghi tiền được nếu người dùng nói về tiền. Không có DATA.app là MoMa (tài chính).",
 ].join("\n");
 
@@ -24,7 +25,40 @@ type Ctx = { today: string; app?: "money" | "life"; life?: LifeSnapshot };
 type Action =
   | { id: string; type: "CALL"; risk: "low" | "high"; title: string; lines: string[]; call: { method: "POST" | "DELETE"; path: string; body?: Record<string, unknown> }; undo_call?: { method: "POST" | "DELETE"; path: string; body?: Record<string, unknown> } }
   | { id: string; type: "ASK"; question: string }
-  | { id: string; type: "ANSWER"; what: "AGENDA"; data: unknown; when: string };
+  | { id: string; type: "ANSWER"; what: "AGENDA"; data: unknown; when: string }
+  | { id: string; type: "ANSWER"; what: MemoryWhat; data: unknown; params: Record<string, string> };
+
+/** Read-only memory lookups answered by the server (routes-agent.ts enrichMemories); never executable. */
+export const MEMORY_WHATS = ["PLACES", "TIMELINE", "RECAP", "COMPARE"] as const;
+export type MemoryWhat = (typeof MEMORY_WHATS)[number];
+const PERIOD_KIND_RE = /^(MONTH|QUARTER|YEAR)$/;
+const PLACE_KIND_RE = /^(FOOD|CAFE|SHOP|WORK|SCHOOL|HOME|TRAVEL|OTHER)$/;
+const PERIOD_RE = /^\d{4}(-(Q[1-4]|0[1-9]|1[0-2]))?$/;
+const WITH_RE = /^\d{1,4}(-(Q[1-4]|0[1-9]|1[0-2]))?(,\d{1,4}(-(Q[1-4]|0[1-9]|1[0-2]))?){0,9}$/;
+
+/** Validated parameters of a memory lookup step (bad values dropped, the server fills defaults). */
+export function memoryParams(op: MemoryWhat, s: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  const put = (k: string, v: unknown, re: RegExp) => {
+    const t = typeof v === "number" ? String(v) : typeof v === "string" ? v.trim().toUpperCase() : "";
+    if (t && re.test(t)) out[k] = t;
+  };
+  if (op === "PLACES") {
+    const q = str(s.q, 80);
+    if (q) out.q = q;
+    put("kind", s.kind, PLACE_KIND_RE);
+  }
+  if (op === "PLACES" || op === "TIMELINE") {
+    put("from", s.from, DATE);
+    put("to", s.to, DATE);
+  }
+  if (op === "RECAP" || op === "COMPARE") {
+    put("kind", s.period_kind ?? s.kind, PERIOD_KIND_RE);
+    put("period", s.period, PERIOD_RE);
+    if (op === "COMPARE") put("with", typeof s.with === "string" ? s.with.replace(/\s+/g, "") : Array.isArray(s.with) ? s.with.join(",") : s.with, WITH_RE);
+  }
+  return out;
+}
 
 /** Compact life data for the model (today + tomorrow blocks, open to-dos, habits). */
 export function lifeBrief(l: LifeSnapshot | undefined) {
@@ -145,6 +179,11 @@ export function lifeAction(s: Record<string, unknown>, id: string, ctx: Ctx, new
     }
     case "REVIEW":
       return call("Tổng kết tuần", [], "POST", "/life/review", {});
+    case "PLACES":
+    case "TIMELINE":
+    case "RECAP":
+    case "COMPARE":
+      return { id, type: "ANSWER", what: op, data: null, params: memoryParams(op, s) };
     case "GOAL": {
       const title = str(s.title, 120);
       if (!title) return ask("Mục tiêu của bạn là gì?");

@@ -20,6 +20,7 @@ select m.n as migration,
     ('028', exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'pf_private' and p.proname = 'flow_class')),
     ('029', to_regclass('public.lf_usage_day') is not null),
     ('030', exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'pf_private' and p.proname = 'tx_json')),
-    ('031', exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'pf_private' and p.proname = 'tx_link'))
+    ('031', exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'pf_private' and p.proname = 'tx_link')),
+    ('032', to_regclass('public.lf_period_summary') is not null)
   ) as m(n, ok)
  order by m.n;

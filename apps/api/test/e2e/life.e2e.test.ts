@@ -130,11 +130,13 @@ describe("LiMa", () => {
     expect((await call("POST", "/v1/life/goals", { id: U(50), title: "IELTS 7.0", area: "STUDY", target_date: "2027-06-30" })).json.data).toMatchObject({ area: "STUDY", done: false });
     expect(((await call("GET", "/v1/life/goals")).json.data as any[]).map((g) => g.title)).toEqual(["IELTS 7.0"]);
     const pol = await h.db.query("select tbl, action from pf_private.retention_policy where tbl like 'lf_%' order by tbl");
-    expect(pol.rows.map((r: any) => `${r.tbl}:${r.action}`)).toEqual([
+    expect(pol.rows.map((r: any) => `${r.tbl}:${r.action}`).sort()).toEqual([
       "lf_checkin:DELETE", "lf_day:DELETE", "lf_event:DELETE", "lf_focus:DELETE", "lf_habit_log:DELETE", "lf_health_day:DELETE", "lf_journal:KEEP",
       "lf_log:DELETE", "lf_mood:DELETE", "lf_review:KEEP", "lf_task:DELETE", "lf_task_carry:DELETE", "lf_usage_day:DELETE", "lf_vault_item:DELETE",
       "lf_vault_key:KEEP", // migration 029 (D-033)
-    ]);
+      // migration 032 (D-035): memories are compact and kept
+      "lf_moment:KEEP", "lf_period_summary:KEEP", "lf_place:KEEP", "lf_place_link:KEEP", "lf_place_month:KEEP", "lf_place_tx:KEEP",
+    ].sort());
   });
 });
 

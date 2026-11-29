@@ -120,6 +120,30 @@ Supabase, AI/LLM), AI tự chỉnh theo câu hỏi/học tập của chủ sở 
 Mục "Học hôm nay": 1 khái niệm/mẹo ngắn gắn với chủ đề đang học (có link tài liệu chính thức) — cũng là tin tức, hết hạn
 48 giờ trừ khi chủ sở hữu bấm "Lưu" (khi đó lưu tiêu đề + 2 câu + link vào sổ tay học tập của LiMa).
 
+## 4e. Kỷ niệm: nơi đã đến, dòng thời gian, khoảnh khắc, tổng kết và so sánh nhiều năm (D-035, migration 032)
+
+```
+ check-in / geofence ─┐                    ┌─ lf_place (1 dòng/nơi, giữ mãi)
+ chi tiêu MoMa ±60 ph ─┼─ đồng bộ có giới hạn ┼─ lf_place_month (ngày đã đến, mặt nạ 31 bit/tháng, giữ mãi)
+ (pf_tx, con trỏ)      │  (khi check-in, khi   ├─ lf_place_tx (chi tiêu gắn với nơi), lf_place_link (bí danh, nơi chi)
+                       ┘   mở danh sách, đêm)  │
+ khoảnh khắc (bản mã) ──────────────────────── lf_moment (chỉ bản mã + ngày/giờ/nơi; ảnh ở lại điện thoại)
+ bảo trì đêm: pf_lifecycle_run = [đồng bộ nơi → tổng kết tháng/quý/năm] → rồi mới xóa dữ liệu thô theo hạn
+                                                 └─ lf_period_summary (giữ mãi) ─→ /v1/life/compare (luật, không AI)
+```
+
+- **Dữ liệu thô có hạn, tổng kết giữ mãi:** check-in 2 năm, sức khỏe/tâm trạng 2 năm, dùng điện thoại/tập trung 13
+  tháng; tổng kết tháng được tính ngay khi tháng khóa sổ, trước mọi lần xóa (việc xóa các bảng nguồn bị hoãn khi tổng kết
+  còn tồn đọng). Quý/năm cộng từ các tháng. Vì vậy so sánh với 6 (hay 20) năm trước chỉ đọc các dòng tổng kết nhỏ.
+- **Phần bền tính lại trực tiếp:** nơi (mặt nạ ngày), khoảnh khắc và sổ cái MoMa không bao giờ bị xóa nên mỗi lần đọc đều
+  tính lại (sửa tên, gộp nơi, giao dịch ghi muộn đều phản ánh đúng); phần thô (ngủ, bước chân, tâm trạng, check-in, tập
+  trung, thói quen, điện thoại) đọc từ tổng kết tháng đã lưu. Chỉ số không chắc chắn đầy đủ = "chưa có dữ liệu".
+- **Riêng tư:** khoảnh khắc mã hóa đầu-cuối bằng khóa nhật ký; ảnh không bao giờ rời điện thoại (sao lưu bằng tệp mã hóa
+  do chủ sở hữu tự giữ). AI chỉ thấy số tổng hợp + tên nơi/danh mục (dữ liệu có rào), chỉ khi chủ sở hữu bấm tổng kết AI.
+- **Chi phí:** không thêm cron; mọi việc chạy trong job bảo trì có sẵn và trong các lần gọi API. Đồng bộ mỗi lần ≤ 300
+  bản ghi (API) / 1.000 (bảo trì); tổng kết ≤ 24 tháng mỗi lượt.
+- Hợp đồng API: `docs/api/life-memories.md`.
+
 ## 5. Lộ trình đề xuất
 
 1. **MoMa 1.2.0** (đang hoàn tất), **Kế hoạch & Dự toán** (đang làm).

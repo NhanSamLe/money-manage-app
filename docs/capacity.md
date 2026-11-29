@@ -27,6 +27,7 @@ Bảng mới (4Life `lf_*`, tri thức `kn_*`) chỉ cần thêm một dòng ch�
 | `pf_push_log` (khóa chống gửi trùng) | Xóa | 90 ngày | Khóa dài nhất theo tháng |
 | `pf_notification` đã đọc | Xóa | 120 ngày | Chưa đọc thì giữ; vẫn giới hạn 500 mục |
 | `pf_job` DONE/DEAD, `pf_rate_limit` hết hạn, `pf_reminder_skip`, nhận xét theo ngày, đề xuất mục tiêu đã bỏ qua | Xóa | 14–180 ngày | Hết tác dụng |
+| Kỷ niệm LiMa: nơi đã đến, ngày đến theo tháng, chi tiêu gắn nơi, khoảnh khắc (bản mã), tổng kết tháng/quý/năm (migration 032) | **Giữ mãi** | — | Gọn (~1 MB/năm); tổng kết được tính TRƯỚC khi xóa dữ liệu thô nên so sánh nhiều năm không cần dữ liệu thô |
 | `kn_item` (tri thức, tương lai) | Xóa | khi `valid_until` qua | Dữ liệu thô không bao giờ vào DB |
 | Ảnh R2 không còn dòng nào trỏ tới | Xóa | > 1 ngày | Quét mồ côi theo trang, tối đa 15 lần xóa/trang |
 
@@ -115,3 +116,24 @@ giờ thấp điểm; gấp đôi giờ cao điểm (01–04 và 06–10 UTC = 0
 
 Dùng rất nhiều (50 lượt chat/ngày, nhiều giờ cao điểm): ≈ $1,2/tháng (~30 nghìn đồng). Trước các sửa đổi (bật suy nghĩ
 mặc định, không tận dụng cache): ước ≈ 2–3 lần.
+
+## 5. Kỷ niệm LiMa (D-035, migration 032)
+
+Ước tính cho một người dùng nhiều (gồm phần chỉ mục của Postgres):
+
+| Bảng | Khối lượng / năm | Dung lượng / năm |
+|---|---|---|
+| `lf_period_summary` | 12 tháng + 4 quý + 1 năm = 17 dòng × ~1,5 KB | ~26 KB |
+| `lf_place` | ~150 nơi mới × ~300 B | ~45 KB |
+| `lf_place_month` | ~40 nơi/tháng × 12 × ~80 B | ~40 KB |
+| `lf_place_tx` | ~700 khoản chi gắn nơi × ~100 B | ~70 KB |
+| `lf_place_link` | ~100 bí danh/nơi chi × ~130 B | ~13 KB |
+| `lf_moment` | 2 khoảnh khắc/ngày × ~0,8 KB bản mã (không có ảnh) | ~600 KB |
+| Chỉ mục mới `pf_tx(owner_id, created_at, id)` | ~5.500 giao dịch × ~45 B | ~250 KB |
+| **Tổng** | | **≈ 1,0 - 1,1 MB/năm** (≈ 0,2% của 500 MB) |
+
+- Ảnh của khoảnh khắc **không** tính: chúng chỉ nằm trên điện thoại (không tải lên R2), sao lưu bằng tệp mã hóa do chủ sở
+  hữu tự giữ.
+- Tổng kết 6 năm (≈ 100 dòng) ≈ 150 KB, nên so sánh "năm nay với 6 năm trước" chỉ đọc vài dòng nhỏ dù check-in, sức khỏe,
+  tâm trạng, dùng điện thoại đã bị xóa theo hạn.
+- Không ảnh hưởng dự báo ở mục 3 (35 - 40 năm vẫn đúng: +1 MB/năm so với ~10 MB/năm của sổ cái).

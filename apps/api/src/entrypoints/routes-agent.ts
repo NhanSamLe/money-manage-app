@@ -39,6 +39,9 @@ import { classifyInput, loadContext as loadClassifyContext } from "./routes-clas
 import { enrichPlanActions } from "./routes-plans";
 import { lgOf } from "./routes-life";
 import { answerWhen } from "./routes-life-schedule";
+import { mgOf as mgOfMemories } from "./routes-life-memories";
+import { MEMORY_WHATS } from "../modules/life/agent-life";
+import { compare as memoryCompare, currentPeriod, parsePeriod, summary as memorySummary, type PeriodKind } from "../modules/life/memories";
 
 // The finance assistant's agent endpoint (moved out of http.ts): one sentence (or a bill photo's OCR text) becomes
 // validated commands the app executes, with LOOKUP rounds (search first, then act), bill-split questions, learned
@@ -241,6 +244,38 @@ async function enrichAgenda(d: AgentDeps, owner: string, result: AgentResult, te
   }
 }
 
+/**
+ * LiMa memory lookups (D-035): places, timeline, period summary, comparison. Read only (no confirmation needed): the
+ * server answers from the database with rules, never the model; the data goes to the app card, not back to the model.
+ */
+async function enrichMemories(d: AgentDeps, owner: string, result: AgentResult, now: Date): Promise<void> {
+  const mg = mgOfMemories(d as never);
+  const today = currentVnDate(now);
+  for (const a of result.actions as (AgentAction & { params?: Record<string, string> })[]) {
+    if (a.type !== "ANSWER" || !(MEMORY_WHATS as readonly string[]).includes(a.what)) continue;
+    const p = a.params ?? {};
+    try {
+      if (a.what === "PLACES") {
+        const range = p.from && p.to && p.to >= p.from ? { from: p.from, to: p.to } : {};
+        await mg.sync(owner).catch(() => undefined);
+        a.data = await mg.places(owner, { ...(p.kind ? { kind: p.kind } : {}), ...(p.q ? { q: p.q } : {}), ...range, sort: "visits", limit: 10 });
+      } else if (a.what === "TIMELINE") {
+        const to = p.to ?? today;
+        let from = p.from ?? addDaysIso(to, -6);
+        if (from > to || addDaysIso(from, 31) < to) from = addDaysIso(to, -6);
+        a.data = await mg.timeline(owner, from, to, null, 7);
+      } else {
+        const kind = (p.kind ?? "YEAR") as PeriodKind;
+        const start = (p.period ? parsePeriod(kind, p.period) : null) ?? currentPeriod(kind, today);
+        a.data = a.what === "RECAP" ? await memorySummary(mg, owner, kind, start) : await memoryCompare(mg, owner, kind, start, p.with ?? "1");
+      }
+    } catch {
+      a.data = null;
+    }
+  }
+}
+const addDaysIso = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
 /** LiMa turn (D-029): today + tomorrow blocks, open to-dos and habits so the model can act on real ids. Never fails. */
 async function loadLifeSnapshot(d: AgentDeps, owner: string, ctx: AgentContext): Promise<void> {
   ctx.app = "life";
@@ -335,7 +370,11 @@ async function answerData(d: AgentDeps, owner: string, ctx: AgentContext, result
       case "PLANS":
         break; // filled by enrichPlanActions (routes-plans.ts)
       case "AGENDA":
-        break; // filled by enrichAgenda (LiMa)
+      case "PLACES":
+      case "TIMELINE":
+      case "RECAP":
+      case "COMPARE":
+        break; // filled by enrichAgenda / enrichMemories (LiMa)
       default: {
         const { from, to } = monthRangeUtc(month);
         a.data = await d.gw.readDashboard(owner, from, to);
@@ -414,6 +453,7 @@ export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelper
   await answerData(d, owner, ctx, result);
   await enrichPlanActions(d, owner, result, now); // event estimates / life projections on the plan cards (routes-plans.ts)
   await enrichAgenda(d, owner, result, body.text, now); // LiMa: availability / range summary from the agenda (no AI)
+  await enrichMemories(d, owner, result, now); // LiMa: places, timeline, period summary and comparison (no AI)
   return result;
 }
 

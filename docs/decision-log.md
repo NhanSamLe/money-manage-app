@@ -504,3 +504,48 @@ Truy cập dữ liệu sử dụng (nếu bật), quyền Health Connect (từng
   "Xóa khoản nhập nhầm" chỉ dành cho khoản ghi sai.
 - **Ghi nhanh (QE-01):** chọn sẵn tài khoản hay dùng vào giờ đó; chọn sẵn danh mục khi cùng giờ đã dùng ít nhất 2 lần.
 
+## D-035 — LiMa kỷ niệm: nơi đã đến, dòng thời gian, khoảnh khắc, tổng kết tháng/quý/năm và so sánh nhiều năm (migration 032)
+- **Bối cảnh:** chủ sở hữu muốn LiMa tự đánh dấu nơi/quán đã đến, ghi dòng thời gian kỷ niệm, thêm khoảnh khắc, và có
+  tổng kết năm/quý/tháng để biết mình bây giờ so với trước, kể cả so với 1 - 6 năm trước. Chỉ gói miễn phí, bảo mật là
+  điều kiện phát hành.
+- **Nơi đã đến (`lf_place`) tự động:** từ check-in (kể cả geofence), sự kiện vào vùng chưa thành check-in, và chi tiêu
+  MoMa (trong ±60 phút quanh check-in khi tên nơi chi khớp tên nơi, hoặc không có tên nơi chi và nơi đó không phải
+  Nhà/Nơi làm/Trường; tên nơi chi đã khớp một lần được nhớ). Cùng tên chuẩn hóa (bỏ dấu, hoa thường) trong ~150 m là một
+  nơi; chuỗi cửa hàng ở xa nhau là các nơi khác nhau. Loại nơi đoán bằng luật (loại geofence, loại OSM, từ trong tên);
+  chủ sở hữu đổi loại thì khóa lại. Sửa tên (tên cũ thành bí danh), gắn sao, ẩn, gộp hai nơi, xóa (giữ check-in và
+  khoảnh khắc, không tạo lại nơi từ các check-in cũ). Tọa độ nơi luôn làm tròn 3 chữ số (~100 m). Tên nơi/nơi chi là dữ
+  liệu không tin cậy: chỉ hiển thị, không bao giờ kích hoạt hành động.
+- **Số lần đến = số ngày đã đến**, lưu dạng mặt nạ 31 bit mỗi nơi mỗi tháng (`lf_place_month`): ghi lại không đếm đôi,
+  gộp nơi = phép OR, và vẫn còn sau khi check-in bị xóa theo hạn 2 năm. Chủ sở hữu xóa một check-in thì ngày đó bị gỡ
+  (nếu không còn gì khác chứng minh lần đến); việc xóa theo hạn giữ lại ngày đó.
+- **Dòng thời gian:** đọc theo ngày (mới nhất trước, phân trang theo ngày, ≤ 400 ngày/lần): check-in kèm nơi, khoảnh
+  khắc (bản mã), tham chiếu nhật ký, khoản chi lớn nhất ngày (≥ 100.000 ₫), nơi mới, kỷ lục bước chân 90 ngày, ngủ dài,
+  mốc chuỗi thói quen, tâm trạng.
+- **Khoảnh khắc (`lf_moment`) mã hóa đầu-cuối** bằng khóa nhật ký: tiêu đề, nội dung, thẻ, mã ảnh trên máy đều nằm trong
+  bản mã; máy chủ chỉ có ngày, giờ (tùy chọn), nơi (tùy chọn). Schema `.strict()` từ chối mọi trường văn bản thô. AI không
+  bao giờ đọc. Sửa phải có `expected_version`.
+- **Ảnh của khoảnh khắc KHÔNG BAO GIỜ tải lên máy chủ hay R2 (chủ sở hữu quyết định 2026-11-29):** ảnh chỉ nằm trong bộ
+  nhớ riêng của LiMa trên điện thoại. Sao lưu thủ công: "Sao lưu" xuất một tệp đã mã hóa, chủ sở hữu tự cất ở đâu tùy ý;
+  "Khôi phục" nhập tệp đó trên máy mới. Không có route tải ảnh cho khoảnh khắc; ảnh không tính vào dung lượng.
+- **Tổng kết (`lf_period_summary`, giữ mãi):** tháng/quý/năm: số nơi đã đến, nơi mới, 5 nơi hay đến, check-in, khoảnh
+  khắc, chi tiêu + 5 danh mục lớn nhất + thu nhập + tỷ lệ để dành (quy tắc sổ cái của migration 028), ngủ, bước chân,
+  tâm trạng, phút tập trung, % hoàn thành thói quen ngày, thời gian dùng điện thoại/ngày, phút thức khuya. Việc bảo trì
+  đêm tính mọi tháng đã khóa sổ (từ tháng đầu tiên có dữ liệu, kể cả sổ cái MoMa nhiều năm trước), rồi quý/năm từ các
+  tháng; tháng trước được tính lại mỗi ngày trong 10 ngày đầu tháng (dữ liệu về muộn). Kỳ hiện tại tính khi hỏi, không lưu.
+- **Tổng kết chạy TRƯỚC khi xóa dữ liệu thô:** `pf_lifecycle_run` (022) được định nghĩa lại: đồng bộ nơi + tổng kết
+  trước, và khi còn tồn đọng thì giữ lại việc xóa các bảng nguồn (check-in, sự kiện vào/ra vùng, sức khỏe, tâm trạng,
+  dùng điện thoại, tập trung, thói quen) cho tới khi bắt kịp. Chỉ số nào có thể đã bị xóa một phần mà chưa từng được
+  tổng kết thì là "chưa có dữ liệu", không bao giờ là 0 bịa ra. Phần bền (nơi, khoảnh khắc, sổ cái) luôn tính lại trực tiếp.
+- **So sánh:** `GET /v1/life/compare` (1 - 30 năm trước hoặc kỳ cụ thể, tối đa 10): số liệu từng kỳ, chênh lệch, câu
+  nhận xét tiếng Việt bằng luật ("Đi 34 nơi mới, nhiều hơn năm 2025 là 12 nơi"); kỳ không có dữ liệu ghi "chưa có dữ
+  liệu". AI tùy chọn (`POST /v1/life/recap`, nhãn chi phí `life_recap`, nhóm giới hạn AI + 60 lần/giờ của LiMa) chỉ nhận số
+  tổng hợp và tên nơi/danh mục trong khối dữ liệu có rào; không có AI thì dùng câu theo luật.
+- **Trợ lý chung:** bước `LIFE` thêm PLACES, TIMELINE, RECAP, COMPARE: chỉ đọc, máy chủ trả số liệu (không AI tính),
+  không cần xác nhận; "so sánh năm nay với 3 năm trước" chạy trong chat LiMa.
+- **Bảo mật:** 6 bảng mới RLS bật, không cấp quyền public/anon/authenticated; RPC `security definer` + `search_path` cố
+  định + `assert_owner`, chỉ service_role; zod `.strict()` có giới hạn độ dài trên mọi route; không ghi nội dung vào log.
+- **Dung lượng:** ~1 MB/năm (xem `docs/capacity.md` mục 5). Hợp đồng API cho app: `docs/api/life-memories.md`.
+
+**Hệ quả:** chủ sở hữu chạy `supabase/pending/apply-032.sql` (sau 001 - 031), triển khai Worker. Lượt bảo trì đầu tiên tự
+tính bù mọi tháng/quý/năm đã qua (24 tháng mỗi lượt, job GitHub Actions lặp tới khi xong).
+

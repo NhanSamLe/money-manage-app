@@ -31,6 +31,8 @@ declare
     'pf_month_stat', 'pf_audit_month', 'pf_capacity_snapshot', 'pf_lifecycle_state',
     'pf_debt_settle', 'pf_debt_collect', 'pf_contact_bank', 'pf_goal_proposal', 'pf_goal_milestone',
     'pf_split_application', 'pf_recurring_split', 'pf_event_plan', 'pf_life_plan',
+    -- migration 032: LiMa memories (places, moments, period summaries); check-ins are kept and re-linked below
+    'lf_period_summary', 'lf_moment', 'lf_place_tx', 'lf_place_link', 'lf_place_month', 'lf_place',
     -- migration 023: LiMa (life app) data
     'lf_log', 'lf_habit_log', 'lf_event', 'lf_task', 'lf_habit', 'lf_goal', 'lf_review',
     -- migration 029: LiMa phase 2 (usage aggregates, health totals, moods, focus, password vault ciphertext)
@@ -70,6 +72,12 @@ begin
     get diagnostics n = row_count;
     raise notice '%: % dòng', t, n;
   end loop;
+
+  -- migration 032: kept check-ins lose their (deleted) place and are linked again by the next places sync.
+  if to_regclass('public.lf_place') is not null then
+    update public.lf_checkin set place_id = null, mem_done = false where owner_id = o;
+    update public.int_place_event set mem_done = false where owner_id = o;
+  end if;
 
   -- Fresh default categories + system ledger accounts, exactly like a new sign-up.
   perform pf_private.seed_owner(o);

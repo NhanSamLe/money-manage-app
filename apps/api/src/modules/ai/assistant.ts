@@ -32,7 +32,7 @@ export function isPeak(at: Date = new Date()): boolean {
  * Which feature made the call (stored with each usage row so the capacity screen shows cost per feature):
  * agent = chat assistant, assistant = legacy one-shot parser, classify, bill, insight, reflect, plan, knowledge.
  */
-export type AiFeature = "agent" | "assistant" | "classify" | "bill" | "insight" | "reflect" | "plan" | "knowledge" | "life" | "other";
+export type AiFeature = "agent" | "assistant" | "classify" | "bill" | "insight" | "reflect" | "plan" | "knowledge" | "life" | "life_recap" | "other";
 
 export interface AccountRef {
   id: string;

@@ -18,6 +18,7 @@ import {
   type TemplateIn,
 } from "../modules/life/engine";
 import { fold, vnNow } from "../modules/life/parse";
+import { SupabaseMemoriesGateway, type MemoriesGateway } from "../modules/life/memories";
 import { DomainError } from "../shared/errors";
 import { lgOf, type LifeDeps } from "./routes-life";
 
@@ -363,7 +364,11 @@ export function registerLifeScheduleRoutes(
   // ---- check-ins (coordinates rounded to ~100 m unless precise=true)
   app.post("/v1/life/checkins", auth, async (c) => {
     const body = parseOr400(CheckinBody, await c.req.json().catch(() => null));
-    return ok(c, await lgOf(getDeps(c.env)).checkinAdd(owner(c), body), 201);
+    const d = getDeps(c.env);
+    const r = await lgOf(d).checkinAdd(owner(c), body);
+    // D-035: the place list updates right away (bounded sync; the nightly maintenance catches anything missed).
+    await ((d as { memg?: MemoriesGateway }).memg ?? new SupabaseMemoriesGateway(d.cfg)).sync(owner(c)).catch(() => undefined);
+    return ok(c, r, 201);
   });
   app.get("/v1/life/checkins", auth, async (c) => {
     const day = dateQ(c);

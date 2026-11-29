@@ -62,10 +62,12 @@ export function ownerRateRule(method: string, path: string): RateRule | null {
   if (method === "POST" && /^\/v1\/transactions\/[^/]+\/attachments\/?$/.test(path)) return { group: "upload", limit: 20, windowSeconds: 60 };
   // Pre-release audit PR-M-01: LiMa journal photos share the upload budget; AI-calling LiMa/integration routes share the AI one.
   if (method === "POST" && /^\/v1\/life\/journal\/[^/]+\/photos\/?$/.test(path)) return { group: "upload", limit: 20, windowSeconds: 60 };
-  if (method === "POST" && (path === "/v1/life/log" || path === "/v1/life/review" || path === "/v1/integrations/timetable/parse" || path === "/v1/integrations/reply/suggest")) {
+  if (method === "POST" && (path === "/v1/life/log" || path === "/v1/life/review" || path === "/v1/life/recap" || path === "/v1/integrations/timetable/parse" || path === "/v1/integrations/reply/suggest")) {
     return { group: "ai", limit: 30, windowSeconds: 60 };
   }
   if (path === "/v1/commands") return { group: "commands", limit: 120, windowSeconds: 60 };
+  // D-035: multi-year comparisons and timeline pages are the heaviest reads of LiMa (bounded per call, limited per owner).
+  if (/^\/v1\/life\/(compare|summary|summaries|timeline|places\/sync)\/?$/.test(path)) return { group: "life-heavy", limit: 60, windowSeconds: 60 };
   if (path.startsWith("/v1/ai/") || path === "/v1/life/agent" || path === "/v1/life/schedule") {
     return method === "GET" ? { group: "ai-read", limit: 120, windowSeconds: 60 } : { group: "ai", limit: 30, windowSeconds: 60 };
   }
