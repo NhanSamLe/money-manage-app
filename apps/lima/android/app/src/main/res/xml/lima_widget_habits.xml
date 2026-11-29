@@ -1,5 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thói quen: 3x3 by default, up to 4 habits, tap to check. Preview: the real layout with sample texts (API 31+), PNG fallback from scripts/gen-lima-widget-previews.py. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_habits" android:minWidth="180dp" android:minHeight="180dp"
-    android:targetCellWidth="3" android:targetCellHeight="3"
-    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen"
-    android:description="@string/w_habits_desc"/>
+    android:description="@string/w_habits_desc"
+    android:initialLayout="@layout/widget_habits"
+    android:previewLayout="@layout/widget_habits"
+    android:previewImage="@drawable/lima_w_preview_habits"
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

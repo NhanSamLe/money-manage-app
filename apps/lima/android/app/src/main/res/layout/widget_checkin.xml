@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Check-in" 2x1 tile: one tap opens LiMa on the check-in screen (behind the app lock). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:paddingStart="10dp" android:paddingEnd="12dp" android:gravity="center_vertical" android:background="@drawable/lima_w_bg">
+    <ImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp" android:src="@drawable/lima_w_ic_pin"
+        android:background="@drawable/lima_w_circle_sunrise" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/w_checkin_label"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:maxLines="1"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/w_checkin_sub"
+            android:textSize="12sp" android:textColor="@color/lima_w_muted" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+</LinearLayout>

@@ -56,6 +56,7 @@ class WidgetsBridge(private val activity: Activity) : MethodChannel.MethodCallHa
                 SecureBox.write(ctx, WidgetStore.PAYLOAD, null)
                 SecureBox.write(ctx, WidgetStore.ACTIONS, null)
                 WidgetStore.refreshAll(ctx)
+                BoStore.clear(ctx) // signed out: Bơ forgets its last line too
                 result.success(null)
             }
             "drainActions" -> result.success(SecureBox.drain(ctx, WidgetStore.ACTIONS).toMaps())
@@ -83,7 +84,7 @@ class WidgetsBridge(private val activity: Activity) : MethodChannel.MethodCallHa
 
     companion object {
         /** Only these routes may be opened from outside (no arbitrary deep links). */
-        val ALLOWED_ROUTES = setOf("/", "/habits", "/checkin", "/journal", "/assistant", "/calendar", "/review")
+        val ALLOWED_ROUTES = setOf("/", "/habits", "/checkin", "/journal", "/assistant", "/calendar", "/review", "/bo", "/settings/bo")
     }
 }
 
@@ -169,6 +170,7 @@ class BgSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             }
             // Automatic place detection: Dart reads the encrypted samples here to post finished visits.
             MethodChannel(e.dartExecutor.binaryMessenger, "lima/places").setMethodCallHandler(vn.lima.app.places.PlacesChannel(applicationContext))
+            BoChannel.attach(e.dartExecutor.binaryMessenger, applicationContext) // Bơ replies update the widget copy
             e.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "backgroundSyncMain"))
         }
         val ok = withTimeoutOrNull(60_000) { done.await() } ?: false

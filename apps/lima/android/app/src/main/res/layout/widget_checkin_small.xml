@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Check-in" 1x1: the pin and the name. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="6dp" android:gravity="center" android:background="@drawable/lima_w_bg">
+    <ImageView android:layout_width="32dp" android:layout_height="32dp" android:padding="7dp" android:src="@drawable/lima_w_ic_pin"
+        android:background="@drawable/lima_w_circle_sunrise" android:contentDescription="@string/w_checkin_label"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/w_checkin_label"
+        android:textSize="11sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:maxLines="1"/>
+</LinearLayout>

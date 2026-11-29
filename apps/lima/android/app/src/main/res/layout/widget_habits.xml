@@ -1,38 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Thói quen" 3x3: up to 4 habits, tap the circle to check (a checked habit shows a tick). Sample texts for the preview. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="16dp" android:background="@drawable/lima_w_bg">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thói quen" android:textSize="12sp" android:textColor="@color/lima_w_muted" android:textStyle="bold"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="8dp" android:layout_height="8dp" android:src="@drawable/lima_w_dot" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+            android:text="@string/w_habits_label" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/lima_w_muted" android:maxLines="1"/>
+        <TextView android:id="@+id/w_summary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/w_sample_habits_sum" android:textSize="12sp" android:textColor="@color/lima_w_muted"/>
+    </LinearLayout>
     <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-        android:text="Chưa có thói quen" android:textSize="14sp" android:textColor="@color/lima_w_muted" android:visibility="gone"/>
-    <LinearLayout android:id="@+id/w_h0" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/w_h0_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
-        <TextView android:id="@+id/w_h0_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
-            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
-        <ImageView android:id="@+id/w_h0_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
-            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
-    </LinearLayout>
-    <LinearLayout android:id="@+id/w_h1" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/w_h1_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
-        <TextView android:id="@+id/w_h1_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
-            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
-        <ImageView android:id="@+id/w_h1_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
-            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
-    </LinearLayout>
-    <LinearLayout android:id="@+id/w_h2" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/w_h2_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
-        <TextView android:id="@+id/w_h2_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
-            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
-        <ImageView android:id="@+id/w_h2_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
-            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
-    </LinearLayout>
-    <LinearLayout android:id="@+id/w_h3" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <TextView android:id="@+id/w_h3_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
-        <TextView android:id="@+id/w_h3_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
-            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
-        <ImageView android:id="@+id/w_h3_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
-            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
+        android:text="@string/w_habits_empty" android:textSize="14sp" android:textColor="@color/lima_w_muted" android:visibility="gone"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:orientation="vertical">
+        <LinearLayout android:id="@+id/w_h0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_h0_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/w_sample_h0"
+                android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/w_h0_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp"
+                android:text="@string/w_sample_h0_count" android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+            <ImageView android:id="@+id/w_h0_add" android:layout_width="32dp" android:layout_height="32dp" android:padding="6dp"
+                android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_circle_sunrise" android:contentDescription="@string/w_check"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_h1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_h1_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/w_sample_h1"
+                android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/w_h1_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp"
+                android:text="@string/w_sample_h1_count" android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+            <ImageView android:id="@+id/w_h1_add" android:layout_width="32dp" android:layout_height="32dp" android:padding="6dp"
+                android:src="@drawable/lima_w_ic_check" android:background="@drawable/lima_w_circle_done" android:contentDescription="@string/w_check"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_h2" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_h2_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/w_sample_h2"
+                android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/w_h2_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp"
+                android:text="@string/w_sample_h2_count" android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+            <ImageView android:id="@+id/w_h2_add" android:layout_width="32dp" android:layout_height="32dp" android:padding="6dp"
+                android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_circle_sunrise" android:contentDescription="@string/w_check"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/w_h3" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_h3_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/w_sample_h3"
+                android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/w_h3_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp"
+                android:text="@string/w_sample_h3_count" android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+            <ImageView android:id="@+id/w_h3_add" android:layout_width="32dp" android:layout_height="32dp" android:padding="6dp"
+                android:src="@drawable/lima_w_ic_check" android:background="@drawable/lima_w_circle_done" android:contentDescription="@string/w_check"/>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

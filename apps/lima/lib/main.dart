@@ -30,6 +30,8 @@ import 'features/review/review_page.dart';
 import 'features/calendar/calendar_page.dart';
 import 'features/checkin/checkin_page.dart';
 import 'features/habits/habits_pages.dart';
+import 'features/home_widgets/bo_settings_page.dart';
+import 'features/home_widgets/bo_sync.dart';
 import 'features/home_widgets/quick_log_overlay.dart';
 import 'features/home_widgets/widget_sync.dart';
 import 'features/home_widgets/widgets_page.dart';
@@ -97,11 +99,28 @@ Future<void> backgroundSyncMain() async {
       await BgChannel.done(true); // signed out: nothing to post (queues are kept until sign-in)
       return;
     }
-    ok = await runBackgroundSync(api, BgQueues.channel, places: () => backgroundAutoPlaces(api).process());
+    final bo = BoSync(api);
+    ok = await runBackgroundSync(api, BgQueues.channel, places: () => backgroundAutoPlaces(api).process(), onBo: bo.applyReply);
+    try {
+      await bo.refresh(); // Bơ's widget line (at most every 15 min here; BoRefreshWorker forces every 30 min)
+    } catch (_) {}
   } catch (_) {
     ok = false;
   }
   await BgChannel.done(ok);
+}
+
+/// Bơ widget / bubble refresh (BoRefreshWorker, headless, every 30 min while a Bơ widget or the bubble exists):
+/// GET /companion/now?app=all and push it to the widget. Signed out: nothing (the widget shows its local line).
+@pragma('vm:entry-point')
+Future<void> companionRefreshMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  var ok = false;
+  try {
+    final api = await _boot();
+    if (Supabase.instance.client.auth.currentSession != null) ok = await BoSync(api).refresh(force: true);
+  } catch (_) {}
+  await const BoNative().done(ok);
 }
 
 /// Queue access for [runBackgroundSync] (a fake in tests).
@@ -114,11 +133,11 @@ class BgQueues {
 
 /// Returns true when everything was posted (or safely queued in the outbox). [places] = automatic place detection
 /// (finished visits → check-ins); its failures never fail the sync (it retries on the next pass).
-Future<bool> runBackgroundSync(LimaApi api, BgQueues q, {Future<Object?> Function()? places}) async {
+Future<bool> runBackgroundSync(LimaApi api, BgQueues q, {Future<Object?> Function()? places, Future<void> Function(Map r, String domain)? onBo}) async {
   final failedWidgets = <Map<String, Object?>>[];
   final done = <String>{};
   for (final a in await q.drain('drainWidgetActions')) {
-    if (!await applyWidgetAction(api, a, done: done)) failedWidgets.add(a);
+    if (!await applyWidgetAction(api, a, done: done, onBo: onBo)) failedWidgets.add(a);
   }
   final failedGeo = <Map<String, Object?>>[];
   final ints = IntegrationsApi(api);
@@ -247,6 +266,7 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/goals', builder: (_, _) => const GoalClarityPage()),
         GoRoute(path: '/integrations', builder: (_, _) => const IntegrationsPage()),
         GoRoute(path: '/widgets', builder: (_, _) => const WidgetsPage()),
+        GoRoute(path: '/settings/bo', builder: (_, _) => const BoSettingsPage()),
         GoRoute(path: '/lunar', builder: (_, _) => const LunarDaysPage()),
         // Debug builds only: gallery of every art asset (icons, illustrations, header art, Bơ, skies).
         if (kDebugMode) GoRoute(path: '/dev/art', builder: (_, _) => const ArtGalleryPage()),
@@ -258,6 +278,7 @@ final routerProvider = Provider<GoRouter>((ref) => buildRouter());
 /// Where a launch intent should go: the widget / tile route wins, then the integrations action ("voice" opens the
 /// assistant already listening).
 String? launchTarget({String? route, String? action}) {
+  if (route == '/bo') return '/assistant'; // Bơ widget / bubble: the chat, not listening
   if (route != null) return route == '/assistant' ? '/assistant?listen=1' : route;
   if (action == 'voice') return '/assistant?listen=1';
   if (action == 'replies') return '/';
@@ -306,7 +327,10 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.paused) _pausedAt = DateTime.now();
+    if (s == AppLifecycleState.paused) {
+      _pausedAt = DateTime.now();
+      if (_signedIn()) BoSync(ref.read(limaApiProvider)).syncHidden().catchError((_) {}); // lock just turned on: Bơ hides now
+    }
     if (s == AppLifecycleState.resumed) {
       // The shared journal key (mindset tools) locks after 1 minute in the background, like the journal page.
       if (_pausedAt != null && DateTime.now().difference(_pausedAt!) > const Duration(minutes: 1)) ref.read(journalKeyProvider.notifier).set(null);
@@ -330,6 +354,11 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
     } catch (_) {}
     try {
       if (await api.flush() > 0) refreshLife(ref);
+    } catch (_) {}
+    try {
+      // Bơ widget / bubble: hidden flag (lock, "Ẩn chi tiết") every time, a new line at most every 15 minutes.
+      await BoSync(api).refresh();
+      await const BoNative().ensureBubble();
     } catch (_) {}
     // Light background work at most every 30 minutes: geofence arrivals, Health Connect, usage aggregates, lunar days.
     final now = DateTime.now();

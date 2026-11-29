@@ -17,6 +17,12 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- In-app update: lets LiMa open the system installer for a downloaded LiMa release APK. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Optional floating Bơ (OFF by default): drawn over other apps, kept alive by a silent foreground service; hidden
+         while the screen is recorded (Android 15+). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING"/>
     <application
         android:label="LiMa"
         android:allowBackup="false"
@@ -110,29 +116,76 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize"/>
-        <!-- Home-screen widgets: the launcher must deliver APPWIDGET_UPDATE, so these receivers are exported; they only
-             render stored data and never act on intent extras. Actions go through the non-exported receiver below. -->
-        <receiver android:name=".widgets.NextWidget" android:exported="true" android:label="Tiếp theo">
+        <!-- Home-screen widgets. Like MoMa's, not exported: APPWIDGET_UPDATE comes from the system. They only render
+             stored data; actions go through the non-exported receiver below. -->
+        <receiver android:name=".widgets.NextWidget" android:exported="false" android:label="@string/w_next_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_next"/>
         </receiver>
-        <receiver android:name=".widgets.TodayWidget" android:exported="true" android:label="Hôm nay">
+        <receiver android:name=".widgets.TodayWidget" android:exported="false" android:label="@string/w_today_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_today"/>
         </receiver>
-        <receiver android:name=".widgets.HabitsWidget" android:exported="true" android:label="Thói quen">
+        <receiver android:name=".widgets.HabitsWidget" android:exported="false" android:label="@string/w_habits_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_habits"/>
         </receiver>
-        <receiver android:name=".widgets.QuickLogWidget" android:exported="true" android:label="Ghi nhanh">
+        <receiver android:name=".widgets.QuickLogWidget" android:exported="false" android:label="@string/w_quicklog_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_quicklog"/>
         </receiver>
-        <receiver android:name=".widgets.MoodWidget" android:exported="true" android:label="Tâm trạng">
+        <receiver android:name=".widgets.MoodWidget" android:exported="false" android:label="@string/w_mood_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_mood"/>
         </receiver>
+        <receiver android:name=".widgets.CheckinWidget" android:exported="false" android:label="@string/w_checkin_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_checkin"/>
+        </receiver>
+        <receiver android:name=".widgets.BoWidget" android:exported="false" android:label="@string/w_bo_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_bo"/>
+        </receiver>
         <receiver android:name=".widgets.WidgetActionReceiver" android:exported="false"/>
+        <!-- "Bơ nổi trên màn hình" (OFF by default). Foreground service type specialUse: see BoBubble.kt for why. -->
+        <service
+            android:name=".widgets.BoBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Companion chat-head the owner turns on: a draggable bubble over other apps that opens a short panel with today's line and quick replies."/>
+        </service>
+        <receiver android:name=".widgets.BoBubbleReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".widgets.BoBubbleTileService"
+            android:exported="true"
+            android:icon="@drawable/lima_w_ic_bo"
+            android:label="Bơ nổi"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true"/>
+        </service>
+        <!-- "Bật/Tắt Bơ nổi" from the launcher shortcut and the Bơ widget's reconfigure entry. Exported because the launcher
+             starts it; it only shows a confirmation dialog. -->
+        <activity
+            android:name=".widgets.BoToggleActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="vn.lima.app.bo"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
         <service
             android:name=".widgets.CheckinTileService"
             android:exported="true"
@@ -197,6 +250,8 @@
         <!-- Integrations: open Messenger / Zalo when a suggested reply is copied instead of sent. -->
         <package android:name="com.facebook.orca"/>
         <package android:name="com.zing.zalo"/>
+        <!-- Bơ: money items open MoMa (moma://app/...) when it is installed, else LiMa. -->
+        <package android:name="vn.moma.app"/>
         <!-- Phase 2: Health Connect provider, system speech recognizer. -->
         <package android:name="com.google.android.apps.healthdata"/>
         <intent>

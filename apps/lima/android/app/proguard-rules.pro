@@ -26,3 +26,8 @@
 -keep class vn.lima.app.places.PlacesWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }
 -keep class vn.lima.app.places.LocationSampleReceiver { <init>(); }
 -keep class vn.lima.app.places.StayExitReceiver { <init>(); }
+
+# Bơ widget / bubble: WorkManager creates BoRefreshWorker by class name; the background engine looks up the Dart
+# entry point companionRefreshMain (kept by @pragma on the Dart side).
+-keep class vn.lima.app.widgets.BoRefreshWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }
+-keep class vn.lima.app.widgets.BgSyncWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }

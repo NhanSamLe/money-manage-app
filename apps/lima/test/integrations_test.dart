@@ -351,17 +351,16 @@ void main() {
         '.MainActivity',
         '.integrations.LimaNotificationListener',
         '.integrations.VoiceTileService',
-        // Phase 2 (D-033): system-launched Health Connect rationale (the Android 14+ one needs START_VIEW_PERMISSION_USAGE),
-        // home-screen widget providers (the launcher delivers APPWIDGET_UPDATE; they only render stored data) and the
-        // Check-in tile (BIND_QUICK_SETTINGS_TILE).
+        // Phase 2 (D-033): system-launched Health Connect rationale (the Android 14+ one needs START_VIEW_PERMISSION_USAGE)
+        // and the Check-in tile (BIND_QUICK_SETTINGS_TILE). Home-screen widget providers are NOT exported (like MoMa's:
+        // APPWIDGET_UPDATE comes from the system).
         '.HealthRationaleActivity',
         '.HealthPermissionUsageActivity',
-        '.widgets.NextWidget',
-        '.widgets.TodayWidget',
-        '.widgets.HabitsWidget',
-        '.widgets.QuickLogWidget',
-        '.widgets.MoodWidget',
         '.widgets.CheckinTileService',
+        // Bơ: the "Bơ nổi" Quick Settings tile (BIND_QUICK_SETTINGS_TILE) and the Bật/Tắt Bơ nổi screen the launcher
+        // starts (widget reconfigure + app shortcut); it only shows a confirmation dialog (asserted below).
+        '.widgets.BoBubbleTileService',
+        '.widgets.BoToggleActivity',
         // Password-vault autofill: bound by the system only (BIND_AUTOFILL_SERVICE).
         '.autofill.LimaAutofillService',
       };
@@ -378,6 +377,38 @@ void main() {
       expect(manifest, contains('android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"'));
       expect(manifest, contains('android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"'));
       expect(manifest, contains('android:permission="android.permission.BIND_AUTOFILL_SERVICE"'));
+    });
+
+    String block(String name) {
+      final start = manifest.indexOf('android:name="$name"');
+      expect(start, greaterThan(0), reason: '$name is declared');
+      final open = manifest.lastIndexOf('<', start);
+      final tag = RegExp(r'<(\w+)').firstMatch(manifest.substring(open))!.group(1)!;
+      final gt = manifest.indexOf('>', start);
+      final end = manifest[gt - 1] == '/' ? gt + 1 : manifest.indexOf('</$tag>', start);
+      return manifest.substring(open, end);
+    }
+
+    test('Bơ: tile bound by the system only, toggle screen only configures widgets, bubble service private', () {
+      expect(block('.widgets.BoBubbleTileService'), contains('android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"'));
+      final toggle = block('.widgets.BoToggleActivity');
+      expect(toggle, contains('android.appwidget.action.APPWIDGET_CONFIGURE'));
+      expect(RegExp(r'<action ').allMatches(toggle), hasLength(1), reason: 'no other intent actions');
+      expect(toggle, contains('android:noHistory="true"'));
+      final bubble = block('.widgets.BoBubbleService');
+      expect(bubble, contains('android:exported="false"'));
+      expect(bubble, contains('android:foregroundServiceType="specialUse"'));
+      for (final w in ['NextWidget', 'TodayWidget', 'HabitsWidget', 'QuickLogWidget', 'MoodWidget', 'CheckinWidget', 'BoWidget']) {
+        expect(block('.widgets.$w'), contains('android:exported="false"'), reason: w);
+      }
+    });
+
+    test('Bơ native code: immutable PendingIntents, no logging', () {
+      for (final f in ['BoWidget.kt', 'BoBubble.kt', 'LimaWidgets.kt']) {
+        final src = File('android/app/src/main/kotlin/vn/lima/app/widgets/$f').readAsStringSync();
+        expect(src, isNot(contains('FLAG_MUTABLE')), reason: f);
+        expect(src, isNot(contains('Log.')), reason: f);
+      }
     });
 
     test('dropped integrations left no permissions behind', () {

@@ -61,6 +61,9 @@ class SettingsPage extends ConsumerWidget {
         LimaSettingsItem(icon: Symbols.hub_rounded, title: 'Kết nối', subtitle: 'Lịch, thời tiết, âm lịch, tin nhắn', onTap: () => context.push('/integrations')),
         LimaSettingsItem(icon: Symbols.dark_mode_rounded, title: 'Ngày âm lịch của bạn', subtitle: 'Giỗ, sinh nhật âm lịch', onTap: () => context.push('/lunar')),
       ]),
+      LimaSettingsGroup(label: 'Bơ', children: [
+        LimaSettingsItem(icon: Symbols.bubble_chart_rounded, title: 'Bơ nổi trên màn hình', subtitle: 'Bơ ở mép màn hình, trên mọi ứng dụng', onTap: () => context.push('/settings/bo')),
+      ]),
       LimaSettingsGroup(label: 'Ứng dụng', children: [
         LimaSettingsItem(icon: Symbols.notifications_rounded, title: 'Nhắc nhở & thông báo', subtitle: 'Loại nhắc, giờ yên tĩnh, số lần mỗi ngày', onTap: () => context.push('/settings/notifications')),
         LimaSettingsItem(

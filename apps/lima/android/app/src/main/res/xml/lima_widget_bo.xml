@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bơ: 2x2 (Bơ + one line); 4x2 adds every line and up to 3 quick replies. Long-press, Cài đặt tiện ích = Bật/Tắt Bơ nổi. Preview: the real layout with sample texts (API 31+), PNG fallback from scripts/gen-lima-widget-previews.py. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/w_bo_desc"
+    android:initialLayout="@layout/widget_bo_small"
+    android:previewLayout="@layout/widget_bo_small"
+    android:previewImage="@drawable/lima_w_preview_bo"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="vn.lima.app.widgets.BoToggleActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

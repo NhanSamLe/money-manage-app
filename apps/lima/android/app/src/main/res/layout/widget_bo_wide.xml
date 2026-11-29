@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Bơ" 4x2: Bơ + each line on its own row (never joined) + up to 3 quick replies. Sample texts for the preview. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp" android:background="@drawable/lima_w_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/w_bo" android:layout_width="72dp" android:layout_height="72dp" android:scaleType="fitCenter"
+            android:src="@drawable/bo_wave_sunrise" android:contentDescription="@string/w_bo_label"/>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:orientation="vertical">
+            <TextView android:id="@+id/w_l0" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/w_sample_bo_line0" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/w_l1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:text="@string/w_sample_bo_line1" android:textSize="13sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/w_l2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:text="@string/w_sample_bo_line2" android:textSize="13sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_chips" android:layout_width="match_parent" android:layout_height="34dp" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <TextView android:id="@+id/w_c0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/w_sample_bo_chip0"
+            android:textSize="13sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:background="@drawable/lima_w_chip" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_c1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginStart="6dp"
+            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/w_sample_bo_chip1"
+            android:textSize="13sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:background="@drawable/lima_w_chip" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_c2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginStart="6dp"
+            android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/w_sample_bo_chip2"
+            android:textSize="13sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:background="@drawable/lima_w_chip" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+</LinearLayout>

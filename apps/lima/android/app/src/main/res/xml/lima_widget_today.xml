@@ -1,5 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hôm nay: 4x2 by default, progress ring + the next 3 blocks. Preview: the real layout with sample texts (API 31+), PNG fallback from scripts/gen-lima-widget-previews.py. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_today" android:minWidth="250dp" android:minHeight="110dp"
-    android:targetCellWidth="4" android:targetCellHeight="2"
-    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen"
-    android:description="@string/w_today_desc"/>
+    android:description="@string/w_today_desc"
+    android:initialLayout="@layout/widget_today"
+    android:previewLayout="@layout/widget_today"
+    android:previewImage="@drawable/lima_w_preview_today"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

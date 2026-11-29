@@ -6,4 +6,7 @@
     <color name="lima_w_primary">#FF8E7F</color>
     <color name="lima_w_soft">#3A2B45</color>
     <color name="lima_w_track">#3A2B45</color>
+    <color name="lima_w_on_accent">#FFFFFF</color>
+    <color name="lima_w_check">#5FD3A6</color>
+    <color name="lima_w_check_soft">#1F3A33</color>
 </resources>

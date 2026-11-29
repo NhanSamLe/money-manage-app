@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,8 +61,12 @@ class _WidgetsPageState extends ConsumerState<WidgetsPage> {
       item(Symbols.check_circle_rounded, 'Thói quen', 'Chạm dấu cộng để đánh dấu'),
       item(Symbols.edit_note_rounded, 'Ghi nhanh', 'Gõ hoặc nói, dùng được khi mất mạng'),
       item(Symbols.mood_rounded, 'Tâm trạng', 'Một chạm, chỉ lưu mức tâm trạng'),
+      item(Symbols.pin_drop_rounded, 'Check-in', 'Một chạm để check-in nơi bạn đang ở'),
+      item(Symbols.sentiment_satisfied_rounded, 'Bơ', 'Bơ trò chuyện với bạn mỗi ngày\nCả chi tiêu bên MoMa và lịch bên LiMa'),
       const SizedBox(height: LimaSpace.m),
       SuggestionCard(icon: Symbols.pin_drop_rounded, title: 'Ô Cài đặt nhanh Check-in', detail: 'Kéo thanh thông báo, chạm Sửa, kéo ô Check-in vào'),
+      const SizedBox(height: LimaSpace.m),
+      SuggestionCard(icon: Symbols.bubble_chart_rounded, title: 'Bơ nổi trên màn hình', detail: 'Tắt sẵn\nBật trong Cài đặt Bơ', onTap: () => context.push('/settings/bo')),
       const SizedBox(height: LimaSpace.m),
       Text('Chạm trên widget được lưu ngay trên máy và gửi khi có mạng, kể cả khi chưa mở LiMa.', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
     ]);

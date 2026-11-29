@@ -1,5 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tâm trạng: 4x1 faces; 4x2 adds the question. Preview: the real layout with sample texts (API 31+), PNG fallback from scripts/gen-lima-widget-previews.py. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_mood" android:minWidth="250dp" android:minHeight="90dp"
-    android:targetCellWidth="4" android:targetCellHeight="1"
-    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen"
-    android:description="@string/w_mood_desc"/>
+    android:description="@string/w_mood_desc"
+    android:initialLayout="@layout/widget_mood_small"
+    android:previewLayout="@layout/widget_mood_small"
+    android:previewImage="@drawable/lima_w_preview_mood"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

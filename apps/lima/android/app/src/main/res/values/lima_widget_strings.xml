@@ -1,8 +1,61 @@
 <resources>
-    <string name="w_next_desc">Việc tiếp theo, chạm Xong hoặc Dời</string>
-    <string name="w_today_desc">Tiến độ hôm nay và các khối sắp tới</string>
-    <string name="w_habits_desc">Chạm để đánh dấu thói quen</string>
-    <string name="w_quicklog_desc">Ghi nhanh bằng chữ hoặc giọng nói</string>
+    <!-- Widget picker: name (manifest label) and description. -->
+    <string name="w_next_label">Tiếp theo</string>
+    <string name="w_next_desc">Việc tiếp theo, chạm Xong hoặc Dời 15 phút</string>
+    <string name="w_today_label">Hôm nay</string>
+    <string name="w_today_desc">Tiến độ hôm nay và 3 việc sắp tới</string>
+    <string name="w_habits_label">Thói quen</string>
+    <string name="w_habits_desc">Chạm để đánh dấu thói quen hôm nay</string>
+    <string name="w_quicklog_label">Ghi nhanh</string>
+    <string name="w_quicklog_desc">Ghi nhanh bằng chữ hoặc giọng nói, dùng được khi mất mạng</string>
+    <string name="w_mood_label">Tâm trạng</string>
     <string name="w_mood_desc">Ghi tâm trạng bằng một chạm</string>
+    <string name="w_checkin_label">Check-in</string>
+    <string name="w_checkin_desc">Một chạm để check-in nơi bạn đang ở</string>
+    <string name="w_bo_label">Bơ</string>
+    <string name="w_bo_desc">Bơ trò chuyện với bạn mỗi ngày</string>
     <string name="tile_checkin">Check-in</string>
+
+    <!-- Fixed texts on the widgets. -->
+    <string name="w_done">Xong</string>
+    <string name="w_snooze">Dời 15 phút</string>
+    <string name="w_check">Đánh dấu</string>
+    <string name="w_speak">Nói</string>
+    <string name="w_mood_q">Bạn thấy thế nào?</string>
+    <string name="w_mood_1">Tệ</string>
+    <string name="w_mood_2">Buồn</string>
+    <string name="w_mood_3">Ổn</string>
+    <string name="w_mood_4">Vui</string>
+    <string name="w_mood_5">Tuyệt</string>
+    <string name="w_quicklog_hint">Nhập việc bạn vừa làm</string>
+    <string name="w_checkin_sub">Ghi nơi bạn đang ở</string>
+    <string name="w_habits_empty">Chưa có thói quen</string>
+    <string name="w_today_empty">Không còn việc nào</string>
+
+    <!-- Sample data: the picker preview (previewLayout) draws the real layouts with these; providers overwrite all. -->
+    <string name="w_sample_next_title">Họp nhóm dự án</string>
+    <string name="w_sample_next_time">09:00 - 10:00</string>
+    <string name="w_sample_today_pct">60%</string>
+    <string name="w_sample_today_count">3/5 việc đã xong</string>
+    <string name="w_sample_t0">09:00</string>
+    <string name="w_sample_b0">Họp nhóm dự án</string>
+    <string name="w_sample_t1">12:00</string>
+    <string name="w_sample_b1">Ăn trưa</string>
+    <string name="w_sample_t2">17:30</string>
+    <string name="w_sample_b2">Chạy bộ</string>
+    <string name="w_sample_habits_sum">2/4 xong</string>
+    <string name="w_sample_h0">Uống nước</string>
+    <string name="w_sample_h0_count">6/8</string>
+    <string name="w_sample_h1">Đọc sách</string>
+    <string name="w_sample_h1_count">1/1</string>
+    <string name="w_sample_h2">Thiền</string>
+    <string name="w_sample_h2_count">0/1</string>
+    <string name="w_sample_h3">Đi bộ</string>
+    <string name="w_sample_h3_count">1/1</string>
+    <string name="w_sample_bo_line0">Chào buổi sáng!</string>
+    <string name="w_sample_bo_line1">Hôm nay bạn có 3 việc.</string>
+    <string name="w_sample_bo_line2">Việc đầu tiên lúc 09:00.</string>
+    <string name="w_sample_bo_chip0">Xem lịch</string>
+    <string name="w_sample_bo_chip1">Nhắn cho Bơ</string>
+    <string name="w_sample_bo_chip2">Để sau</string>
 </resources>

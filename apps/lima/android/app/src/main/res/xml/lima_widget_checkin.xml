@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Check-in: 2x1 tile; 1x1 shows the pin only. Preview: the real layout with sample texts (API 31+), PNG fallback from scripts/gen-lima-widget-previews.py. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/w_checkin_desc"
+    android:initialLayout="@layout/widget_checkin"
+    android:previewLayout="@layout/widget_checkin"
+    android:previewImage="@drawable/lima_w_preview_checkin"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

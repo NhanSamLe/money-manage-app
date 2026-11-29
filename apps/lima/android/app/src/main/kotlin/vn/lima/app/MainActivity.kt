@@ -28,6 +28,7 @@ class MainActivity : FlutterFragmentActivity() {
         LifePlugins.register(this, flutterEngine)
         vn.lima.app.autofill.AutofillChannel.register(this, flutterEngine)
         ApkInstaller.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext) // in-app update
+        vn.lima.app.widgets.BoChannel.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext) // Bơ widget + bubble
         // Automatic place detection (sampling, encrypted raw samples, Geocoder).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lima/places").setMethodCallHandler(vn.lima.app.places.PlacesChannel(applicationContext))
     }

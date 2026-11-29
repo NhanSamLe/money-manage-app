@@ -1,5 +1,6 @@
 <resources>
-    <!-- "Binh minh" widget palette (light). Dark values in values-night. -->
+    <!-- "Binh minh" widget palette (light). Dark values in values-night. The sunrise gradient is kept for one primary
+         action per widget (and the progress ring); everything else is ink / muted on the card. -->
     <color name="lima_w_bg">#FFFDF9</color>
     <color name="lima_w_border">#F3E6DC</color>
     <color name="lima_w_ink">#2A1F33</color>
@@ -7,4 +8,7 @@
     <color name="lima_w_primary">#FF7A6B</color>
     <color name="lima_w_soft">#FFEDE6</color>
     <color name="lima_w_track">#F6E4DA</color>
+    <color name="lima_w_on_accent">#FFFFFF</color>
+    <color name="lima_w_check">#2FA37A</color>
+    <color name="lima_w_check_soft">#E3F5EC</color>
 </resources>

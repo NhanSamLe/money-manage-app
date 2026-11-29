@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Bơ silhouette (round body, two sprout leaves) for the bubble notification and the "Bơ nổi" tile. -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,7.2c4.4,0 7.2,3.2 7.2,7.2 0,3.6 -2.8,5.6 -7.2,5.6S4.8,18 4.8,14.4c0,-4 2.8,-7.2 7.2,-7.2zM12,7.4c-0.5,-1.8 -2,-2.8 -3.6,-2.5 0.3,1.7 1.8,2.7 3.6,2.5zM12,7.4c0.2,-2.2 1.9,-3.7 4.2,-3.4 -0.2,2.1 -1.9,3.5 -4.2,3.4z"/>
+</vector>
