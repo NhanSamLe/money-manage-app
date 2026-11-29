@@ -106,7 +106,8 @@ describe("automatic categorization", () => {
     expect(pending.items[0].suggestions.length).toBeGreaterThanOrEqual(3);
     // The batched push (stored in the inbox; delivery is off here). Driven at a daytime clock: nights are quiet.
     const deps = { cfg, gw: new SupabaseFinanceGateway(cfg) };
-    expect(await notifyUnclear(deps, owner, new Date("2030-01-02T05:00:00Z"), "cron")).toBe(1);
+    // Already pushed "live" when the capture happened in the daytime (real clock); otherwise the cron tick sends it.
+    expect(await notifyUnclear(deps, owner, new Date("2030-01-02T05:00:00Z"), "cron")).toBeLessThanOrEqual(1);
     expect(await notifyUnclear(deps, owner, new Date("2030-01-02T06:00:00Z"), "cron")).toBe(0); // already notified
     const inbox = (await call("GET", "/v1/notifications")).json.data;
     expect(inbox.items.some((n: any) => n.type === "classify" && n.data.route === "/classify")).toBe(true);
