@@ -71,7 +71,7 @@ class SpeechBridge(private val activity: Activity) : MethodChannel.MethodCallHan
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, call.argument<String>("prompt") ?: "Nói với LiMa")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, call.argument<String>("prompt") ?: "Nói với Bơ")
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         if (i.resolveActivity(activity.packageManager) == null) return result.success(null)
         ActivityResults.expect(REQ) { code, data ->

@@ -9,6 +9,7 @@ import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
@@ -268,7 +269,7 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
     } else if (_key == null) {
       final first = _env == null;
       body = ListView(padding: const EdgeInsets.all(LimaSpace.screen), children: [
-        const Center(child: LimaIconTile(icon: Symbols.lock_rounded, size: 64, sunrise: true)),
+        const Center(child: _VaultTile()),
         const SizedBox(height: LimaSpace.l),
         Text(first ? 'Tạo mã nhật ký' : 'Nhật ký đang khóa', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.subTitle, fontWeight: FontWeight.w800, color: p.ink)),
         const SizedBox(height: LimaSpace.xl),
@@ -278,7 +279,7 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
           controller: _pass,
           obscure: true,
           error: _err,
-          info: 'Nhật ký được mã hóa ngay trên máy. Máy chủ và Trợ lý không đọc được.',
+          info: 'Nhật ký được mã hóa ngay trên máy. Máy chủ và Bơ không đọc được.',
         ),
         if (first) ...[
           const SizedBox(height: LimaSpace.l),
@@ -317,7 +318,7 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
           },
         ),
         const SizedBox(height: LimaSpace.l),
-        if (_entries.isEmpty) const LimaEmpty(icon: Symbols.menu_book_rounded, title: 'Chưa có trang nào'),
+        if (_entries.isEmpty) const LimaEmpty(art: LimaIllustrationKind.emptyJournal, title: 'Chưa có trang nào'),
         for (final e in _entries) ...[
           LimaCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -341,12 +342,28 @@ class _JournalPageState extends ConsumerState<JournalPage> with WidgetsBindingOb
     return Scaffold(
       body: LimaBackground(
         child: SafeArea(
-          child: Column(children: [
-            LimaHeader(title: 'Nhật ký', actionIcon: _key == null ? null : Symbols.lock_rounded, actionLabel: 'Khóa nhật ký', action: () => _setKey(null)),
-            Expanded(child: body),
-          ]),
+          child: LimaHeaderArea(
+            art: LimaHeaderKind.journal,
+            child: Column(children: [
+              LimaHeader(title: 'Nhật ký', actionIcon: _key == null ? null : Symbols.lock_rounded, actionLabel: 'Khóa nhật ký', action: () => _setKey(null)),
+              Expanded(child: body),
+            ]),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Locked-journal mark: LiMa's vault icon on the sunrise tile.
+class _VaultTile extends StatelessWidget {
+  const _VaultTile();
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 64,
+        height: 64,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(gradient: LimaGradients.sunrise, borderRadius: BorderRadius.circular(21)),
+        child: const LimaIcon(LimaIcons.vault, size: 34, color: Colors.white, duotone: false),
+      );
 }

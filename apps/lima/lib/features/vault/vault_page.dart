@@ -449,7 +449,7 @@ class _VaultPageState extends ConsumerState<VaultPage> with WidgetsBindingObserv
           obscure: true,
           error: _err,
           onChanged: first ? (_) => setState(() {}) : null,
-          info: 'Khác mật khẩu đăng nhập. Mã hóa ngay trên máy, máy chủ và Trợ lý không đọc được.',
+          info: 'Khác mật khẩu đăng nhập. Mã hóa ngay trên máy, máy chủ và Bơ không đọc được.',
         ),
         if (first) ...[
           const SizedBox(height: LimaSpace.s),

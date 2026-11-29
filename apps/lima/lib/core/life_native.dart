@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// fakes. Payloads are never logged on either side.
 abstract class LifeNative {
   // ---- voice (system recognizer; LiMa never records audio itself)
-  Future<String?> listen({String prompt = 'Nói với LiMa'});
+  Future<String?> listen({String prompt = 'Nói với Bơ'});
 
   // ---- sensitive clipboard (vault)
   Future<bool> copySensitive(String text, {Duration clearAfter = const Duration(seconds: 30)});
@@ -73,7 +73,7 @@ class ChannelLifeNative implements LifeNative {
   }
 
   @override
-  Future<String?> listen({String prompt = 'Nói với LiMa'}) => _call<String>(_speech, 'listen', {'prompt': prompt});
+  Future<String?> listen({String prompt = 'Nói với Bơ'}) => _call<String>(_speech, 'listen', {'prompt': prompt});
 
   @override
   Future<bool> copySensitive(String text, {Duration clearAfter = const Duration(seconds: 30)}) async =>

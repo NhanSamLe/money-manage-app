@@ -10,6 +10,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/reminders.dart';
 import '../../core/text_expand.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_offline.dart';
@@ -19,6 +20,23 @@ import '../insights/insights_pages.dart';
 import '../../core/life_native.dart';
 import '../notifications/notices.dart';
 import 'integration_cards.dart';
+
+/// Bơ on the Hôm nay greeting: offline when LiMa shows saved data offline, sleepy in the owner's quiet hours, waving
+/// in the morning, otherwise idle.
+CompanionState greetingMood(DateTime now, {required bool offline, NoticePrefs prefs = const NoticePrefs()}) {
+  if (offline) return CompanionState.offline;
+  if (prefs.quiet(now)) return CompanionState.sleepy;
+  if (now.hour >= 5 && now.hour < 11) return CompanionState.wave;
+  return CompanionState.idle;
+}
+
+final _noticePrefsProvider = FutureProvider<NoticePrefs>((ref) async {
+  try {
+    return await ref.read(noticeStoreProvider).prefs();
+  } catch (_) {
+    return const NoticePrefs();
+  }
+});
 
 String greeting(DateTime now) => now.hour < 11 ? 'Chào buổi sáng' : now.hour < 14 ? 'Chào buổi trưa' : now.hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
 
@@ -95,14 +113,31 @@ class TodayPage extends ConsumerWidget {
         WidgetSync(ref.read(limaApiProvider), ref.read(lifeNativeProvider)).push(v, now: DateTime.now()).catchError((_) {});
       }
     });
-    return LimaBackground(
+    final api = ref.watch(limaApiProvider);
+    final prefs = ref.watch(_noticePrefsProvider).value ?? const NoticePrefs();
+    return LimaBackdrop(
+      time: now,
+      animate: LimaAmbient.enabled,
       child: SafeArea(
         bottom: false,
-        child: Column(children: [
+        child: LimaHeaderArea(
+          art: LimaHeaderKind.today,
+          child: Column(children: [
           LimaHeader(
             root: true,
             overline: Fmt.dayLong(n),
             title: greeting(n),
+            leading: ValueListenableBuilder<Freshness>(
+              valueListenable: api.freshness,
+              builder: (_, f, _) => Companion(
+                key: const ValueKey('today-companion'),
+                state: greetingMood(n, offline: f.stale && f.reason == 'OFFLINE', prefs: prefs),
+                size: 48,
+                accent: CompanionAccent.sunrise,
+                animate: LimaAmbient.enabled,
+                semanticLabel: 'Bơ',
+              ),
+            ),
             actionIcon: Symbols.settings_rounded,
             actionLabel: 'Cài đặt',
             action: () => context.push('/settings'),
@@ -123,6 +158,7 @@ class TodayPage extends ConsumerWidget {
             ),
           ),
         ]),
+        ),
       ),
     );
   }
@@ -203,7 +239,9 @@ class _TodayBody extends ConsumerWidget {
           LimaSectionHeader(title: 'Hôm nay', actionLabel: 'Cả ngày', onAction: () => context.go('/calendar')),
           const SizedBox(height: LimaSpace.m),
           if (visible.isEmpty)
-            const LimaEmpty(icon: Symbols.event_available_rounded, title: 'Chưa có lịch', detail: 'Nhắn cho LiMa để xếp lịch')
+            day.events.isEmpty
+                ? const LimaEmpty(art: LimaIllustrationKind.emptySchedule, title: 'Chưa có lịch', detail: 'Nhắn cho Bơ để xếp lịch')
+                : const LimaEmpty(art: LimaIllustrationKind.allDone, title: 'Xong lịch hôm nay')
           else
             for (final e in visible) ...[
               TimelineBlock(

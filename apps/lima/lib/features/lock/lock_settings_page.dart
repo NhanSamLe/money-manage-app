@@ -97,7 +97,7 @@ class _LockSettingsPageState extends ConsumerState<LockSettingsPage> {
     if (!s.loaded) return const LimaSubPage(title: 'Khóa ứng dụng', children: [Padding(padding: EdgeInsets.all(LimaSpace.xl), child: Center(child: CircularProgressIndicator()))]);
     return LimaSubPage(title: 'Khóa ứng dụng', children: [
       LimaSettingsGroup(label: 'Mã PIN', children: [
-        LimaSettingsToggle(icon: Symbols.lock_rounded, title: 'Khóa ứng dụng', subtitle: 'Hỏi mã PIN khi mở LiMa', value: cfg.enabled, onChanged: _busy ? null : _toggle),
+        LimaSettingsToggle(icon: Symbols.verified_user_rounded, title: 'Khóa ứng dụng', subtitle: 'Hỏi mã PIN khi mở LiMa', value: cfg.enabled, onChanged: _busy ? null : _toggle),
         if (cfg.enabled && bioAvailable)
           LimaSettingsToggle(icon: Symbols.fingerprint_rounded, title: 'Dùng vân tay hoặc khuôn mặt', value: cfg.biometric, onChanged: _busy ? null : _bio),
         if (cfg.enabled) LimaSettingsItem(icon: Symbols.password_rounded, title: 'Đổi mã PIN', onTap: _busy ? null : _changePin),

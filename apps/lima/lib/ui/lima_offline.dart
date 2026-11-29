@@ -6,6 +6,7 @@ import '../app/theme/lima_tokens.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/providers.dart';
+import 'art/art.dart';
 import 'lima_basics.dart';
 
 /// What went wrong, in the owner's words: offline, server trouble or not signed in (each with its own message).
@@ -20,11 +21,11 @@ LimaErrorKind errorKindOf(Object? e) {
   return LimaErrorKind.other;
 }
 
-({IconData icon, String title, String detail}) describeError(Object? e, {String what = 'dữ liệu'}) => switch (errorKindOf(e)) {
-      LimaErrorKind.offline => (icon: Symbols.cloud_off_rounded, title: 'Không có kết nối mạng', detail: 'Chưa có bản lưu $what trên máy.\nKết nối mạng rồi thử lại.'),
-      LimaErrorKind.server => (icon: Symbols.dns_rounded, title: 'Máy chủ đang gặp sự cố', detail: 'Chưa tải được $what.\nThử lại sau ít phút.'),
-      LimaErrorKind.signedOut => (icon: Symbols.lock_person_rounded, title: 'Phiên đăng nhập đã hết hạn', detail: 'Hãy đăng nhập lại để tiếp tục.'),
-      LimaErrorKind.other => (icon: Symbols.error_rounded, title: 'Chưa tải được $what', detail: e is ApiException && e.message.isNotEmpty ? e.message : 'Thử lại sau ít phút.'),
+({IconData icon, LimaIllustrationKind art, String title, String detail}) describeError(Object? e, {String what = 'dữ liệu'}) => switch (errorKindOf(e)) {
+      LimaErrorKind.offline => (icon: Symbols.cloud_off_rounded, art: LimaIllustrationKind.offline, title: 'Không có kết nối mạng', detail: 'Chưa có bản lưu $what trên máy.\nKết nối mạng rồi thử lại.'),
+      LimaErrorKind.server => (icon: Symbols.dns_rounded, art: LimaIllustrationKind.error, title: 'Máy chủ đang gặp sự cố', detail: 'Chưa tải được $what.\nThử lại sau ít phút.'),
+      LimaErrorKind.signedOut => (icon: Symbols.lock_person_rounded, art: LimaIllustrationKind.error, title: 'Phiên đăng nhập đã hết hạn', detail: 'Hãy đăng nhập lại để tiếp tục.'),
+      LimaErrorKind.other => (icon: Symbols.error_rounded, art: LimaIllustrationKind.error, title: 'Chưa tải được $what', detail: e is ApiException && e.message.isNotEmpty ? e.message : 'Thử lại sau ít phút.'),
     };
 
 /// Error state with the right message and "Thử lại" (never a bare error, never an endless spinner).
@@ -38,7 +39,7 @@ class LimaErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = describeError(error, what: what);
     return Center(
-      child: SingleChildScrollView(child: LimaEmpty(icon: d.icon, title: d.title, detail: d.detail, action: onRetry, actionLabel: 'Thử lại')),
+      child: SingleChildScrollView(child: LimaEmpty(art: d.art, title: d.title, detail: d.detail, action: onRetry, actionLabel: 'Thử lại')),
     );
   }
 }
@@ -88,7 +89,7 @@ class _Banner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(LimaSpace.m, LimaSpace.s, LimaSpace.xs, LimaSpace.s),
         decoration: BoxDecoration(color: p.warning.withValues(alpha: .14), borderRadius: BorderRadius.circular(LimaRadius.m)),
         child: Row(children: [
-          Icon(f.reason == 'OFFLINE' ? Symbols.cloud_off_rounded : Symbols.dns_rounded, size: 20, color: p.warning),
+          f.reason == 'OFFLINE' ? LimaIcon(LimaIcons.offline, size: 20, color: p.warning) : Icon(Symbols.dns_rounded, size: 20, color: p.warning),
           const SizedBox(width: LimaSpace.s),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

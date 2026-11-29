@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app update: the only folder shared with the system installer is the downloaded update in cache/updates/. -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

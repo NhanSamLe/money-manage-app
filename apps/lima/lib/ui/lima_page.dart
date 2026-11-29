@@ -1,26 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme/lima_tokens.dart';
+import 'art/art.dart';
 import 'lima_basics.dart';
 
 /// Standard sub page: header with back, scrolling body on the 4-px grid.
 class LimaSubPage extends StatelessWidget {
-  const LimaSubPage({super.key, required this.title, required this.children, this.subtitle, this.actionIcon, this.actionLabel, this.action});
+  const LimaSubPage({super.key, required this.title, required this.children, this.subtitle, this.actionIcon, this.actionLabel, this.action, this.headerArt});
   final String title;
+
+  /// Optional header art behind the top of the page (Cài đặt).
+  final LimaHeaderKind? headerArt;
   final String? subtitle;
   final List<Widget> children;
   final IconData? actionIcon;
   final String? actionLabel;
   final VoidCallback? action;
 
+  Widget _withArt(Widget child) => headerArt == null ? child : LimaHeaderArea(art: headerArt!, child: child);
+
   @override
   Widget build(BuildContext context) => Scaffold(
         body: LimaBackground(
           child: SafeArea(
-            child: Column(children: [
+            child: _withArt(Column(children: [
               LimaHeader(title: title, subtitle: subtitle, actionIcon: actionIcon, actionLabel: actionLabel, action: action),
               Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 40), children: children)),
-            ]),
+            ])),
           ),
         ),
       );

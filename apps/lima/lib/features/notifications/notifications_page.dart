@@ -8,6 +8,7 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/reminders.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_inputs.dart';
@@ -89,7 +90,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                     : shown.isEmpty
                     ? const Center(
                         child: LimaEmpty(
-                          icon: Symbols.notifications_rounded,
+                          art: LimaIllustrationKind.noNotifications,
                           title: 'Chưa có thông báo',
                           detail: 'Lời nhắc LiMa đã hiện trên máy sẽ nằm ở đây',
                         ),

@@ -14,7 +14,7 @@ import vn.lima.app.MainActivity
 import vn.lima.app.R
 
 /**
- * Quick Settings tile "Nói với LiMa": opens LiMa straight into voice input (free alternative to App Actions).
+ * Quick Settings tile "Nói với Bơ": opens LiMa straight into voice input (free alternative to App Actions).
  * Exported only because the system binds it (protected by BIND_QUICK_SETTINGS_TILE). Unavailable while the toggle is off.
  */
 class VoiceTileService : TileService() {
@@ -48,7 +48,7 @@ object Voice {
             if (sm != null) {
                 if (on) {
                     sm.dynamicShortcuts = listOf(
-                        ShortcutInfo.Builder(ctx, "voice").setShortLabel("Nói").setLongLabel("Nói với LiMa")
+                        ShortcutInfo.Builder(ctx, "voice").setShortLabel("Nói").setLongLabel("Nói với Bơ")
                             .setIcon(Icon.createWithResource(ctx, R.mipmap.ic_launcher)).setIntent(intent(ctx)).build()
                     )
                 } else {

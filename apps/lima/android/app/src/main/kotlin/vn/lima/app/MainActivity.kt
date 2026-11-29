@@ -27,6 +27,7 @@ class MainActivity : FlutterFragmentActivity() {
         vn.lima.app.integrations.IntegrationsPlugin.register(this, flutterEngine)
         LifePlugins.register(this, flutterEngine)
         vn.lima.app.autofill.AutofillChannel.register(this, flutterEngine)
+        ApkInstaller.attach(flutterEngine.dartExecutor.binaryMessenger, applicationContext) // in-app update
     }
 
     // Quick Settings tile / widget / reminder taps arrive here while LiMa is open (singleTop); read via "launchAction"

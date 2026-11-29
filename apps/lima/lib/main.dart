@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,8 @@ import 'features/journal/journal_page.dart';
 import 'features/journal/journal_session.dart';
 import 'features/mindset/mindset_pages.dart';
 import 'features/settings/account_pages.dart';
+import 'features/update/update_sheet.dart';
+import 'ui/art/art_gallery_page.dart';
 import 'features/today/integration_cards.dart';
 import 'features/today/today_page.dart';
 import 'features/vault/vault_page.dart';
@@ -236,6 +239,8 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(path: '/integrations', builder: (_, _) => const IntegrationsPage()),
         GoRoute(path: '/widgets', builder: (_, _) => const WidgetsPage()),
         GoRoute(path: '/lunar', builder: (_, _) => const LunarDaysPage()),
+        // Debug builds only: gallery of every art asset (icons, illustrations, header art, Bơ, skies).
+        if (kDebugMode) GoRoute(path: '/dev/art', builder: (_, _) => const ArtGalleryPage()),
       ],
     );
 
@@ -352,12 +357,35 @@ class _LimaAppState extends ConsumerState<LimaApp> with WidgetsBindingObserver {
       );
 }
 
-/// Root tabs + raised Trợ lý button + the quick-log bar on Hôm nay.
-class LimaShell extends ConsumerWidget {
+/// Root tabs + raised Bơ button + the quick-log bar on Hôm nay.
+class LimaShell extends ConsumerStatefulWidget {
   const LimaShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LimaShell> createState() => _LimaShellState();
+}
+
+class _LimaShellState extends ConsumerState<LimaShell> {
+  Timer? _updateCheck;
+
+  @override
+  void initState() {
+    super.initState();
+    // In-app update check (at most once per 12 hours), after the first screen has settled (same as MoMa's Home).
+    _updateCheck = Timer(const Duration(seconds: 3), () {
+      if (mounted) maybeAutoCheckForUpdate(context).ignore();
+    });
+  }
+
+  @override
+  void dispose() {
+    _updateCheck?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
     final p = context.lima;
     return Scaffold(
       backgroundColor: p.bg,

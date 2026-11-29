@@ -11,6 +11,7 @@ import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/text_expand.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
@@ -157,6 +158,7 @@ class DayFullView extends ConsumerWidget {
               if (ref.watch(lunarViewProvider).value case final lv? when lv.on)
                 Padding(padding: const EdgeInsets.only(bottom: LimaSpace.m), child: LunarChips(date: date, personal: lv.personal)),
               if (d.template != null) Padding(padding: const EdgeInsets.only(bottom: LimaSpace.m), child: Text('Khuôn: ${d.template}', style: TextStyle(fontSize: LimaType.caption, color: context.lima.muted))),
+              if (d.events.isEmpty) const LimaEmpty(art: LimaIllustrationKind.emptySchedule, title: 'Chưa có lịch', detail: 'Nhắn cho Bơ để xếp lịch'),
               for (final r in rows) ...[r.w, const SizedBox(height: LimaSpace.s)],
             ],
           ),

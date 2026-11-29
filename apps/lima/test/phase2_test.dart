@@ -37,7 +37,7 @@ class FakeLifeNative extends Fake implements LifeNative {
   final _bio = <String, List<int>>{};
 
   @override
-  Future<String?> listen({String prompt = 'Nói với LiMa'}) async {
+  Future<String?> listen({String prompt = 'Nói với Bơ'}) async {
     calls.add('listen');
     return listenResult;
   }

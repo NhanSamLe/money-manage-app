@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
 import '../../core/providers.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../lock/lock_controller.dart';
@@ -15,6 +16,15 @@ import 'permissions.dart';
 import 'rhythm.dart';
 
 const onboardingSteps = ['Chào mừng', 'Bảo mật', 'Nhịp sinh hoạt', 'Quyền truy cập', 'Hoàn tất'];
+
+/// One illustration per step, in order.
+const onboardingArt = [
+  LimaIllustrationKind.welcome,
+  LimaIllustrationKind.secure,
+  LimaIllustrationKind.rhythm,
+  LimaIllustrationKind.permissions,
+  LimaIllustrationKind.ready,
+];
 
 /// First-run setup after the first sign-in on this phone (once per account). Every step can be skipped and done
 /// later in Cài đặt.
@@ -119,10 +129,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     );
   }
 
-  Widget _page({required IconData icon, required String title, required String detail, List<Widget> children = const [], required Widget action}) {
+  Widget _page({required LimaIllustrationKind art, required String title, required String detail, List<Widget> children = const [], required Widget action}) {
     final p = context.lima;
     return ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.xl, LimaSpace.screen, LimaSpace.xl), children: [
-      Center(child: LimaIconTile(icon: icon, size: 72, sunrise: true)),
+      Center(child: LimaIllustration(art, key: ValueKey('onb-art-${art.name}'), width: 200)),
       const SizedBox(height: LimaSpace.l),
       Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.rootTitle, fontWeight: FontWeight.w800, color: p.ink)),
       const SizedBox(height: LimaSpace.s),
@@ -138,7 +148,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     switch (_step) {
       case 0:
         return _page(
-          icon: Symbols.wb_sunny_rounded,
+          art: onboardingArt[0],
           title: 'Chào mừng đến LiMa',
           detail: 'Vài bước ngắn để LiMa xếp lịch đúng nhịp của bạn.\nBước nào cũng có thể làm sau.',
           action: LimaButton(key: const ValueKey('onb-start'), label: 'Bắt đầu', kind: LimaButtonKind.sunrise, onPressed: _next),
@@ -146,7 +156,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       case 1:
         final lock = ref.watch(lockControllerProvider);
         return _page(
-          icon: Symbols.lock_rounded,
+          art: onboardingArt[1],
           title: 'Bảo vệ LiMa',
           detail: 'Mã PIN 6 số khi mở ứng dụng.\nMở nhanh bằng vân tay hoặc khuôn mặt.',
           children: [
@@ -170,7 +180,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         );
       case 2:
         return _page(
-          icon: Symbols.schedule_rounded,
+          art: onboardingArt[2],
           title: 'Nhịp sinh hoạt',
           detail: 'LiMa đã điền sẵn theo giấc ngủ và lịch của bạn.\nKiểm tra rồi lưu.',
           children: [RhythmForm(value: _rhythm, onChanged: (r) => setState(() => _rhythm = r))],
@@ -178,7 +188,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         );
       case 3:
         return _page(
-          icon: Symbols.verified_user_rounded,
+          art: onboardingArt[3],
           title: 'Quyền truy cập',
           detail: 'Chỉ cho phép những gì bạn cần.\nTắt lúc nào cũng được trong Cài đặt.',
           children: const [PermissionList()],
@@ -186,7 +196,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         );
       default:
         return _page(
-          icon: Symbols.celebration_rounded,
+          art: onboardingArt[4],
           title: 'Sẵn sàng',
           detail: 'LiMa đã sẵn sàng cho ngày của bạn.\nCác bước đã bỏ qua nằm trong Cài đặt.',
           action: LimaButton(key: const ValueKey('onb-done'), label: 'Vào LiMa', kind: LimaButtonKind.sunrise, onPressed: _finish),

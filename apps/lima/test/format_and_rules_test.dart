@@ -37,7 +37,7 @@ void main() {
     test('placeholders say "Nhập ..." / "Chọn ...", never an example value', () {
       expect(LimaTextField.nhap('tên việc'), 'Nhập tên việc');
       expect(LimaSelect.chon('loại hoạt động'), 'Chọn loại hoạt động');
-      expect(QuickLogBar.placeholder, 'Nhập tin nhắn cho LiMa');
+      expect(QuickLogBar.placeholder, 'Nhập tin nhắn cho Bơ');
     });
 
     test('no middle dot "·" in any string literal in lib/ (use " - ")', () {

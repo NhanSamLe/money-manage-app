@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
 import '../../core/providers.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_page.dart';
@@ -30,7 +31,7 @@ class SettingsPage extends ConsumerWidget {
     final lock = ref.watch(lockControllerProvider).config;
     final theme = ref.watch(themeModeProvider);
     final version = ref.watch(appVersionProvider).value;
-    return LimaSubPage(title: 'Cài đặt', children: [
+    return LimaSubPage(title: 'Cài đặt', headerArt: LimaHeaderKind.settings, children: [
       LimaCard(
         key: const ValueKey('settings-profile'),
         onTap: () => context.push('/profile'),
@@ -63,7 +64,7 @@ class SettingsPage extends ConsumerWidget {
         LimaSettingsItem(icon: Symbols.notifications_rounded, title: 'Nhắc nhở & thông báo', subtitle: 'Loại nhắc, giờ yên tĩnh, số lần mỗi ngày', onTap: () => context.push('/settings/notifications')),
         LimaSettingsItem(
           key: const ValueKey('settings-lock'),
-          icon: Symbols.lock_rounded,
+          icon: Symbols.verified_user_rounded,
           title: 'Khóa ứng dụng',
           subtitle: !lock.enabled ? 'Đang tắt' : (lock.biometric ? 'Mã PIN, vân tay / khuôn mặt\n${lock.delay.label}' : 'Mã PIN\n${lock.delay.label}'),
           onTap: () => context.push('/settings/lock'),
@@ -75,7 +76,7 @@ class SettingsPage extends ConsumerWidget {
         LimaSettingsItem(icon: Symbols.brightness_6_rounded, title: 'Giao diện', subtitle: themeLabels[theme], onTap: () => _pickTheme(context, ref)),
         LimaSettingsItem(icon: Symbols.flag_rounded, title: 'Hướng dẫn bắt đầu', subtitle: 'Làm lại các bước thiết lập', onTap: () => context.push('/setup')),
         LimaSettingsItem(icon: Symbols.info_rounded, title: 'Giới thiệu LiMa', subtitle: version == null ? 'Phiên bản và thông tin ứng dụng' : 'Phiên bản ${version.name}', onTap: () => context.push('/about')),
-        LimaSettingsItem(icon: Symbols.system_update_rounded, title: 'Kiểm tra cập nhật', subtitle: 'Tải phiên bản LiMa mới nhất', onTap: () => checkForUpdate(context, ref)),
+        LimaSettingsItem(icon: Symbols.system_update_rounded, title: 'Kiểm tra cập nhật', subtitle: 'Tải và cài phiên bản LiMa mới nhất', onTap: () => checkForUpdate(context, ref)),
       ]),
       const SizedBox(height: LimaSpace.xl),
       LimaButton(key: const ValueKey('settings-signout'), label: 'Đăng xuất khỏi LiMa', kind: LimaButtonKind.outline, icon: Symbols.logout_rounded, onPressed: () => confirmSignOut(context, ref)),

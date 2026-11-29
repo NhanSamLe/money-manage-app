@@ -8,6 +8,7 @@ import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/providers.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
@@ -103,7 +104,7 @@ class _CheckinPageState extends ConsumerState<CheckinPage> {
                       ),
                     ),
                   const SizedBox(height: LimaSpace.l),
-                  if (items.isEmpty) const LimaEmpty(icon: Symbols.pin_drop_rounded, title: 'Chưa có check-in hôm nay'),
+                  if (items.isEmpty) const LimaEmpty(art: LimaIllustrationKind.emptyPlaces, title: 'Chưa có check-in hôm nay'),
                   for (final c in items) ...[
                     LimaCard(
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

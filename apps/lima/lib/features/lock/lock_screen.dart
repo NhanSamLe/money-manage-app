@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/lima_tokens.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_feedback.dart';
 import 'lock_controller.dart';
 import 'lock_services.dart';
@@ -147,7 +148,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: .22), borderRadius: BorderRadius.circular(24)),
-                  child: const Icon(Symbols.wb_sunny_rounded, color: Colors.white, size: 40),
+                  child: const LimaIcon(LimaIcons.sun, color: Colors.white, size: 40, duotone: false),
                 ),
                 const SizedBox(height: LimaSpace.l),
                 const Text('Nhập mã PIN để mở LiMa', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: LimaType.subTitle, fontWeight: FontWeight.w800)),
@@ -163,7 +164,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                           filled: false,
                           semanticLabel: 'Dùng vân tay hoặc khuôn mặt',
                           onTap: _bio,
-                          child: const Icon(Symbols.fingerprint_rounded, color: Colors.white, size: 32),
+                          child: const LimaIcon(LimaIcons.fingerprint, color: Colors.white, size: 32, duotone: false, semanticLabel: 'Vân tay'),
                         )
                       : null,
                 ),

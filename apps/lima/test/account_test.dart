@@ -336,12 +336,12 @@ void main() {
 
     test('LiMa release pick: LiMa asset only, newest build', () {
       final r = LimaRelease.pick([
-        {'tag_name': 'v1.4.0+9', 'assets': [{'name': 'MoMa-1.4.0.apk', 'browser_download_url': 'https://x/m.apk'}]},
-        {'tag_name': 'lima-v1.0.1+2', 'assets': [{'name': 'LiMa-1.0.1.apk', 'browser_download_url': 'https://x/l.apk'}]},
-        {'tag_name': 'lima-v1.0.2+3', 'draft': true, 'assets': [{'name': 'LiMa-1.0.2.apk', 'browser_download_url': 'https://x/l2.apk'}]},
+        {'tag_name': 'v1.4.0+9', 'assets': [{'name': 'MoMa-1.4.0.apk', 'size': 9, 'browser_download_url': 'https://github.com/x/m.apk'}]},
+        {'tag_name': 'lima-v1.0.1+2', 'assets': [{'name': 'LiMa-1.0.1.apk', 'size': 9, 'browser_download_url': 'https://github.com/x/l.apk'}]},
+        {'tag_name': 'lima-v1.0.2+3', 'draft': true, 'assets': [{'name': 'LiMa-1.0.2.apk', 'size': 9, 'browser_download_url': 'https://github.com/x/l2.apk'}]},
       ]);
       expect(r?.build, 2);
-      expect(r?.apkUrl, 'https://x/l.apk');
+      expect(r?.apkUrl, 'https://github.com/x/l.apk');
     });
 
     test('DEVICE_REVOKED signs out once; server errors fall back to the saved copy with its time', () async {

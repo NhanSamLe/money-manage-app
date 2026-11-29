@@ -303,8 +303,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                             info: 'Chỉ khi bạn mở thẻ gợi ý. Không dùng cho nhóm, OTP, ngân hàng.'),
                       ]),
                       _card('Giọng nói', [
-                        _switchRow(IntKind.voice, 'Nói với LiMa', 'Ô cài đặt nhanh và lối tắt', Symbols.mic_rounded),
-                        Text('Thêm ô "Nói với LiMa" khi kéo thanh thông báo', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                        _switchRow(IntKind.voice, 'Nói với Bơ', 'Ô cài đặt nhanh và lối tắt', Symbols.mic_rounded),
+                        Text('Thêm ô "Nói với Bơ" khi kéo thanh thông báo', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
                         Text('Nhấn giữ biểu tượng LiMa để chọn "Nói"', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
                         Text('Hoặc nói "Hey Google, mở LiMa"', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
                       ]),

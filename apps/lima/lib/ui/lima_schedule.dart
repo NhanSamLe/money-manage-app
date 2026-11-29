@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/theme/lima_tokens.dart';
 import '../core/format.dart';
+import 'art/art.dart';
 import 'lima_basics.dart';
 
 /// Timeline block: time column + coloured block (stripe, title line, detail line). Violet ring = happening now,
@@ -203,13 +204,13 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(covariant _RingPainter old) => old.f != f || old.track != track;
 }
 
-/// "Nhập tin nhắn cho LiMa" bar with mic and send.
+/// "Nhập tin nhắn cho Bơ" bar with mic and send.
 class QuickLogBar extends StatefulWidget {
   const QuickLogBar({super.key, required this.onSend, this.onMic, this.busy = false});
   final Future<void> Function(String text) onSend;
   final VoidCallback? onMic;
   final bool busy;
-  static const placeholder = 'Nhập tin nhắn cho LiMa';
+  static const placeholder = 'Nhập tin nhắn cho Bơ';
   @override
   State<QuickLogBar> createState() => _QuickLogBarState();
 }
@@ -288,7 +289,7 @@ class _Round extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: color, gradient: gradient),
             child: busy
                 ? Padding(padding: const EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: iconColor))
-                : Icon(icon, size: 20, color: iconColor, semanticLabel: label),
+                : Center(child: LimaGlyph(icon, size: 20, color: iconColor, semanticLabel: label, duotone: false)),
           ),
         ),
       );
@@ -348,29 +349,32 @@ class SuggestionCard extends StatelessWidget {
   }
 }
 
-/// Bottom navigation with the raised sunrise "Trợ lý" button in the middle.
+/// Bottom navigation (LiMa nav icons, filled when active) with the raised sunrise Bơ button in the middle.
 class LimaBottomNav extends StatelessWidget {
   const LimaBottomNav({super.key, required this.index, required this.onTap, required this.onAssistant});
   final int index;
   final ValueChanged<int> onTap;
   final VoidCallback onAssistant;
   static const items = [
-    (Symbols.wb_sunny_rounded, 'Hôm nay'),
-    (Symbols.calendar_month_rounded, 'Lịch'),
-    (Symbols.schedule_rounded, 'Thói quen'),
-    (Symbols.bar_chart_rounded, 'Tổng kết'),
+    (LimaIcons.navToday, LimaIcons.navTodayActive, 'Hôm nay'),
+    (LimaIcons.navCalendar, LimaIcons.navCalendarActive, 'Lịch'),
+    (LimaIcons.navHabits, LimaIcons.navHabitsActive, 'Thói quen'),
+    (LimaIcons.navReview, LimaIcons.navReviewActive, 'Tổng kết'),
   ];
   @override
   Widget build(BuildContext context) {
     final p = context.lima;
     Widget item(int i) {
       final sel = i == index;
-      final (icon, label) = items[i];
+      final (icon, active, label) = items[i];
       return Expanded(
         child: InkWell(
           onTap: () => onTap(i),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 22, color: sel ? p.primary : p.muted),
+            AnimatedSwitcher(
+              duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : LimaMotion.fast,
+              child: LimaIcon(sel ? active : icon, key: ValueKey('nav-$i-$sel'), size: 24, color: sel ? p.primary : p.muted, knockColor: p.surface),
+            ),
             const SizedBox(height: 2),
             Text(label, maxLines: 1, style: TextStyle(fontSize: LimaType.label, fontWeight: sel ? FontWeight.w700 : FontWeight.w600, color: sel ? p.primary : p.muted)),
           ]),
@@ -391,7 +395,7 @@ class LimaBottomNav extends StatelessWidget {
             offset: const Offset(0, -18),
             child: Center(
               child: Tooltip(
-                message: 'Trợ lý',
+                message: 'Bơ',
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: onAssistant,
@@ -399,7 +403,8 @@ class LimaBottomNav extends StatelessWidget {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(gradient: LimaGradients.sunrise, borderRadius: BorderRadius.circular(20), boxShadow: LimaShadow.assistantButton),
-                    child: const Icon(Symbols.auto_awesome_rounded, color: Colors.white, size: 26, semanticLabel: 'Trợ lý'),
+                    alignment: Alignment.center,
+                    child: const LimaIcon(LimaIcons.sparkle, color: Colors.white, size: 26, duotone: false, semanticLabel: 'Bơ'),
                   ),
                 ),
               ),

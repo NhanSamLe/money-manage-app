@@ -29,7 +29,7 @@ Widget app(FakeServer server, Widget home, {LifeNative? native, FakeNative? ints
     );
 
 void main() {
-  testWidgets('"Nói với LiMa" tile path: the assistant opens listening and sends the transcript', (tester) async {
+  testWidgets('"Nói với Bơ" tile path: the assistant opens listening and sends the transcript', (tester) async {
     final server = FakeServer()..routes['POST /ai/agent'] = (_) => {'reply': 'Đã ghi chạy bộ lúc 06:00', 'actions': []};
     final n = FakeLifeNative()..listenResult = 'mai 6h chạy bộ';
     await tester.pumpWidget(app(server, const AssistantPage(listen: true), native: n));

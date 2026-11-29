@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme/lima_tokens.dart';
+import 'art/art.dart';
 
 /// Button variants of the design: primary (solid violet), sunrise (the one "start" action per screen),
 /// soft (violet tint), outline. Pill shaped, never wrapping (one-line label, scaled down if needed).
@@ -50,7 +51,7 @@ class LimaButton extends StatelessWidget {
                       : FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: LimaSpace.s)],
+                            if (icon != null) ...[LimaGlyph(icon!, size: 18, color: fg, duotone: false), const SizedBox(width: LimaSpace.s)],
                             Text(label, maxLines: 1, softWrap: false, style: TextStyle(color: fg, fontSize: height >= 52 ? 15 : 14, fontWeight: FontWeight.w700)),
                           ]),
                         ),
@@ -61,6 +62,72 @@ class LimaButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Material Symbols that have a LiMa icon with the same meaning: shared components draw the LiMa icon instead.
+final limaIconFor = <IconData, LimaIcons>{
+  Symbols.wb_sunny_rounded: LimaIcons.sun,
+  Symbols.today_rounded: LimaIcons.today,
+  Symbols.calendar_month_rounded: LimaIcons.calendar,
+  Symbols.task_alt_rounded: LimaIcons.task,
+  Symbols.checklist_rounded: LimaIcons.task,
+  Symbols.bar_chart_rounded: LimaIcons.review,
+  Symbols.insights_rounded: LimaIcons.review,
+  Symbols.timer_rounded: LimaIcons.focus,
+  Symbols.bedtime_rounded: LimaIcons.sleep,
+  Symbols.favorite_rounded: LimaIcons.heart,
+  Symbols.health_and_safety_rounded: LimaIcons.health,
+  Symbols.restaurant_rounded: LimaIcons.restaurant,
+  Symbols.directions_bus_rounded: LimaIcons.commute,
+  Symbols.work_rounded: LimaIcons.work,
+  Symbols.school_rounded: LimaIcons.study,
+  Symbols.directions_run_rounded: LimaIcons.sport,
+  Symbols.self_improvement_rounded: LimaIcons.rest,
+  Symbols.groups_rounded: LimaIcons.social,
+  Symbols.menu_book_rounded: LimaIcons.journal,
+  Symbols.pin_drop_rounded: LimaIcons.place,
+  Symbols.location_on_rounded: LimaIcons.place,
+  Symbols.where_to_vote_rounded: LimaIcons.checkin,
+  Symbols.encrypted_rounded: LimaIcons.vault,
+  Symbols.key_rounded: LimaIcons.vault,
+  Symbols.pin_rounded: LimaIcons.pin,
+  Symbols.password_rounded: LimaIcons.pin,
+  Symbols.fingerprint_rounded: LimaIcons.fingerprint,
+  Symbols.verified_user_rounded: LimaIcons.shield,
+  Symbols.devices_rounded: LimaIcons.device,
+  Symbols.phone_android_rounded: LimaIcons.device,
+  Symbols.smartphone_rounded: LimaIcons.device,
+  Symbols.notifications_rounded: LimaIcons.bell,
+  Symbols.settings_rounded: LimaIcons.settings,
+  Symbols.person_rounded: LimaIcons.profile,
+  Symbols.sync_rounded: LimaIcons.sync,
+  Symbols.system_update_rounded: LimaIcons.sync,
+  Symbols.cloud_off_rounded: LimaIcons.offline,
+  Symbols.rainy_rounded: LimaIcons.rain,
+  Symbols.partly_cloudy_day_rounded: LimaIcons.cloud,
+  Symbols.auto_awesome_rounded: LimaIcons.sparkle,
+  Symbols.mic_rounded: LimaIcons.mic,
+  Symbols.add_rounded: LimaIcons.add,
+  Symbols.arrow_back_rounded: LimaIcons.back,
+  Symbols.close_rounded: LimaIcons.close,
+  Symbols.more_horiz_rounded: LimaIcons.more,
+  Symbols.mood_rounded: LimaIcons.energy,
+};
+
+/// [icon] as a LiMa icon when one has the same meaning ([limaIconFor]), else the Material symbol.
+class LimaGlyph extends StatelessWidget {
+  const LimaGlyph(this.icon, {super.key, required this.size, required this.color, this.semanticLabel, this.duotone = true});
+  final IconData icon;
+  final double size;
+  final Color color;
+  final String? semanticLabel;
+  final bool duotone;
+  @override
+  Widget build(BuildContext context) {
+    final l = limaIconFor[icon];
+    if (l == null) return Icon(icon, size: size, color: color, semanticLabel: semanticLabel);
+    return LimaIcon(l, size: size, color: color, semanticLabel: semanticLabel, duotone: duotone);
   }
 }
 
@@ -89,7 +156,7 @@ class LimaChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: LimaSpace.l),
           alignment: Alignment.center,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 6)],
+            if (icon != null) ...[LimaGlyph(icon!, size: 16, color: fg, duotone: false), const SizedBox(width: 6)],
             Text(label, maxLines: 1, style: TextStyle(color: fg, fontSize: 13, fontWeight: selected ? FontWeight.w700 : FontWeight.w600)),
           ]),
         ),
@@ -143,7 +210,7 @@ class LimaIconTile extends StatelessWidget {
         color: sunrise ? null : (colors?.bg ?? p.primarySoft),
         borderRadius: BorderRadius.circular(size * .33),
       ),
-      child: Icon(icon, size: size * .55, color: sunrise ? Colors.white : (colors?.bar ?? p.primary)),
+      child: LimaGlyph(icon, size: size * .55, color: sunrise ? Colors.white : (colors?.bar ?? p.primary), duotone: !sunrise),
     );
   }
 }
@@ -175,8 +242,11 @@ const kindLabels = {
 /// Header: root pages (title 22, optional small date line above, one icon action) and pushed pages (44×44 back
 /// button, title 18, optional one-line subtitle). Toggles never go here: use [LimaSegmented] below the header.
 class LimaHeader extends StatelessWidget {
-  const LimaHeader({super.key, required this.title, this.overline, this.subtitle, this.action, this.actionIcon, this.actionLabel, this.root = false, this.extra});
+  const LimaHeader({super.key, required this.title, this.overline, this.subtitle, this.action, this.actionIcon, this.actionLabel, this.root = false, this.extra, this.leading});
   final String title;
+
+  /// Shown left of the title (the companion on Hôm nay and on Bơ's chat).
+  final Widget? leading;
 
   /// A second square button left of the action (the bell on Hôm nay).
   final Widget? extra;
@@ -197,6 +267,7 @@ class LimaHeader extends StatelessWidget {
           LimaSquareButton(icon: Symbols.arrow_back_rounded, label: 'Quay lại', onTap: () => Navigator.of(context).maybePop()),
           const SizedBox(width: LimaSpace.m),
         ],
+        if (leading != null) ...[leading!, const SizedBox(width: LimaSpace.m)],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (overline != null) Text(overline!, maxLines: 1, style: TextStyle(fontSize: LimaType.caption, color: p.muted, fontWeight: FontWeight.w600)),
@@ -231,7 +302,7 @@ class LimaSquareButton extends StatelessWidget {
           decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(LimaRadius.block), boxShadow: LimaShadow.card(p)),
           child: Material(
             type: MaterialType.transparency,
-            child: InkWell(borderRadius: BorderRadius.circular(LimaRadius.block), onTap: onTap, child: Icon(icon, size: 22, color: p.ink, semanticLabel: label)),
+            child: InkWell(borderRadius: BorderRadius.circular(LimaRadius.block), onTap: onTap, child: Center(child: LimaGlyph(icon, size: 22, color: p.ink, semanticLabel: label))),
           ),
         ),
         if ((badge ?? 0) > 0)
@@ -323,9 +394,12 @@ class LimaInfo extends StatelessWidget {
       );
 }
 
+/// Empty / error state: a LiMa illustration ([art]) or, where no illustration fits, an icon tile ([icon]).
 class LimaEmpty extends StatelessWidget {
-  const LimaEmpty({super.key, required this.icon, required this.title, this.detail, this.action, this.actionLabel});
-  final IconData icon;
+  const LimaEmpty({super.key, this.icon, this.art, required this.title, this.detail, this.action, this.actionLabel})
+      : assert(icon != null || art != null, 'LimaEmpty needs an icon or an illustration');
+  final IconData? icon;
+  final LimaIllustrationKind? art;
   final String title;
   final String? detail;
   final VoidCallback? action;
@@ -337,7 +411,7 @@ class LimaEmpty extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(LimaSpace.xl),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        LimaIconTile(icon: icon, size: 56, sunrise: true),
+        if (art != null) LimaIllustration(art!, width: 176) else LimaIconTile(icon: icon!, size: 56, sunrise: true),
         const SizedBox(height: LimaSpace.m),
         Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w700, color: p.ink)),
         if (detail != null) ...[
@@ -351,6 +425,26 @@ class LimaEmpty extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Ambient (looping) art motion: the Hôm nay sky and the companion's idle loop. Reduced motion always wins (the art
+/// widgets read MediaQuery.disableAnimations); tests turn this off so pumpAndSettle can settle.
+class LimaAmbient {
+  LimaAmbient._();
+  static bool enabled = true;
+}
+
+/// Header art behind the top of a page (habits, journal, settings...): weighted to the right, never takes taps.
+class LimaHeaderArea extends StatelessWidget {
+  const LimaHeaderArea({super.key, required this.art, required this.child, this.height = 140});
+  final LimaHeaderKind art;
+  final Widget child;
+  final double height;
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned(top: 0, left: 0, right: 0, child: IgnorePointer(child: Opacity(opacity: .9, child: LimaHeaderArt(art, height: height)))),
+        child,
+      ]);
 }
 
 /// Soft sunrise blobs behind pages (not a plain background).

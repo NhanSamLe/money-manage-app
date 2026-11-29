@@ -361,7 +361,7 @@ class _GoalClarityPageState extends ConsumerState<GoalClarityPage> {
       if (goals == null)
         const Center(child: CircularProgressIndicator())
       else if (goals.isEmpty)
-        const LimaEmpty(icon: Symbols.flag_rounded, title: 'Chưa có mục tiêu', detail: 'Nhắn cho LiMa để đặt mục tiêu')
+        const LimaEmpty(icon: Symbols.flag_rounded, title: 'Chưa có mục tiêu', detail: 'Nhắn cho Bơ để đặt mục tiêu')
       else
         for (final g in goals) ...[
           LimaCard(

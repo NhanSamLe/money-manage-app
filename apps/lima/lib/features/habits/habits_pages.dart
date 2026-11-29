@@ -9,6 +9,7 @@ import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_offline.dart';
 import '../../ui/lima_feedback.dart';
@@ -17,6 +18,9 @@ import '../../ui/lima_schedule.dart';
 import '../today/today_page.dart';
 
 // ---------------------------------------------------------------- Thói quen
+/// A streak this long gets Bơ celebrating next to it.
+const streakCelebrateFrom = 3;
+
 class HabitsPage extends ConsumerWidget {
   const HabitsPage({super.key});
   @override
@@ -26,7 +30,9 @@ class HabitsPage extends ConsumerWidget {
     return LimaBackground(
       child: SafeArea(
         bottom: false,
-        child: Column(children: [
+        child: LimaHeaderArea(
+          art: LimaHeaderKind.habits,
+          child: Column(children: [
           LimaHeader(root: true, title: 'Thói quen', actionIcon: Symbols.add_rounded, actionLabel: 'Thêm thói quen', action: () => showHabitSheet(context, ref)),
           const LimaOfflineBanner(),
           Expanded(
@@ -34,7 +40,7 @@ class HabitsPage extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => LimaErrorView(error: e, what: 'thói quen', onRetry: () => ref.invalidate(habitsProvider)),
               data: (list) => list.isEmpty
-                  ? LimaEmpty(icon: Symbols.self_improvement_rounded, title: 'Chưa có thói quen', detail: 'Thêm một thói quen nhỏ để bắt đầu', action: () => showHabitSheet(context, ref), actionLabel: 'Thêm thói quen')
+                  ? LimaEmpty(art: LimaIllustrationKind.emptyHabits, title: 'Chưa có thói quen', detail: 'Thêm một thói quen nhỏ để bắt đầu', action: () => showHabitSheet(context, ref), actionLabel: 'Thêm thói quen')
                   : ListView(padding: EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, shellBottom(context)), children: [
                       for (final h in list) ...[
                         LimaCard(
@@ -45,7 +51,20 @@ class HabitsPage extends ConsumerWidget {
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(h.name, style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w700, color: p.ink)),
                                 const SizedBox(height: 2),
-                                Text('Chuỗi ${h.streak} ${h.period == 'DAY' ? 'ngày' : 'tuần'}', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                                Row(children: [
+                                  Text('Chuỗi ${h.streak} ${h.period == 'DAY' ? 'ngày' : 'tuần'}', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                                  if (h.streak >= streakCelebrateFrom) ...[
+                                    const SizedBox(width: LimaSpace.xs),
+                                    Companion(
+                                      key: ValueKey('streak-${h.id}'),
+                                      state: CompanionState.celebrate,
+                                      size: 28,
+                                      accent: CompanionAccent.sunrise,
+                                      animate: LimaAmbient.enabled,
+                                      semanticLabel: 'Bơ chúc mừng chuỗi ${h.streak}',
+                                    ),
+                                  ],
+                                ]),
                                 if (h.usualTime != null) Text('Thường lúc ${h.usualTime}', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
                               ]),
                             ),
@@ -72,6 +91,7 @@ class HabitsPage extends ConsumerWidget {
             ),
           ),
         ]),
+        ),
       ),
     );
   }
@@ -144,7 +164,7 @@ class TasksPage extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => LimaErrorView(error: e, what: 'danh sách việc', onRetry: () => ref.invalidate(tasksProvider)),
                 data: (list) => ListView(padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 40), children: [
-                  if (list.isEmpty) const LimaEmpty(icon: Symbols.task_alt_rounded, title: 'Không có việc nào', detail: 'LiMa tự xếp việc vào chỗ trống trong lịch'),
+                  if (list.isEmpty) const LimaEmpty(art: LimaIllustrationKind.allDone, title: 'Không có việc nào', detail: 'LiMa tự xếp việc vào chỗ trống trong lịch'),
                   for (final t in list) ...[
                     SuggestionCard(
                       icon: t.done ? Symbols.task_alt_rounded : Symbols.radio_button_unchecked_rounded,

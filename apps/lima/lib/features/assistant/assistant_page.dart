@@ -6,6 +6,7 @@ import '../../app/theme/lima_tokens.dart';
 import '../../core/api.dart';
 import '../../core/life_native.dart';
 import '../../core/providers.dart';
+import '../../ui/art/art.dart';
 import '../../ui/lima_basics.dart';
 import '../../ui/lima_feedback.dart';
 import '../../ui/lima_schedule.dart';
@@ -25,7 +26,7 @@ class ChatMsg {
 class AssistantPage extends ConsumerStatefulWidget {
   const AssistantPage({super.key, this.listen = false});
 
-  /// Opened from the "Nói với LiMa" tile / shortcut: start voice input right away.
+  /// Opened from the "Nói với Bơ" tile / shortcut: start voice input right away.
   final bool listen;
   @override
   ConsumerState<AssistantPage> createState() => _AssistantPageState();
@@ -35,6 +36,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   final _msgs = <ChatMsg>[];
   final _done = <String>{};
   bool _busy = false;
+  bool _listening = false;
+
+  /// Bơ's face: listening during voice input, thinking while waiting for a reply, otherwise talking.
+  CompanionState get mood => _listening ? CompanionState.listening : (_busy ? CompanionState.thinking : CompanionState.talking);
 
   @override
   void initState() {
@@ -44,7 +49,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   /// Voice through the system recognizer (no microphone permission for LiMa itself).
   Future<void> _mic() async {
-    final t = await ref.read(lifeNativeProvider).listen();
+    setState(() => _listening = true);
+    String? t;
+    try {
+      t = await ref.read(lifeNativeProvider).listen(prompt: 'Nói với Bơ');
+    } finally {
+      if (mounted) setState(() => _listening = false);
+    }
     if (t != null && t.trim().isNotEmpty && mounted) await _send(t.trim());
   }
 
@@ -134,19 +145,47 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.lima;
     return Scaffold(
       body: LimaBackground(
         child: SafeArea(
           child: Column(children: [
-            const LimaHeader(title: 'Trợ lý LiMa'),
+            LimaHeader(
+              title: 'Bơ',
+              subtitle: _listening ? 'Bơ đang nghe…' : (_busy ? 'Bơ đang nghĩ…' : 'Bạn đồng hành của LiMa'),
+              leading: Companion(key: const ValueKey('assistant-companion'), state: mood, size: 44, accent: CompanionAccent.sunrise, animate: LimaAmbient.enabled, semanticLabel: 'Bơ'),
+            ),
             Expanded(
               child: _msgs.isEmpty
-                  ? const LimaEmpty(icon: Symbols.auto_awesome_rounded, title: 'Nhắn để xếp lịch, ghi việc, hỏi lịch rảnh')
+                  ? Center(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(LimaSpace.xl),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Companion(state: _listening ? CompanionState.listening : CompanionState.wave, size: 120, accent: CompanionAccent.sunrise, animate: LimaAmbient.enabled),
+                            const SizedBox(height: LimaSpace.m),
+                            Text('Nhắn cho Bơ', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.cardTitle, fontWeight: FontWeight.w700, color: p.ink)),
+                            const SizedBox(height: LimaSpace.xs),
+                            Text('Xếp lịch, ghi việc, hỏi lịch rảnh', textAlign: TextAlign.center, style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                          ]),
+                        ),
+                      ),
+                    )
                   : ListView(padding: const EdgeInsets.symmetric(horizontal: LimaSpace.screen, vertical: LimaSpace.s), children: [
                       for (final m in _msgs) ...[
                         if (m.text.isNotEmpty) ChatBubble(text: m.text, mine: m.mine),
                         for (final a in m.actions) _action(a),
                       ],
+                      if (_busy)
+                        Padding(
+                          key: const ValueKey('assistant-thinking'),
+                          padding: const EdgeInsets.symmetric(vertical: LimaSpace.s),
+                          child: Row(children: [
+                            Companion(state: CompanionState.thinking, size: 32, accent: CompanionAccent.sunrise, animate: LimaAmbient.enabled),
+                            const SizedBox(width: LimaSpace.s),
+                            Text('Bơ đang nghĩ…', style: TextStyle(fontSize: LimaType.caption, color: p.muted)),
+                          ]),
+                        ),
                     ]),
             ),
             Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), child: QuickLogBar(onSend: _send, onMic: _mic, busy: _busy)),
