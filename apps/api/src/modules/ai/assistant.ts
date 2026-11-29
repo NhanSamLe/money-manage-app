@@ -5,7 +5,7 @@ import { DomainError } from "../../shared/errors";
 // The model never does arithmetic, never sees account numbers / emails, and its output is validated against allowed ids.
 
 export const MODEL = "deepseek-flash";
-export const MAX_INPUT_CHARS = 1600;
+export const MAX_INPUT_CHARS = 4000;
 export const MAX_OUTPUT_TOKENS = 400;
 /** Owner decision: no practical monthly AI spending cap (usage is still recorded per call). */
 export const MONTHLY_CAP_MICRO = 1_000_000_000_000_000;
@@ -121,7 +121,7 @@ export function deepseekProvider(apiKey: string, fetchImpl: typeof fetch = fetch
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(45_000),
     });
     if (!res.ok) throw new DomainError("AI_UNAVAILABLE");
     const j = (await res.json()) as {

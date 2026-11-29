@@ -10,7 +10,7 @@ import { SupabaseLifeGateway, type LifeGateway } from "../modules/life/gateway";
 import { SupabasePhase2Gateway, type Phase2Gateway } from "../modules/life/phase2";
 import { CONFIRM_AMOUNT, MEALS, OPEN_SCREENS, companionNow, mealDue, type CompanionAction, type CompanionInput, type CompanionNow, type QuickReply } from "../modules/companion/engine";
 import { crisisCard, detectCrisis } from "../modules/companion/crisis";
-import { CHAT_MAX_INPUT, CHAT_MAX_OUTPUT_TOKENS, buildChatMessages, parseChatReply, ventMemoryKey, type ChatMode } from "../modules/companion/chat";
+import { CHAT_MAX_HISTORY, CHAT_MAX_HISTORY_CHARS, CHAT_MAX_INPUT, CHAT_MAX_OUTPUT_TOKENS, buildChatMessages, parseChatReply, ventMemoryKey, type ChatMode } from "../modules/companion/chat";
 import type { CompanionState } from "../modules/companion/persona";
 import { citationOf, retrieve } from "../modules/knowledge/retrieve";
 import { PACK } from "../knowledge/pack.generated";
@@ -76,7 +76,7 @@ const ChatBody = z
     mode: z.enum(["chat", "vent"]).default("chat"),
     text: z.string().trim().min(1).max(CHAT_MAX_INPUT),
     screen: z.string().trim().max(40).optional(),
-    history: z.array(z.object({ role: z.enum(["user", "bo"]), text: z.string().max(300) }).strict()).max(6).optional(),
+    history: z.array(z.object({ role: z.enum(["user", "bo"]), text: z.string().max(CHAT_MAX_HISTORY_CHARS) }).strict()).max(CHAT_MAX_HISTORY).optional(),
   })
   .strict();
 const CompanionSettingsBody = z.object({ enabled: z.boolean(), quiet_from: z.string(), quiet_to: z.string(), save_vent_summary: z.boolean() }).partial().strict();

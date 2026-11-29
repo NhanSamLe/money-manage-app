@@ -297,7 +297,8 @@ async function callModel(d: AgentDeps, h: AgentHelpers, owner: string, messages:
   const reservation = await h.reserveAi(d, owner, est, "agent");
   let out;
   try {
-    out = await d.ai!(buildRequestBody(messages, AGENT_MAX_OUTPUT_TOKENS));
+    // A little warmth so conversation does not come out word for word the same; every step is still validated.
+    out = await d.ai!({ ...buildRequestBody(messages, AGENT_MAX_OUTPUT_TOKENS), temperature: 0.3 });
   } catch (e) {
     if (reservation) await d.gw.aiMarkUnknown(owner, reservation).catch(() => undefined);
     throw e instanceof DomainError ? e : new DomainError("AI_UNAVAILABLE");

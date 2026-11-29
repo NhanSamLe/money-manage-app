@@ -236,7 +236,7 @@ describe("POST /v1/companion/chat", () => {
   it("validates the body strictly", async () => {
     const { app } = makeApp();
     expect((await call(app, "POST", "/v1/companion/chat", { text: "" })).status).toBe(400);
-    expect((await call(app, "POST", "/v1/companion/chat", { text: "x".repeat(1001) })).status).toBe(400);
+    expect((await call(app, "POST", "/v1/companion/chat", { text: "x".repeat(4001) })).status).toBe(400);
     expect((await call(app, "POST", "/v1/companion/chat", { text: "hi", mode: "admin" })).status).toBe(400);
     expect((await call(app, "POST", "/v1/companion/chat", { text: "hi", system: "x" })).status).toBe(400);
   });

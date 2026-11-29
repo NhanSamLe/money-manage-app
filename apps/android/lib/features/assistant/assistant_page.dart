@@ -404,15 +404,26 @@ class _AssistantPageState extends ConsumerState<AssistantPage>
 
   List<Map<String, String>> _history() {
     final turns = ref.read(_chatProvider);
-    final tail = turns.length > 6 ? turns.sublist(turns.length - 6) : turns;
+    final tail = turns.length > 20 ? turns.sublist(turns.length - 20) : turns;
+    // The question the assistant asked is part of what was said: without it the answer makes no sense.
+    String said(_Turn t) {
+      if (t.isUser) return t.text;
+      return [
+        if (t.reply.isNotEmpty) t.reply,
+        for (final s in t.steps)
+          if (s.type == 'ASK') '${s.json['question']}',
+      ].join('\n');
+    }
+
     return [
       for (final t in tail)
-        {
-          'role': t.isUser ? 'user' : 'agent',
-          'text': (t.isUser ? t.text : t.reply).length > 280
-              ? (t.isUser ? t.text : t.reply).substring(0, 280)
-              : (t.isUser ? t.text : t.reply),
-        },
+        if (said(t).isNotEmpty)
+          {
+            'role': t.isUser ? 'user' : 'agent',
+            'text': said(t).length > 1900
+                ? said(t).substring(0, 1900)
+                : said(t),
+          },
     ];
   }
 
