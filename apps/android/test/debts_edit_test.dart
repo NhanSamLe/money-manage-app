@@ -132,9 +132,9 @@ void main() {
       final api = await _open(tester, _debt(payments: [_paid]));
       await tester.tap(find.byKey(const ValueKey('debt-delete')));
       await tester.pumpAndSettle();
-      expect(find.text('Xóa khoản nợ này?'), findsOneWidget);
+      expect(find.text('Xóa khoản nhập nhầm?'), findsOneWidget);
       expect(find.textContaining('1 lần thu/trả'), findsOneWidget);
-      await tester.tap(find.text('Hủy'));
+      await tester.tap(find.text('Không'));
       await tester.pumpAndSettle();
       expect(api.commands, isEmpty);
 

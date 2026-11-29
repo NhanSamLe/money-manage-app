@@ -31,6 +31,14 @@ declare
     'pf_month_stat', 'pf_audit_month', 'pf_capacity_snapshot', 'pf_lifecycle_state',
     'pf_debt_settle', 'pf_debt_collect', 'pf_contact_bank', 'pf_goal_proposal', 'pf_goal_milestone',
     'pf_split_application', 'pf_recurring_split', 'pf_event_plan', 'pf_life_plan',
+    -- migration 023: LiMa (life app) data
+    'lf_log', 'lf_habit_log', 'lf_event', 'lf_task', 'lf_habit', 'lf_goal', 'lf_review',
+    -- migration 029: LiMa phase 2 (usage aggregates, health totals, moods, focus, password vault ciphertext)
+    'lf_usage_day', 'lf_health_day', 'lf_mood', 'lf_focus', 'lf_vault_item', 'lf_vault_key',
+    -- migration 024: market knowledge, news notebook and interest profile (news itself is only in KV)
+    'kn_price', 'kn_macro', 'kn_watch', 'kn_saved', 'kn_interest',
+    -- migration 025: integrations (receipts reference pf_tx; place events reference places)
+    'int_place_event', 'int_place', 'int_receipt', 'int_calendar_event', 'int_ics_feed', 'int_secret', 'int_setting',
     'pf_tx', 'pf_journal', 'pf_debt', 'pf_contact', 'pf_goal', 'pf_budget', 'pf_recurring',
     'pf_account', 'pf_category', 'pf_ledger_account'];
 begin

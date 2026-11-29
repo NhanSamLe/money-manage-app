@@ -84,6 +84,27 @@ export interface TransferGateway extends SamePaymentGateway {
   decide(owner: string, pairId: string, accept: boolean): Promise<{ pair_id: string; state: PairState; transfer_tx_id?: string }>;
   undo(owner: string, pairId: string): Promise<{ pair_id: string; state: PairState; voided_transfer_tx_id: string; out_tx_id: string | null; in_tx_id: string | null }>;
   pairForTx(owner: string, txId: string): Promise<TransferPair | null>;
+  /** Split back + categorise the kept leg in one step (migration 027). Optional so test fakes need not implement it. */
+  undoAs?(owner: string, pairId: string, as: UndoAs): Promise<UndoAsResult>;
+}
+
+export interface UndoAs {
+  keep?: "out" | "in" | undefined;
+  category_id?: string | undefined;
+  merchant?: string | undefined;
+  note?: string | undefined;
+  drop_other?: boolean | undefined;
+}
+
+export interface UndoAsResult {
+  pair_id: string;
+  state: PairState;
+  voided_transfer_tx_id: string;
+  out_tx_id: string | null;
+  in_tx_id: string | null;
+  kept_tx_id: string;
+  keep: "out" | "in";
+  dropped_tx_id: string | null;
 }
 
 export class SupabaseTransferGateway implements TransferGateway {
@@ -121,6 +142,9 @@ export class SupabaseTransferGateway implements TransferGateway {
       p_owner: owner,
       p_pair: pairId,
     });
+  }
+  undoAs(owner: string, pairId: string, as: UndoAs) {
+    return this.rpc<UndoAsResult>("pf_transfer_undo_as", { p_owner: owner, p_pair: pairId, p: as });
   }
   pairForTx(owner: string, txId: string) {
     return this.rpc<TransferPair | null>("pf_transfer_pair_for_tx", { p_owner: owner, p_tx: txId });

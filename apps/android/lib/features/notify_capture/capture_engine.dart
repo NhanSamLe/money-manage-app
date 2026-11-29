@@ -180,6 +180,9 @@ class CaptureOutcome {
   final created = <String>[];
   final gaps = <BalanceGap>[];
   final acked = <String>[];
+
+  /// Items left in the queue on purpose for the owner to confirm (email-sourced, audit H-01). Never acked here.
+  final suggested = <String>[];
   bool offline = false;
 }
 
@@ -224,6 +227,13 @@ Future<CaptureOutcome> runCapture({
     final p = n.parsed;
     if (!p.isTransaction) {
       continue; // no amount: the owner completes it on the capture page
+    }
+    // Security (audit H-01): an email's sender name, subject and body are chosen by whoever sent it, so a mail
+    // claiming to be "MoMo" proves nothing. Email items are never recorded automatically and never create an
+    // account: they stay in the queue as suggestions for the owner to confirm on the capture page.
+    if (n.fromEmail) {
+      out.suggested.add(n.key);
+      continue;
     }
     final when = n.postTime.millisecondsSinceEpoch > 0
         ? n.postTime

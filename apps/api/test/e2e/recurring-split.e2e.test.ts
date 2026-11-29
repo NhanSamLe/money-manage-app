@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Config } from "../../src/bootstrap/config";
 import { buildApp } from "../../src/entrypoints/http";
+import { runSplitSweep } from "../../src/entrypoints/routes-splits";
 import { SessionVerifier } from "../../src/modules/auth/verify-session";
 import { SupabaseFinanceGateway } from "../../src/modules/ledger/supabase-gateway";
 import { startHarness, type Harness } from "./harness";
@@ -139,9 +140,14 @@ describe("recurring rule with a split", () => {
 
   let txId = "";
   let appId = "";
-  it("rent paid on day 6: category, occurrence and two debts of 535.000 at once", async () => {
+  it("rent paid on day 6: category, occurrence and two debts of 535.000 once the pairing window has passed", async () => {
     const before = await balance(vcb);
     txId = await debit(vcb, 1_600_000, 6, "CHUYEN TIEN NHA THANG");
+    // AUTO-02 (migration 031): captured money may still be one leg of an own-account transfer for 15 minutes.
+    expect(await splitsOf(txId)).toEqual([]);
+    await h.db.query("update pf_tx set created_at = created_at - interval '20 minutes' where id = $1", [txId]);
+    const cfg = { supabaseUrl: h.baseUrl, publishableKey: "pk", serviceRoleKey: "sb_secret_e2e", ownerEmail: "owner@example.test", dbTimeoutMs: 10_000 } as Config;
+    expect(await runSplitSweep({ cfg, gw: new SupabaseFinanceGateway(cfg) })).toMatchObject({ applied: 1 });
     const [s] = await splitsOf(txId);
     expect(s).toMatchObject({ state: "APPLIED", source: "RECURRING", recurring_id: ruleId, owner_amount: "530000", can_undo: true });
     appId = s.id;

@@ -17,12 +17,16 @@ import '../profile/avatar.dart';
 import '../update/update_sheet.dart';
 import '../widgets/widget_settings_page.dart';
 import 'capacity_page.dart';
+import 'devices_page.dart';
 import 'offline_data_page.dart';
 
 /// Settings only contain things a person uses the app for (plans, data, appearance, help). Server, API and
 /// provider configuration is deliberately not user-editable: this is a finance app, not an admin console.
 class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.showBack = false});
+
+  /// Opened as a page (from the avatar or the "Kế hoạch" gear) rather than as a tab.
+  final bool showBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,6 +36,7 @@ class SettingsPage extends ConsumerWidget {
     final shown = name.isNotEmpty ? name : 'Chủ sở hữu';
     return MomaPage(
       title: 'Cài đặt',
+      showBack: showBack,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
@@ -79,39 +84,6 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const _Label('Kế hoạch'),
-          _Group(
-            children: [
-              _Item(
-                icon: Symbols.handshake_rounded,
-                color: const Color(0xFF8B5CF6),
-                title: 'Công nợ',
-                subtitle: 'Phải thu, phải trả',
-                onTap: () => context.push('/planning?tab=0'),
-              ),
-              _Item(
-                icon: Symbols.savings_rounded,
-                color: const Color(0xFF1B8A5A),
-                title: 'Mục tiêu tiết kiệm',
-                subtitle: 'Dành tiền cho kế hoạch của bạn',
-                onTap: () => context.push('/planning?tab=1'),
-              ),
-              _Item(
-                icon: Symbols.pie_chart_rounded,
-                color: const Color(0xFFFF8A3D),
-                title: 'Ngân sách',
-                subtitle: 'Hạn mức chi tiêu theo tháng',
-                onTap: () => context.push('/planning?tab=2'),
-              ),
-              _Item(
-                icon: Symbols.event_repeat_rounded,
-                color: const Color(0xFF2F80ED),
-                title: 'Thu chi định kỳ',
-                subtitle: 'Tiền nhà, hóa đơn, lương',
-                onTap: () => context.push('/planning?tab=3'),
-              ),
-            ],
-          ),
           const _Label('Dữ liệu'),
           _Group(
             children: [
@@ -183,6 +155,13 @@ class SettingsPage extends ConsumerWidget {
                 title: 'Khóa ứng dụng',
                 subtitle: 'Mã PIN, vân tay / khuôn mặt',
                 onTap: () => openLockSettings(context),
+              ),
+              _Item(
+                icon: Symbols.devices_rounded,
+                color: const Color(0xFF0E7490),
+                title: 'Thiết bị & bảo mật',
+                subtitle: 'Thu hồi thiết bị, ẩn số tiền trong thông báo',
+                onTap: () => openDevicesPage(context),
               ),
               _Item(
                 icon: Symbols.widgets_rounded,

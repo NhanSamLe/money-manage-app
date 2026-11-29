@@ -49,6 +49,13 @@ class NotifyCaptureChannel {
   const NotifyCaptureChannel();
   static const _ch = MethodChannel('moma/notify_capture');
 
+  /// Audit L-03: forget every captured bank text (sign-out). Never throws.
+  Future<void> clearQueue() async {
+    try {
+      await _ch.invokeMethod<void>('clear');
+    } catch (_) {}
+  }
+
   Future<bool> isPermissionGranted() async {
     try {
       return await _ch.invokeMethod<bool>('isPermissionGranted') ?? false;
@@ -417,6 +424,11 @@ class RecentCaptures {
   }
 }
 
+/// Ledger source for a captured item: email items (attacker-controllable sender / subject / body) are recorded as
+/// MANUAL once the owner confirmed them, so only real bank / wallet app notifications carry `NOTIFICATION`.
+String captureSourceFor(CapturedNotification n, String requested) =>
+    n.fromEmail && requested == 'NOTIFICATION' ? 'MANUAL' : requested;
+
 /// Sends TX_CREATE for one captured notification. A matching keyword picks the category (as CSV import does);
 /// otherwise the transaction goes in as unclassified money in/out for later review. Returns false when the
 /// server replayed an earlier identical command (already recorded).
@@ -471,7 +483,9 @@ Future<bool> recordNotification(
       'category_id': ?catId,
       if (text.isNotEmpty)
         'note': text.length > 1000 ? text.substring(0, 1000) : text,
-      'source': source,
+      // An email item is recorded only after the owner confirmed it on the capture page: it is the owner's word,
+      // not a bank's, so it never feeds automatic settlement / merging (audit H-01).
+      'source': captureSourceFor(n, source),
     }, commandId: commandId);
   } on ApiException catch (e) {
     // Same payment already recorded from another copy (its time / text differed): nothing to do.

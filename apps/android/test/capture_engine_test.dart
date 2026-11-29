@@ -355,6 +355,38 @@ void main() {
       expect(tx.payload['effective_at'], '2026-11-27T20:24:23.000Z');
     },
   );
+  // Audit H-01: a "MoMo" notification that arrived by email (Gmail/Outlook) can be forged by anyone who can send
+  // the owner an email: it is only a suggestion, never recorded or acknowledged by itself.
+  test('H-01: email-sourced items stay suggestions; app notifications still record', () async {
+    final ledger = _Ledger(accounts: [_acc('mm', 'WALLET', 'MoMo')]);
+    final prefs = NotifyCapturePrefs();
+    final text = 'Số tiền 10.000 ₫, kèm lời nhắn: "chuyen tien".';
+    final email = CapturedNotification(
+      key: 'mail',
+      package: momoPackage,
+      title: 'Nhận tiền chuyển khoản từ NGUYEN VAN A',
+      text: text,
+      postTime: t0,
+      via: 'email',
+    );
+    final app = _n(
+      'app',
+      momoPackage,
+      'Nhận tiền chuyển khoản từ NGUYEN VAN B',
+      text,
+      t0.add(const Duration(minutes: 1)),
+    );
+    final out = await runCapture(
+      items: [email, app],
+      ledger: ledger,
+      prefs: prefs,
+    );
+    expect(out.suggested, ['mail']);
+    expect(out.acked, isNot(contains('mail')));
+    expect(ledger.recorded, {'app'});
+    expect(captureSourceFor(email, 'NOTIFICATION'), 'MANUAL');
+    expect(captureSourceFor(app, 'NOTIFICATION'), 'NOTIFICATION');
+  });
 }
 
 class _FakeLedgerApi extends FakeApi {

@@ -12,7 +12,7 @@ import '../assistant/assistant_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../dashboard/reports_page.dart';
 import '../notify_capture/notify_capture_page.dart';
-import '../settings/settings_page.dart';
+import '../planning/planning_page.dart';
 import '../transactions/transactions_page.dart';
 import '../update/update_sheet.dart';
 import '../widgets/widgets.dart';
@@ -54,15 +54,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     TransactionsPage(),
     AssistantPage(),
     ReportsPage(),
-    SettingsPage(),
+    PlanningTab(),
   ];
 
   static const _items = <NavItem>[
     NavItem(Symbols.home_rounded, 'Trang chủ'),
     NavItem(Symbols.swap_horiz_rounded, 'Giao dịch'),
-    NavItem(Symbols.auto_awesome_rounded, 'Trợ lý AI'),
+    NavItem(Symbols.auto_awesome_rounded, 'Trợ lý'),
     NavItem(Symbols.bar_chart_rounded, 'Báo cáo'),
-    NavItem(Symbols.settings_rounded, 'Cài đặt'),
+    NavItem(Symbols.event_note_rounded, 'Kế hoạch'),
   ];
 
   @override

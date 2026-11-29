@@ -108,9 +108,14 @@ void main() {
       expect(find.text('Còn 2'), findsNothing); // u2 is shown now, alone
 
       // Optional note travels with the pick.
+      // The card is taller now (CLS-01 rows): scroll to the controls first.
+      await tester.ensureVisible(find.text('Thêm ghi chú'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Thêm ghi chú'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Đổ xăng');
+      await tester.ensureVisible(find.text('Ăn uống'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ăn uống'));
       await tester.pumpAndSettle();
       expect(api.commands.last.payload['note'], 'Đổ xăng');
@@ -119,12 +124,12 @@ void main() {
   );
 
   testWidgets(
-    'quick pick: "Khác…" opens the full category list of the right type',
+    'quick pick: "Danh mục khác" opens the full category list of the right type',
     (tester) async {
       final api = _Api(unclear: [_unclear('u1')]);
       await tester.pumpWidget(_app(api, const QuickClassifyPage()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Khác…'));
+      await tester.tap(find.text('Danh mục khác'));
       await tester.pumpAndSettle();
       expect(
         find.text('Lương'),

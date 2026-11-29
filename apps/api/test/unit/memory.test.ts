@@ -70,7 +70,8 @@ describe("prompt section", () => {
     const ctx: AgentContext = { today: "2026-11-27", nowIso: "2026-11-27T03:00:00.000Z", accounts: [], categories: [], contacts: [], debts: [], goals: [] };
     const sec = memorySection([entry("ALIAS", "nc dau", { from: "nc đậu", to: "nước đậu" })]);
     const { messages, bytes } = buildAgentMessages("nc đậu 15k", [], ctx, { memory: sec });
-    expect(messages[1]!.content.endsWith(sec)).toBe(true);
+    // Audit M-01: memory sits at the end of the fenced data block, before the closing marker.
+    expect(messages[1]!.content.endsWith(`${sec}\n<<HẾT DỮ LIỆU>>`)).toBe(true);
     expect(messages[0]!.content).toContain("Điều đã biết về chủ tài khoản");
     expect(bytes).toBeGreaterThan(buildAgentMessages("nc đậu 15k", [], ctx).bytes);
   });

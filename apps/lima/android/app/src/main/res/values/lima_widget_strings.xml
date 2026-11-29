@@ -1,0 +1,8 @@
+<resources>
+    <string name="w_next_desc">Việc tiếp theo, chạm Xong hoặc Dời</string>
+    <string name="w_today_desc">Tiến độ hôm nay và các khối sắp tới</string>
+    <string name="w_habits_desc">Chạm để đánh dấu thói quen</string>
+    <string name="w_quicklog_desc">Ghi nhanh bằng chữ hoặc giọng nói</string>
+    <string name="w_mood_desc">Ghi tâm trạng bằng một chạm</string>
+    <string name="tile_checkin">Check-in</string>
+</resources>

@@ -21,6 +21,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/brands/person_avatar.dart';
 import '../collect/collect.dart' show openReminder;
+import 'debt_from_tx.dart';
 
 class DebtsView extends ConsumerStatefulWidget {
   const DebtsView({super.key});
@@ -150,7 +151,9 @@ class _DebtCard extends StatelessWidget {
         ),
         subtitle: Text(
           settled
-              ? (debt.state == 'SETTLED' ? 'Đã tất toán' : 'Đã xóa nợ')
+              ? (debt.state == 'SETTLED'
+                    ? 'Đã tất toán'
+                    : (debt.isReceivable ? 'Nợ khó đòi' : 'Được bỏ qua nợ'))
               : [
                   'Gốc ${formatVnd(debt.principal)}',
                   if (debt.dueDate != null) 'Hạn ${debt.dueDate}',
@@ -173,13 +176,15 @@ Future<void> openDebt(BuildContext context, String debtId) =>
 
 String _stateLabel(Debt d) => switch (d.state) {
   'SETTLED' => d.isReceivable ? 'Đã thu đủ' : 'Đã trả đủ',
-  'WRITTEN_OFF' => 'Đã xóa nợ',
+  'WRITTEN_OFF' => d.isReceivable ? 'Nợ khó đòi' : 'Được bỏ qua nợ',
   'PARTIAL' => d.isReceivable ? 'Đã thu một phần' : 'Đã trả một phần',
   _ => 'Chưa thu/trả',
 };
 
 String _paymentTitle(Debt d, DebtPayment p) {
-  if (p.isWriteOff) return 'Xóa nợ ${formatVnd(p.principal)}';
+  if (p.isWriteOff) {
+    return '${d.isReceivable ? 'Không đòi nữa' : 'Được bỏ qua'} ${formatVnd(p.principal)}';
+  }
   final verb = d.isReceivable ? 'Thu' : 'Trả';
   final interest = p.interest > 0 ? ' + lãi ${formatVnd(p.interest)}' : '';
   return '$verb ${formatVnd(p.principal)}$interest';
@@ -200,7 +205,7 @@ class _DebtDetailSheetState extends ConsumerState<DebtDetailSheet> {
     final yes = await showConfirmDialog(
       context,
       title:
-          'Hoàn tác lần ${p.isWriteOff ? 'xóa nợ' : (d.isReceivable ? 'thu' : 'trả')}?',
+          'Hoàn tác lần ${p.isWriteOff ? (d.isReceivable ? 'không đòi' : 'được bỏ qua') : (d.isReceivable ? 'thu' : 'trả')}?',
       message:
           '${_paymentTitle(d, p)} sẽ bị hủy, số tiền ${p.isWriteOff ? 'được tính lại vào khoản nợ' : 'trả về tài khoản như trước'}. '
           'Lịch sử vẫn được giữ.',
@@ -226,7 +231,7 @@ class _DebtDetailSheetState extends ConsumerState<DebtDetailSheet> {
     final n = d.activePayments.length;
     final yes = await showConfirmDialog(
       context,
-      title: 'Xóa khoản nợ này?',
+      title: 'Xóa khoản nhập nhầm?',
       message: [
         'Khoản ${d.isReceivable ? 'cho' : 'vay'} ${d.contactAlias} ${formatVnd(d.principal)} sẽ biến mất khỏi danh sách và số dư.',
         if (n > 0) '$n lần thu/trả của khoản này cũng được hoàn tác.',
@@ -590,12 +595,36 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
   final _interest = TextEditingController();
   final _reason = TextEditingController();
   String? _accountId;
+  SourceTx? _fromTx;
   final String _id = ApiClient.newId();
 
   @override
   void initState() {
     super.initState();
     _amount.text = formatVnd(widget.debt.remaining).replaceAll(' ₫', '');
+    // DEBT-02: the account of the original loan is the usual one for paying it back.
+    _accountId = widget.debt.accountId;
+  }
+
+  Future<void> _useExisting() async {
+    final d = widget.debt;
+    final t = await pickSourceTx(
+      context,
+      ref,
+      flow: d.isReceivable ? 'IN' : 'OUT',
+      amount: parseVndInput(_amount.text),
+    );
+    if (t == null || !mounted) return;
+    if (t.amount > d.remaining) {
+      setState(() => _run.error = 'Giao dịch này lớn hơn số còn nợ.');
+      return;
+    }
+    setState(() {
+      _fromTx = t;
+      _amount.text = formatVnd(t.amount).replaceAll(' ₫', '');
+      _accountId = t.accountId;
+      _run.error = null;
+    });
   }
 
   @override
@@ -613,6 +642,20 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
       return;
     }
     final d = widget.debt;
+    if (_writeOff && _reason.text.trim().isNotEmpty) {
+      // DEBT-01: writing off is a real loss / gain, unlike deleting a mistaken entry; confirm it.
+      final sure = await showConfirmDialog(
+        context,
+        title: d.isReceivable ? 'Không đòi nữa?' : 'Được bỏ qua nợ?',
+        message: d.isReceivable
+            ? '${formatVnd(amount)} được tính là khoản mất, không còn trong số ${d.contactAlias} nợ bạn.'
+            : '${formatVnd(amount)} được tính là khoản được cho, không còn trong số bạn nợ ${d.contactAlias}.',
+        confirmLabel: 'Xác nhận',
+        cancelLabel: 'Giữ lại',
+        destructive: true,
+      );
+      if (!sure || !mounted) return;
+    }
     final ok = await _run.run(() async {
       final now = DateTime.now().toUtc().toIso8601String();
       if (_writeOff) {
@@ -625,6 +668,15 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
           'reason': _reason.text.trim(),
           'effective_at': now,
           'expected_version': d.version,
+        }, commandId: _id);
+      } else if (_fromTx != null) {
+        // AUTO-03: the money already recorded is this repayment (no second movement).
+        await ref.read(apiProvider).command('DEBT_REPAY', {
+          'debt_id': d.id,
+          'principal': _fromTx!.amount.toString(),
+          'effective_at': _fromTx!.at.toUtc().toIso8601String(),
+          'expected_version': d.version,
+          'from_tx_id': _fromTx!.id,
         }, commandId: _id);
       } else {
         if (_accountId == null) {
@@ -669,7 +721,10 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
               value: false,
               label: Text(d.isReceivable ? 'Thu nợ' : 'Trả nợ'),
             ),
-            const ButtonSegment(value: true, label: Text('Xóa nợ')),
+            ButtonSegment(
+              value: true,
+              label: Text(d.isReceivable ? 'Không đòi nữa' : 'Được bỏ qua'),
+            ),
           ],
           selected: {_writeOff},
           onSelectionChanged: (s) => setState(() => _writeOff = s.first),
@@ -687,7 +742,21 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
             controller: _reason,
             required: true,
           )
+        else if (_fromTx != null)
+          SourceTxTile(
+            tx: _fromTx!,
+            onClear: () => setState(() => _fromTx = null),
+          )
         else ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _useExisting,
+              icon: const Icon(Symbols.receipt_long_rounded),
+              label: const Text('Dùng giao dịch đã có'),
+            ),
+          ),
+          const SizedBox(height: 4),
           PickField<String>(
             isExpanded: true,
             initialValue: _accountId,
@@ -709,7 +778,7 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _run.busy ? null : _submit,
-          child: Text(_writeOff ? 'Xác nhận xóa nợ' : 'Ghi nhận'),
+          child: Text(_writeOff ? 'Xác nhận' : 'Ghi nhận'),
         ),
       ],
     );
@@ -734,8 +803,25 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
   String? _accountId;
   bool _historical = false;
   DateTime? _due;
+  SourceTx? _fromTx;
   final String _contactCmd = ApiClient.newId();
   final String _debtCmd = ApiClient.newId();
+
+  Future<void> _useExisting() async {
+    final t = await pickSourceTx(
+      context,
+      ref,
+      flow: _direction == 'RECEIVABLE' ? 'OUT' : 'IN',
+      amount: parseVndInput(_principal.text),
+    );
+    if (t == null || !mounted) return;
+    setState(() {
+      _fromTx = t;
+      _principal.text = formatVnd(t.amount).replaceAll(' ₫', '');
+      _accountId = t.accountId;
+      _run.error = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -760,10 +846,11 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
       );
       return;
     }
-    if (!_historical && _accountId == null) {
+    if (!_historical && _fromTx == null && _accountId == null) {
       setState(() => _run.error = 'Chọn tài khoản hoặc đánh dấu khoản cũ.');
       return;
     }
+    final from = _historical ? null : _fromTx;
     final ok = await _run.run(() async {
       final api = ref.read(apiProvider);
       var contact = pickExisting ? _contactId : null;
@@ -777,9 +864,10 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
       await api.command('DEBT_CREATE', {
         'direction': _direction,
         'contact_id': contact,
-        'principal': principal.toString(),
-        'originated_at': DateTime.now().toUtc().toIso8601String(),
-        if (!_historical) 'account_id': _accountId,
+        'principal': (from?.amount ?? principal).toString(),
+        'originated_at': (from?.at ?? DateTime.now()).toUtc().toIso8601String(),
+        if (from != null) 'from_tx_id': from.id,
+        if (!_historical && from == null) 'account_id': _accountId,
         if (_historical) 'historical': true,
         if (_due != null) 'due_date': isoDate(_due!),
         if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
@@ -813,7 +901,10 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
             ButtonSegment(value: 'PAYABLE', label: Text('Đi vay')),
           ],
           selected: {_direction},
-          onSelectionChanged: (s) => setState(() => _direction = s.first),
+          onSelectionChanged: (s) => setState(() {
+            _direction = s.first;
+            _fromTx = null; // the other direction needs the other kind of money
+          }),
         ),
         const SizedBox(height: 12),
         if (contacts.isNotEmpty) ...[
@@ -859,7 +950,25 @@ class _AddDebtSheetState extends ConsumerState<_AddDebtSheet> {
           value: _historical,
           onChanged: (v) => setState(() => _historical = v),
         ),
-        if (!_historical)
+        if (!_historical && _fromTx != null) ...[
+          const SizedBox(height: 8),
+          SourceTxTile(
+            tx: _fromTx!,
+            onClear: () => setState(() => _fromTx = null),
+          ),
+        ],
+        if (!_historical && _fromTx == null) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _useExisting,
+              icon: const Icon(Symbols.receipt_long_rounded),
+              label: const Text('Dùng giao dịch đã có'),
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
+        if (!_historical && _fromTx == null)
           PickField<String>(
             isExpanded: true,
             initialValue: _accountId,

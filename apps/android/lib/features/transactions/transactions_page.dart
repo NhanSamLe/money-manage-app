@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,11 +10,13 @@ import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/quick_parse.dart';
+import '../../core/tx_search.dart';
 import '../../core/ui/category_style.dart';
 import '../../core/ui/header.dart';
 import '../../core/widgets.dart';
 import '../../core/ui/actions.dart';
 import '../../core/ui/select_field.dart';
+import '../../core/ui/moma_switch.dart';
 import '../../app/theme/palette.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
@@ -38,10 +42,38 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   TxFilter _f = const TxFilter();
   bool _loadingMore = false;
 
+  /// Search text sent to the server (after a short pause in typing).
+  String _q = '';
+  Timer? _debounce;
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  void _onSearch(String v) {
+    setState(() {}); // clear button
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _q = v);
+    });
+  }
+
+  /// The filters as a server query (TX-01): every match counts, not only the loaded page.
+  TxQuery get _query {
+    final r = _f.range;
+    return TxQuery(
+      kind: _f.kind,
+      from: r?.$1,
+      to: r?.$2,
+      categoryId: _f.categoryId,
+      accountId: _f.accountId,
+      q: _q,
+      showVoid: _f.showVoid,
+      oldestFirst: _f.oldestFirst,
+    );
   }
 
   Future<void> _openFilters(List<Category> cats, List<Account> accounts) async {
@@ -58,7 +90,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   Future<void> _loadMore() async {
     setState(() => _loadingMore = true);
     try {
-      await ref.read(transactionsProvider.notifier).loadMore();
+      await ref.read(txSearchProvider(_query).notifier).loadMore();
     } on ApiException catch (e) {
       if (mounted) await showErrorDialog(context, e.message);
     } finally {
@@ -69,7 +101,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final txs = ref.watch(transactionsProvider);
+    final query = _query;
+    final txs = ref.watch(txSearchProvider(query));
     final categories = {
       for (final c in ref.watch(categoriesProvider).value ?? <Category>[])
         c.id: c,
@@ -82,45 +115,50 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(transactionsProvider);
+          ref.invalidate(txSearchProvider(query));
           ref.invalidate(summaryProvider);
-          await ref.read(transactionsProvider.future);
+          await ref.read(txSearchProvider(query).future);
         },
         child: txs.when(
+          skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ErrorView(
             error: e,
-            onRetry: () => ref.invalidate(transactionsProvider),
+            onRetry: () => ref.invalidate(txSearchProvider(query)),
           ),
           data: (page) {
-            final base = page.items
-                .where(
-                  (t) =>
-                      _f.copyWith(kind: 'ALL').matches(t) &&
-                      matchesQuery(
-                        t,
-                        categories[t.categoryId]?.name,
-                        _search.text,
-                      ),
-                )
-                .toList();
+            // Server search (TX-01): the list, totals and chip counts already cover every match; one rule for all
+            // of them (TX-02): cancelled rows are listed only with "Hiện giao dịch đã hủy" and never counted.
+            // Offline / older server: the loaded list filtered on the phone with the same rule.
+            final local = !page.serverFiltered;
+            bool hit(MomaTx t, TxFilter f) =>
+                f.matches(t) &&
+                matchesQuery(t, categories[t.categoryId]?.name, _search.text);
             final shown = page.items
-                .where(
-                  (t) =>
-                      _f.matches(t) &&
-                      matchesQuery(
-                        t,
-                        categories[t.categoryId]?.name,
-                        _search.text,
-                      ),
-                )
+                .where((t) => (local || t.pending) ? hit(t, _f) : true)
                 .toList();
-            final income = shown
-                .where((t) => t.isIncome)
-                .fold<int>(0, (s, t) => s + t.amount);
-            final expense = shown
-                .where((t) => t.isExpense)
-                .fold<int>(0, (s, t) => s + t.amount);
-            if (_f.oldestFirst) {
+            final base = local
+                ? page.items.where((t) => hit(t, _f.copyWith(kind: 'ALL')))
+                : const <MomaTx>[];
+            int chipCount(String kind) => local
+                ? base
+                      .where(
+                        (t) => TxFilter(kind: kind, showVoid: true).matches(t),
+                      )
+                      .length
+                : (page.counts[kind == 'ALL' ? 'all' : kind.toLowerCase()] ??
+                      0);
+            final income = local
+                ? shown
+                      .where((t) => t.isIncome && !t.isVoid && !t.pending)
+                      .fold<int>(0, (s, t) => s + t.amount)
+                : page.income;
+            final expense = local
+                ? shown
+                      .where((t) => t.isExpense && !t.isVoid && !t.pending)
+                      .fold<int>(0, (s, t) => s + t.amount)
+                : page.expense;
+            if (local && _f.oldestFirst) {
               shown.sort((a, b) => a.effectiveAt.compareTo(b.effectiveAt));
             }
             final groups = _groupByDay(shown);
@@ -132,8 +170,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   children: [
                     Expanded(
                       child: TextField(
+                        key: const ValueKey('tx-search'),
                         controller: _search,
-                        onChanged: (_) => setState(() {}),
+                        onChanged: _onSearch,
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Symbols.search_rounded),
                           hintText: 'Tìm giao dịch',
@@ -141,8 +180,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                               ? null
                               : IconButton(
                                   icon: const Icon(Symbols.close_rounded),
-                                  onPressed: () =>
-                                      setState(() => _search.clear()),
+                                  onPressed: () => setState(() {
+                                    _debounce?.cancel();
+                                    _search.clear();
+                                    _q = '';
+                                  }),
                                 ),
                         ),
                       ),
@@ -192,8 +234,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                           child: SizedBox(
                             height: 36,
                             child: _KindChip(
-                              label:
-                                  '${e.value} (${base.where((t) => TxFilter(kind: e.key).matches(t)).length})',
+                              label: '${e.value} (${chipCount(e.key)})',
                               active: _f.kind == e.key,
                               onTap: () =>
                                   setState(() => _f = _f.copyWith(kind: e.key)),
@@ -208,7 +249,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${shown.length} giao dịch',
+                        '${local ? shown.length : chipCount(_f.kind)} giao dịch',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -230,7 +271,10 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 const SizedBox(height: 8),
                 _TotalsCard(income: income, expense: expense),
                 const SizedBox(height: 14),
-                if (page.items.isEmpty)
+                if (page.items.isEmpty &&
+                    _f.count == 0 &&
+                    _q.isEmpty &&
+                    _f.kind == 'ALL')
                   const EmptyState(
                     embedded: true,
                     icon: Symbols.receipt_long_rounded,
@@ -276,8 +320,12 @@ class TxFilter {
     this.categoryId = '',
     this.accountId = '',
     this.oldestFirst = false,
+    this.showVoid = false,
   });
   final bool oldestFirst;
+
+  /// Cancelled transactions (kept for history) are hidden unless the owner turns this on in the filter sheet.
+  final bool showVoid;
   final String kind;
   final String period; // ALL TODAY YESTERDAY 7D 30D MONTH LAST_MONTH CUSTOM
   final DateTime? from;
@@ -304,8 +352,10 @@ class TxFilter {
     String? categoryId,
     String? accountId,
     bool? oldestFirst,
+    bool? showVoid,
   }) => TxFilter(
     oldestFirst: oldestFirst ?? this.oldestFirst,
+    showVoid: showVoid ?? this.showVoid,
     kind: kind ?? this.kind,
     period: period ?? this.period,
     from: period != null && period != 'CUSTOM' ? null : (from ?? this.from),
@@ -319,7 +369,8 @@ class TxFilter {
       (period != 'ALL' ? 1 : 0) +
       (categoryId.isNotEmpty ? 1 : 0) +
       (accountId.isNotEmpty ? 1 : 0) +
-      (oldestFirst ? 1 : 0);
+      (oldestFirst ? 1 : 0) +
+      (showVoid ? 1 : 0);
 
   (DateTime, DateTime)? get range {
     final n = DateTime.now();
@@ -343,6 +394,7 @@ class TxFilter {
   }
 
   bool matches(MomaTx t) {
+    if (t.isVoid && !showVoid) return false;
     final kindOk = switch (kind) {
       'EXPENSE' => t.isExpense,
       'INCOME' => t.isIncome,
@@ -401,6 +453,8 @@ class _FilterSheetState extends State<_FilterSheet> {
           to: r.end,
           categoryId: _f.categoryId,
           accountId: _f.accountId,
+          oldestFirst: _f.oldestFirst,
+          showVoid: _f.showVoid,
         ),
       );
     }
@@ -567,6 +621,36 @@ class _FilterSheetState extends State<_FilterSheet> {
                     ],
                     onChanged: (v) =>
                         setState(() => _f = _f.copyWith(accountId: v ?? '')),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    key: const ValueKey('show-void'),
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Hiện giao dịch đã hủy',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Mặc định được ẩn, vẫn lưu lịch sử',
+                              style: TextStyle(fontSize: 12, color: pal.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      MomaSwitch(
+                        value: _f.showVoid,
+                        onChanged: (v) =>
+                            setState(() => _f = _f.copyWith(showVoid: v)),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -883,6 +967,10 @@ class TxTile extends StatelessWidget {
 
 String txKindLabel(String kind) {
   switch (kind) {
+    case 'EXPENSE':
+      return 'Chi tiêu';
+    case 'INCOME':
+      return 'Thu nhập';
     case 'TRANSFER':
       return 'Chuyển khoản';
     case 'UNKNOWN_CREDIT':
@@ -902,9 +990,15 @@ String txKindLabel(String kind) {
     case 'LOAN_REPAID':
       return 'Trả nợ';
     case 'DEBT_WRITEOFF':
-      return 'Xóa nợ phải thu';
+      return 'Không đòi nữa';
     case 'DEBT_FORGIVEN':
-      return 'Được xóa nợ';
+      return 'Được bỏ qua';
+    case 'REFUND_EXPENSE':
+      return 'Hoàn tiền chi';
+    case 'REFUND_INCOME':
+      return 'Trả lại tiền thu';
+    case 'SPLIT':
+      return 'Chia tiền';
     default:
       return 'Giao dịch';
   }

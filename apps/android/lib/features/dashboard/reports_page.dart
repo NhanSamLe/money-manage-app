@@ -17,6 +17,7 @@ import '../../core/widgets.dart';
 import '../insights/insights_entry_card.dart';
 import '../reports/month_picker_sheet.dart';
 import '../reports/report_data.dart';
+import 'unclassified_note.dart';
 
 enum _Tab { overview, expense, income }
 
@@ -37,7 +38,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   Future<void> _refresh() async {
     final month = ref.read(selectedMonthProvider);
     ref.invalidate(summaryProvider);
-    ref.invalidate(monthTransactionsProvider(month));
+    ref.invalidate(monthReportProvider(month));
     ref.invalidate(monthSummaryProvider(shiftMonth(month, -1)));
     ref.invalidate(categoriesProvider);
     await ref.read(summaryProvider.future);
@@ -240,9 +241,9 @@ class _Body extends ConsumerWidget {
       );
     }
 
-    final txs = ref.watch(monthTransactionsProvider(month));
+    final report = ref.watch(monthReportProvider(month));
     final prev = ref.watch(monthSummaryProvider(shiftMonth(month, -1))).value;
-    final series = txs.whenData((t) => DailySeries.from(t, month));
+    final series = report.whenData((r) => r.daily);
     final income = tab == _Tab.income;
     final tabEmpty = income ? s.income == 0 : s.expense == 0;
 
@@ -270,7 +271,7 @@ class _Body extends ConsumerWidget {
             ),
           )
         else ...[
-          _ShareCard(month: month, summary: s, income: income, txs: txs),
+          _ShareCard(month: month, summary: s, income: income, report: report),
           const SizedBox(height: 12),
           _TimeCard(
             month: month,
@@ -278,7 +279,7 @@ class _Body extends ConsumerWidget {
             series: series,
             weekly: weekly,
             onWeekly: onWeekly,
-            onRetry: () => ref.invalidate(monthTransactionsProvider(month)),
+            onRetry: () => ref.invalidate(monthReportProvider(month)),
           ),
         ],
       ],
@@ -642,12 +643,12 @@ class _ShareCard extends ConsumerWidget {
     required this.month,
     required this.summary,
     required this.income,
-    required this.txs,
+    required this.report,
   });
   final String month;
   final Summary summary;
   final bool income;
-  final AsyncValue<List<MomaTx>> txs;
+  final AsyncValue<MonthReport> report;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -660,8 +661,7 @@ class _ShareCard extends ConsumerWidget {
     if (!income) {
       content = _shareContent(context, _slices(summary.byCategory), false);
     } else {
-      final cats = ref.watch(categoriesProvider).value ?? const <Category>[];
-      content = txs.when(
+      content = report.when(
         loading: () => const SizedBox(
           height: 180,
           child: Center(child: CircularProgressIndicator()),
@@ -670,11 +670,10 @@ class _ShareCard extends ConsumerWidget {
           height: 220,
           child: ErrorView(
             error: e,
-            onRetry: () => ref.invalidate(monthTransactionsProvider(month)),
+            onRetry: () => ref.invalidate(monthReportProvider(month)),
           ),
         ),
-        data: (t) =>
-            _shareContent(context, _slices(incomeByCategory(t, cats)), true),
+        data: (r) => _shareContent(context, _slices(r.incomeByCategory), true),
       );
     }
 
@@ -692,6 +691,13 @@ class _ShareCard extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           content,
+          if (!income && summary.unclassifiedExpense > 0) ...[
+            const SizedBox(height: 12),
+            UnclassifiedNote(
+              amount: summary.unclassifiedExpense,
+              count: summary.unclassifiedExpenseCount,
+            ),
+          ],
         ],
       ),
     );

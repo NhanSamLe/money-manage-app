@@ -88,11 +88,19 @@ class MomaTx {
     this.debtId,
     this.pending = false,
     this.ai,
+    this.pairId,
+    this.mergeId,
+    this.flow,
+    this.excluded = false,
   });
   factory MomaTx.fromJson(Map<String, dynamic> j) => MomaTx(
     ai: j['ai'] is Map
         ? TxAi.fromJson((j['ai'] as Map).cast<String, dynamic>())
         : null,
+    pairId: j['pair_id'] as String?,
+    mergeId: j['merge_id'] as String?,
+    flow: j['flow'] as String?,
+    excluded: j['excluded'] == true,
     rawEffectiveAt: j['effective_at'] as String,
     relatedTxId: j['related_tx_id'] as String?,
     debtLinked: (j['debt_linked'] as bool?) ?? false,
@@ -143,7 +151,23 @@ class MomaTx {
   /// Automatic categorization (migration 015; null on older servers or when never classified).
   final TxAi? ai;
 
+  /// The automatic / accepted own-account transfer this transaction is (migration 030): undo with "Tách ra", never
+  /// a plain cancel (the server refuses it with TRANSFER_PAIRED).
+  final String? pairId;
+
+  /// The merge that kept this transaction (one payment seen twice): undo with "Tách ra" (SAME_PAYMENT_MERGED).
+  final String? mergeId;
+
+  /// 'in' / 'out' for adjustments and opening balances (their amount is unsigned).
+  final String? flow;
+
+  /// Left out of income / spending by the owner ("Không tính vào thu chi"); the balance still has it.
+  final bool excluded;
+
   bool get isVoid => status == 'VOID';
+
+  /// Recorded by MoMa itself (bank feed or a bank notification on the phone): the money really moved.
+  bool get isAutoCaptured => source == 'BANK' || source == 'NOTIFICATION';
   bool get isIncome => kind == 'INCOME' || kind == 'UNKNOWN_CREDIT';
   bool get isExpense => kind == 'EXPENSE' || kind == 'UNKNOWN_DEBIT';
   bool get isUnknown => kind == 'UNKNOWN_DEBIT' || kind == 'UNKNOWN_CREDIT';
@@ -190,15 +214,27 @@ class TxAi {
 }
 
 class CategorySpend {
-  CategorySpend({required this.name, required this.icon, required this.amount});
+  CategorySpend({
+    required this.name,
+    required this.icon,
+    required this.amount,
+    this.categoryId,
+    this.unclassified = false,
+  });
   factory CategorySpend.fromJson(Map<String, dynamic> j) => CategorySpend(
     name: j['name'] as String,
     icon: j['icon'] as String?,
     amount: parseVnd(j['amount'] as String),
+    categoryId: j['category_id'] as String?,
+    unclassified: j['unclassified'] == true,
   );
   final String name;
   final String? icon;
   final int amount;
+  final String? categoryId;
+
+  /// Money-out not classified yet (server bucket "Chưa phân loại", migration 028).
+  final bool unclassified;
 }
 
 class Summary {
@@ -208,6 +244,10 @@ class Summary {
     required this.netWorth,
     required this.unknownBaselines,
     required this.byCategory,
+    this.unclassifiedExpense = 0,
+    this.unclassifiedExpenseCount = 0,
+    this.unclassifiedIncome = 0,
+    this.unclassifiedIncomeCount = 0,
   });
   factory Summary.fromJson(Map<String, dynamic> j) => Summary(
     income: parseVnd(j['income'] as String),
@@ -217,10 +257,25 @@ class Summary {
     byCategory: (j['expense_by_category'] as List<dynamic>)
         .map((e) => CategorySpend.fromJson(e as Map<String, dynamic>))
         .toList(),
+    unclassifiedExpense: _vndOrZero(j['unclassified_expense']),
+    unclassifiedExpenseCount:
+        (j['unclassified_expense_count'] as num?)?.toInt() ?? 0,
+    unclassifiedIncome: _vndOrZero(j['unclassified_income']),
+    unclassifiedIncomeCount:
+        (j['unclassified_income_count'] as num?)?.toInt() ?? 0,
   );
+  static int _vndOrZero(Object? v) => v is String ? parseVnd(v) : 0;
   final int income;
+
+  /// All money-out of the period, unclassified included (migration 028).
   final int expense;
   final int netWorth;
+
+  /// Part of [expense] / [income] not classified yet, and how many transactions.
+  final int unclassifiedExpense;
+  final int unclassifiedExpenseCount;
+  final int unclassifiedIncome;
+  final int unclassifiedIncomeCount;
 
   /// Accounts whose opening balance is unknown; net worth excludes them and the UI must say so.
   final int unknownBaselines;

@@ -1,0 +1,19 @@
+packages:
+  zod_like:
+    dependency: transitive
+    description:
+      name: zod_like
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.3"
+  flutter:
+    dependency: "direct main"
+    description: flutter
+    source: sdk
+    version: "0.0.0"
+  http:
+    dependency: "direct main"
+    description:
+      name: http
+    source: hosted
+    version: "1.6.0"

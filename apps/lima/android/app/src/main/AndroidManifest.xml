@@ -1,0 +1,170 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- Integrations (D-031): geofence check-in needs "always"; asked only when that toggle is turned on. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <!-- Phase 2 (D-033). Usage access is granted by the owner in system settings (guided screen); only daily aggregates
+         leave the phone. Health Connect: read only, each permission optional. Biometrics: vault / journal unlock. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+    <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <application
+        android:label="LiMa"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Integrations (D-031). Exported only where the system must bind (each protected by a system permission). -->
+        <service
+            android:name=".integrations.LimaNotificationListener"
+            android:exported="true"
+            android:label="LiMa"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+        <service
+            android:name=".integrations.VoiceTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="Nói với LiMa"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <receiver android:name=".integrations.GeofenceReceiver" android:exported="false"/>
+        <receiver android:name=".integrations.ReplyReminderReceiver" android:exported="false"/>
+        <receiver android:name=".integrations.IntegrationsBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <!-- Phase 2 (D-033): Health Connect permission rationale (Android 13 and older; Android 14+ via the alias below). -->
+        <activity-alias
+            android:name=".HealthRationaleActivity"
+            android:targetActivity=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".HealthPermissionUsageActivity"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- Quick-log overlay: only LiMa's own widget PendingIntent opens it. -->
+        <activity
+            android:name=".widgets.QuickLogActivity"
+            android:exported="false"
+            android:theme="@style/LimaQuickLogTheme"
+            android:taskAffinity="vn.lima.app.quicklog"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"/>
+        <!-- Home-screen widgets: the launcher must deliver APPWIDGET_UPDATE, so these receivers are exported; they only
+             render stored data and never act on intent extras. Actions go through the non-exported receiver below. -->
+        <receiver android:name=".widgets.NextWidget" android:exported="true" android:label="Tiếp theo">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_next"/>
+        </receiver>
+        <receiver android:name=".widgets.TodayWidget" android:exported="true" android:label="Hôm nay">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_today"/>
+        </receiver>
+        <receiver android:name=".widgets.HabitsWidget" android:exported="true" android:label="Thói quen">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_habits"/>
+        </receiver>
+        <receiver android:name=".widgets.QuickLogWidget" android:exported="true" android:label="Ghi nhanh">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_quicklog"/>
+        </receiver>
+        <receiver android:name=".widgets.MoodWidget" android:exported="true" android:label="Tâm trạng">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/lima_widget_mood"/>
+        </receiver>
+        <receiver android:name=".widgets.WidgetActionReceiver" android:exported="false"/>
+        <service
+            android:name=".widgets.CheckinTileService"
+            android:exported="true"
+            android:icon="@drawable/lima_w_ic_pin"
+            android:label="@string/tile_checkin"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <!-- Integrations: open Messenger / Zalo when a suggested reply is copied instead of sent. -->
+        <package android:name="com.facebook.orca"/>
+        <package android:name="com.zing.zalo"/>
+        <!-- Phase 2: Health Connect provider, system speech recognizer. -->
+        <package android:name="com.google.android.apps.healthdata"/>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH"/>
+        </intent>
+        <!-- Wellbeing support: open the dialer for 115 / Ngày Mai (no CALL_PHONE permission; the owner presses call). -->
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>

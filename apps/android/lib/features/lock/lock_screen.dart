@@ -62,6 +62,10 @@ class _PinChallengeState extends ConsumerState<PinChallenge> {
       widget.onSuccess();
       return null;
     }
+    if (r.relogin) {
+      // D-032: the 15th wrong PIN ends the session (the lock was cleared; the router shows the sign-in page).
+      return 'Bạn đã nhập sai quá nhiều lần.\nHãy đăng nhập lại bằng mật khẩu.';
+    }
     if (r.waitUntil != null) {
       _ensureTicker();
       return 'Bạn đã nhập sai nhiều lần';

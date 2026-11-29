@@ -130,6 +130,8 @@ export interface SplitTx {
   merchant: string | null;
   category_id: string | null;
   source?: string;
+  /** When MoMa learned about it (migration 031): an automatic split waits for the 15-minute pairing window. */
+  created_at?: string;
 }
 
 export interface SplitContext {
@@ -146,6 +148,15 @@ export interface RuleMatch {
   score: number;
   hints: string[];
   decision: "AUTO" | "PROPOSE";
+}
+
+/**
+ * Security (audit H-01 / M-01): automatic money effects (debts created for other people) may only follow an
+ * authenticated money signal — SePay (`BANK`) or an allow-listed bank / wallet app notification (`NOTIFICATION`).
+ * Typed, assistant, imported or email-derived transactions get a one-tap proposal instead.
+ */
+export function autoTrustedSource(source: string | null | undefined): boolean {
+  return source === "BANK" || source === "NOTIFICATION";
 }
 
 export const AUTO_SCORE = 0.8;
@@ -253,7 +264,8 @@ export function matchRule(ctx: SplitContext): RuleMatch | null {
   const best = found[0]!;
   if (best.score < PROPOSE_SCORE) return null;
   const ambiguous = found.length > 1 && found[0]!.score - found[1]!.score < 0.05;
-  best.decision = best.score >= AUTO_SCORE && best.rule.auto_apply && !ambiguous ? "AUTO" : "PROPOSE";
+  best.decision =
+    best.score >= AUTO_SCORE && best.rule.auto_apply && !ambiguous && autoTrustedSource(tx.source) ? "AUTO" : "PROPOSE";
   return best;
 }
 

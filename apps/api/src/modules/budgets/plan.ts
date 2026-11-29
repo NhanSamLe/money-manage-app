@@ -17,7 +17,8 @@ export const FAST_RATIO = 0.2;
 export interface HistoryRow {
   tx_id?: string;
   day: string; // YYYY-MM-DD (local)
-  category_id: string;
+  /** null = money-out not classified yet: counts for the overall budget only (migration 028). */
+  category_id: string | null;
   amount: number;
   recurring: boolean;
 }
@@ -168,7 +169,7 @@ export function proposeBudgets(input: {
   const dim = daysInMonth(month);
   const groups = new Map<string, HistoryRow[]>();
   for (const r of rows) {
-    if (r.recurring) continue;
+    if (r.recurring || !r.category_id) continue;
     const main = mainCategory(r.category_id, byId);
     const cat = byId.get(main);
     if (cat?.archived || (cat?.type && cat.type !== "EXPENSE")) continue;
@@ -217,13 +218,24 @@ export function proposeBudgets(input: {
       current_limit: cur?.limit ?? null,
       current_version: cur?.version ?? null,
       reason: d.reason,
-      note: `${d.note} · dựa trên ${days} gần nhất${outliers.length ? `, bỏ qua ${outliers.length} khoản lớn bất thường` : ""}`,
+      note: `${d.note} - dựa trên ${days} gần nhất${outliers.length ? `, bỏ qua ${outliers.length} khoản lớn bất thường` : ""}`,
       excluded_outliers: outliers.length,
     });
   }
   out.items.sort((a, b) => b.proposed - a.proposed || a.name.localeCompare(b.name));
-  if (out.items.length) {
-    const sum = out.items.reduce((s, p) => s + p.proposed, 0) + roundUpTo(Math.max(0, input.recurringMonthly));
+  // Money-out not classified yet is real spending: it has no category budget but belongs in the overall one.
+  const unclassified = rows.filter((r) => !r.recurring && !r.category_id);
+  let unclassifiedMonthly = 0;
+  if (unclassified.length) {
+    const all = unclassified.reduce((s, r) => s + r.amount, 0) / historyDays;
+    const recent = unclassified.filter((r) => r.day >= recentFrom).reduce((s, r) => s + r.amount, 0) / recentDays;
+    unclassifiedMonthly = (historyDays > 30 ? 0.6 * recent + 0.4 * all : all) * dim;
+  }
+  if (out.items.length || unclassifiedMonthly >= MIN_MONTHLY) {
+    const sum =
+      out.items.reduce((s, p) => s + p.proposed, 0) +
+      roundUpTo(Math.max(0, input.recurringMonthly)) +
+      (unclassifiedMonthly > 0 ? roundUpTo(unclassifiedMonthly) : 0);
     const cur = existingBy.get("*");
     const d = decide("*", sum, sum);
     out.total = {
@@ -291,7 +303,7 @@ const floorTo = (n: number, step = 1_000) => Math.max(0, Math.floor(n / step) * 
  * (today included); safe_today = allowance minus what was already spent today. "fast" = at least 20% ahead of the
  * even pace after day 5 and with a quarter of the budget used (one early big purchase is not a trend).
  */
-export function pacing(input: { today: string; budgets: BudgetNow[]; todaySpent: Map<string, number>; categories: CategoryRef[] }): PacingResult {
+export function pacing(input: { today: string; budgets: BudgetNow[]; todaySpent: Map<string | null, number>; categories: CategoryRef[] }): PacingResult {
   const month = input.today.slice(0, 7);
   const day = Number(input.today.slice(8, 10));
   const dim = daysInMonth(month);
@@ -301,6 +313,7 @@ export function pacing(input: { today: string; budgets: BudgetNow[]; todaySpent:
   let todayTotal = 0;
   for (const [cat, amt] of input.todaySpent) {
     todayTotal += amt;
+    if (!cat) continue; // unclassified: overall budget only
     const main = mainCategory(cat, byId);
     todayByMain.set(main, (todayByMain.get(main) ?? 0) + amt);
   }

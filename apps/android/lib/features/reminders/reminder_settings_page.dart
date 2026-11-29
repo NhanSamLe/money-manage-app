@@ -239,6 +239,8 @@ class _FormState extends ConsumerState<_Form> {
             ),
           ],
         ),
+        const _Section('Giới hạn thông báo'),
+        const _Card(children: [_PushCapField()]),
         const _Section('Cảnh báo ngân sách'),
         _Card(
           children: [
@@ -403,5 +405,58 @@ class _Card extends StatelessWidget {
         ],
       ],
     ),
+  );
+}
+
+/// AUTO-06: at most N reminders / suggestions a day (money events always come through), saved at once.
+class _PushCapField extends ConsumerStatefulWidget {
+  const _PushCapField();
+  @override
+  ConsumerState<_PushCapField> createState() => _PushCapFieldState();
+}
+
+class _PushCapFieldState extends ConsumerState<_PushCapField> {
+  static const _choices = [3, 6, 10, 15, 30];
+  int? _cap;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      try {
+        final r = await ref.read(apiProvider).get('/push/cap');
+        final v = ((r as Map)['daily_cap'] as num?)?.toInt();
+        if (mounted && v != null) setState(() => _cap = v);
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _set(int? v) async {
+    if (v == null || v == _cap) return;
+    final old = _cap;
+    setState(() => _cap = v);
+    try {
+      await ref.read(apiProvider).put('/push/cap', {'daily_cap': v});
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _cap = old);
+      await showErrorDialog(context, e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PickField<int>(
+    key: ValueKey('push-cap-$_cap'),
+    isExpanded: true,
+    initialValue: _cap ?? 6,
+    decoration: const InputDecoration(labelText: 'Tối đa mỗi ngày'),
+    help:
+        'Nhắc nhở, tổng kết và gợi ý. Biến động số dư luôn được báo. '
+        'Từ 23:00 đến 06:59 chỉ báo biến động số dư, các mục khác vẫn nằm trong hộp thư.',
+    items: [
+      for (final c in _choices)
+        DropdownMenuItem(value: c, child: Text('$c thông báo')),
+    ],
+    onChanged: _set,
   );
 }

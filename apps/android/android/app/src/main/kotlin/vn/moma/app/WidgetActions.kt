@@ -99,6 +99,8 @@ class QuickEntryActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Audit L-01: the quick-entry sheet shows balances and amounts: never in screenshots or the recents thumbnail.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         // Safety net: if the Dart side never draws (entry point missing, init failure), close instead of leaving an
         // invisible window that swallows every touch.
         watchdog.postDelayed({ if (!uiShown && !isFinishing) finish() }, 6000)

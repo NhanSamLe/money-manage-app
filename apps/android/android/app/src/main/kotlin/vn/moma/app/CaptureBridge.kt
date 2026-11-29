@@ -45,6 +45,11 @@ object NotifyCaptureBridge {
                     result.success(null)
                 }
                 "pending" -> result.success(NotifyQueue.pending(app))
+                // Audit L-03: sign-out wipes captured bank texts.
+                "clear" -> {
+                    NotifyQueue.clear(app)
+                    result.success(null)
+                }
                 "ack" -> {
                     val keys = call.argument<List<String>>("keys") ?: emptyList()
                     NotifyQueue.ack(app, keys)
@@ -54,6 +59,14 @@ object NotifyCaptureBridge {
                     result.success(null)
                     onDone?.invoke()
                 }
+                // SYNC-01: listener health ("Lần đọc gần nhất"), rebind, and the MIUI / battery settings that keep it alive.
+                "health" -> result.success(ListenerHealth.snapshot(app) + mapOf("miui" to isMiui()))
+                "requestRebind" -> {
+                    MomaNotificationListener.requestRebind(app)
+                    result.success(null)
+                }
+                "openAutostart" -> result.success(openFirst(app, autostartIntents(app)))
+                "openBatterySettings" -> result.success(openFirst(app, batteryIntents(app)))
                 else -> result.notImplemented()
             }
         }
@@ -74,6 +87,38 @@ object NotifyCaptureBridge {
                 false
             }
         }
+    }
+
+    fun isMiui(): Boolean = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
+
+    private fun appDetails(ctx: Context) =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
+
+    /** MIUI "Tự khởi chạy" list, then the app's own settings page. */
+    private fun autostartIntents(ctx: Context): List<Intent> = listOf(
+        Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+        Intent("miui.intent.action.OP_AUTO_START").addCategory(Intent.CATEGORY_DEFAULT),
+        appDetails(ctx),
+    )
+
+    /** MIUI battery saver for this app ("Không hạn chế"), then Android's battery optimization list, then app settings. */
+    private fun batteryIntents(ctx: Context): List<Intent> = listOf(
+        Intent().setComponent(ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"))
+            .putExtra("package_name", ctx.packageName)
+            .putExtra("package_label", "MoMa"),
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        appDetails(ctx),
+    )
+
+    private fun openFirst(ctx: Context, intents: List<Intent>): Boolean {
+        for (i in intents) {
+            try {
+                ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
     }
 
     fun isListenerEnabled(ctx: Context): Boolean {

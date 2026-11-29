@@ -1,0 +1,26 @@
+{
+ "data": [
+  {
+   "masp": "SJC",
+   "tensp": "Vàng miếng SJC 999.9",
+   "giaban": 13600,
+   "giamua": 13100
+  },
+  {
+   "masp": "N24K",
+   "tensp": "Nhẫn Trơn PNJ 999.9",
+   "giaban": 13370,
+   "giamua": 12750
+  },
+  {
+   "masp": "KB",
+   "tensp": "Vàng Kim Bảo 999.9",
+   "giaban": 13370,
+   "giamua": 12750
+  }
+ ],
+ "chinhanh": "hochiminh",
+ "updateDate": "28/11/2026 15:14:40",
+ "note": "(*) Áp dụng cho các trang sức ngoài PNJ. Áp dụng cho các Cửa hàng có thu mua nguyên liệu theo nhu cầu của PNJ. Giá mua vào của các tuổi vàng khác được quy đổi theo tỷ lệ từ tuổi vàng 99.99 (liên hệ tư vấn viên để được tư vấn thêm)",
+ "color_note": "#003468"
+}

@@ -4,7 +4,7 @@ import 'package:moma/core/validators.dart';
 void main() {
   group('email', () {
     test('accepts normal addresses', () {
-      expect(V.email('ledaonhansam@gmail.com'), isNull);
+      expect(V.email('owner.name@gmail.com'), isNull);
       expect(V.email('  a.b+c@mail.vn '), isNull);
     });
     test('rejects missing parts with a clear message', () {

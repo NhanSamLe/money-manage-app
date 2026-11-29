@@ -40,6 +40,14 @@ Trong ứng dụng → "Tạo tài khoản mới": nhập đúng `OWNER_EMAIL`, 
 
 Trợ lý AI (tùy chọn): `npx wrangler secret put DEEPSEEK_API_KEY --name moma-api`. Không đặt khóa thì AI tắt. Trần chi phí mặc định 1 USD/tháng (bảng `pf_ai_usage`, cần migration 006).
 
+Kết nối LiMa (D-031, cần migration 025): khóa mã hóa bí mật tích hợp (địa chỉ iCal...), 32 byte ngẫu nhiên dạng base64:
+
+```bash
+openssl rand -base64 32 | npx wrangler secret put INTEGRATIONS_KEY --name moma-api
+```
+
+Không đặt khóa thì các tính năng cần bí mật (nhập lịch iCal) báo "chưa sẵn sàng", phần còn lại vẫn chạy. Đổi khóa làm mất các bí mật đã lưu (chủ sở hữu nhập lại địa chỉ iCal).
+
 ## 4. Xử lý sự cố thường gặp
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |

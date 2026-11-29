@@ -61,7 +61,14 @@ async function debtById(id: string) {
 async function money(kind: string, amount: number, note: string, source = "NOTIFICATION", extra: Record<string, unknown> = {}) {
   return (await cmd("TX_CREATE", { kind, account_id: bank, amount: String(amount), effective_at: new Date().toISOString(), note, source, ...extra })).tx_id as string;
 }
-async function tx(id: string) {
+/**
+ * Audit H-01 + 031 AUTO-02: only money reported by SePay (source BANK) settles a debt by itself, and only after the
+ * 15-minute pairing window, through the sweep. Emulates "SePay reported this money 16 minutes ago" and runs the sweep.
+ */
+async function asBankAfterWindow(txId: string) {
+  await h.db.query("update pf_tx set source = 'BANK', created_at = now() - interval '16 minutes' where id = $1", [txId]);
+  await runCollectSweep({ cfg, gw: new SupabaseFinanceGateway(cfg) }, new Date());
+}async function tx(id: string) {
   return ((await call("GET", "/v1/transactions?limit=100")).json.data as any[]).find((t) => t.id === id);
 }
 async function balance() {
@@ -107,6 +114,10 @@ describe("debt collection", () => {
     const incomeBefore = Number((await call("GET", "/v1/reports/summary")).json.data.income);
 
     namMoney = await money("UNKNOWN_CREDIT", 535_000, `NGUYEN VAN NAM chuyen tien ${rem.memo}`);
+    // From a phone notification: only a suggestion (anyone can author that text).
+    expect((await debtById(d.id)).state).toBe("OPEN");
+    expect(((await call("GET", "/v1/collect/suggestions")).json.data as any[]).some((s) => s.money.tx_id === namMoney)).toBe(true);
+    await asBankAfterWindow(namMoney);
     const after = await debtById(d.id);
     expect(after.state).toBe("SETTLED");
     expect(after.remaining).toBe("0");
@@ -116,7 +127,7 @@ describe("debt collection", () => {
     expect(settle.hints).toContain("memo");
     autoSettle = settle.id;
     const repay = await tx(settle.repay_tx_id);
-    expect([repay.kind, repay.status, repay.source]).toEqual(["LOAN_COLLECTED", "POSTED", "NOTIFICATION"]);
+    expect([repay.kind, repay.status, repay.source]).toEqual(["LOAN_COLLECTED", "POSTED", "BANK"]);
     expect(repay.note).toContain("NGUYEN VAN NAM");
     expect(await balance()).toBe(before + 535_000);
     expect(Number((await call("GET", "/v1/reports/summary")).json.data.income)).toBe(incomeBefore); // not counted as income
@@ -146,10 +157,17 @@ describe("debt collection", () => {
     await cmd("DEBT_CANCEL", { debt_id: namDebt, expected_version: dd.version, reason: "test" });
   });
 
-  it("a partial payment with the memo code settles part of the debt automatically", async () => {
+  // Audit H-01: a memo code alone is certain only when SePay (BANK) reports the money; from a phone notification it
+  // waits for one tap (anyone can type the memo into a transfer, and a notification is not proof the money arrived).
+  it("a partial payment with only the memo code: suggested from a phone notification, automatic from the bank", async () => {
     const d = await debt("Trần Thị Lan", "RECEIVABLE", 1_000_000);
     const memo = (await call("GET", `/v1/debts/${d.id}/reminder`)).json.data.memo;
     const m = await money("UNKNOWN_CREDIT", 400_000, `${memo} tra truoc`);
+    expect((await tx(m)).status).toBe("POSTED");
+    expect((await debtById(d.id)).state).toBe("OPEN");
+    const sug = ((await call("GET", "/v1/collect/suggestions")).json.data as any[]).filter((s) => s.money.tx_id === m);
+    expect(sug.map((s) => s.debt.id)).toEqual([d.id]);
+    await asBankAfterWindow(m);
     const after = await debtById(d.id);
     expect([after.state, after.remaining]).toEqual(["PARTIAL", "600000"]);
     expect((await tx(m)).status).toBe("VOID");
@@ -199,6 +217,8 @@ describe("debt collection", () => {
     const d = await debt("Lê Văn Hùng", "PAYABLE", 300_000);
     const expenseBefore = Number((await call("GET", "/v1/reports/summary")).json.data.expense);
     const m = await money("UNKNOWN_DEBIT", 300_000, "CK LE VAN HUNG tra no");
+    expect((await tx(m)).status).toBe("POSTED"); // phone notification: suggestion only (H-01)
+    await asBankAfterWindow(m);
     expect((await tx(m)).status).toBe("VOID");
     expect((await debtById(d.id)).state).toBe("SETTLED");
     expect(Number((await call("GET", "/v1/reports/summary")).json.data.expense)).toBe(expenseBefore);

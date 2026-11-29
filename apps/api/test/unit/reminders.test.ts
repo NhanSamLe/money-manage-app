@@ -74,11 +74,21 @@ describe("decidePushes", () => {
     expect(decidePushes({ now: at("2026-11-28T22:30"), settings: DEFAULT_SETTINGS, status: status({ has_accounts: false }) })).toEqual([]);
   });
 
-  it("plans cash check, dinner and the daily review in the evening", () => {
+  it("plans dinner and ONE evening review that carries the cash check (21:30 + 22:00 merged, AUTO-06)", () => {
     const p = decidePushes({ now: at("2026-11-28T22:05"), settings: DEFAULT_SETTINGS, status: status() });
-    expect(keys(p)).toEqual(["meal:dinner:2026-11-28", "cash_check:2026-11-28", "review:day:2026-11-28"]);
-    expect(p[1]).toMatchObject({ title: "Kiểm tra tiền mặt cuối ngày", data: { route: "/accounts" } });
-    expect(p[2]).toMatchObject({ type: "review", period: "DAY", anchor: "2026-11-28" });
+    expect(keys(p)).toEqual(["meal:dinner:2026-11-28", "review:day:2026-11-28"]);
+    expect(p[1]).toMatchObject({ type: "review", period: "DAY", anchor: "2026-11-28", cashCheck: true });
+    // nothing separate at 21:30 any more
+    expect(keys(decidePushes({ now: at("2026-11-28T21:35"), settings: DEFAULT_SETTINGS, status: status() }))).not.toContain("cash_check:2026-11-28");
+  });
+
+  it("keeps the cash check separate when it is more than an hour from the review", () => {
+    const s = resolveSettings(null, { cash_check: { time: "19:00" } });
+    const p = decidePushes({ now: at("2026-11-28T19:05"), settings: s, status: status({ done: { breakfast: true, lunch: true, dinner: true } }) });
+    expect(keys(p)).toEqual(["cash_check:2026-11-28"]);
+    expect(p[0]).toMatchObject({ title: "Kiểm tra tiền mặt cuối ngày", data: { route: "/accounts" } });
+    const late = decidePushes({ now: at("2026-11-28T22:05"), settings: s, status: status({ done: { breakfast: true, lunch: true, dinner: true } }) });
+    expect(late.find((x) => x.type === "review")).not.toHaveProperty("cashCheck");
   });
 
   it("plans the weekly review on the configured weekday and the monthly review on the last day", () => {

@@ -16,3 +16,9 @@ crons = ["*/15 * * * *"]
 [[r2_buckets]]
 binding = "ATTACHMENTS"
 bucket_name = "moma-attachments"
+
+# Daily news (D-030): one key per run with a 48 h TTL; news never goes to Postgres. Created with:
+#   npx wrangler kv namespace create NEWS   (title moma-api-NEWS)
+[[kv_namespaces]]
+binding = "NEWS"
+id = "1a00dc2e49e243cfa505e4511ca0f6f1"

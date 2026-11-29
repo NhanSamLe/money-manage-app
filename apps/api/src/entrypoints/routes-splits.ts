@@ -74,16 +74,40 @@ async function push(d: SplitDeps, owner: string, title: string, body: string, ro
   await sendPush(d.cfg, d.pushFetch ?? fetch, { ownerId: owner, title, body, data: { type, route }, androidGroup: "moma_split" }).catch(() => false);
 }
 
-export type SplitOutcome = "NONE" | "APPLIED" | "PROPOSED";
+/** WAIT: a confident match on captured money still inside the pairing window (AUTO-02); the sweep applies it later. */
+export type SplitOutcome = "NONE" | "APPLIED" | "PROPOSED" | "WAIT";
+
+/** AUTO-02 (D-034): money captured from the bank / a notification may still be one leg of an own-account transfer or a
+ * copy of another payment for 15 minutes; automatic splitting waits for the sweep after that. */
+export const PAIRING_WINDOW_MS = 15 * 60_000;
+
+export function inPairingWindow(tx: { source?: string; created_at?: string }, now: Date = new Date()): boolean {
+  if (!tx.source || !["BANK", "NOTIFICATION"].includes(tx.source) || !tx.created_at) return false;
+  const t = Date.parse(tx.created_at);
+  return Number.isFinite(t) && now.getTime() - t < PAIRING_WINDOW_MS;
+}
+
+/** A push the caller sends itself (the money-event resolver sends one push per event, AUTO-05). */
+export type HookPush = { title: string; body: string; route: string; type: string };
 
 /**
  * Checks one new money-out against the owner's recurring rules. Confident match on an auto rule: category + occurrence +
  * debts at once, push "Đã ghi tiền nhà 1.600.000đ · Nam nợ 535.000đ…" (undo from the transaction). Weaker match:
  * stored as a proposal, push "Có phải tiền nhà?". Never throws.
  */
-export async function splitAfterTx(d: SplitDeps, owner: string, txId: string | undefined, step: string, opts: { notify?: boolean } = {}): Promise<SplitOutcome> {
+export async function splitAfterTx(
+  d: SplitDeps,
+  owner: string,
+  txId: string | undefined,
+  step: string,
+  opts: { notify?: boolean; now?: Date; onPush?: (p: HookPush) => void } = {},
+): Promise<SplitOutcome> {
   if (!txId) return "NONE";
   const notify = opts.notify ?? true;
+  const emit = async (p: { title: string; body: string }, route: string) => {
+    if (opts.onPush) opts.onPush({ ...p, route, type: "split" });
+    else await push(d, owner, p.title, p.body, route);
+  };
   try {
     const sg = sgOf(d);
     let ctx = await sg.context(owner, txId);
@@ -99,6 +123,7 @@ export async function splitAfterTx(d: SplitDeps, owner: string, txId: string | u
     const split = sharesForRule(m.rule, total);
     const shares = split.shares.filter((s) => s.amount > 0);
     if (m.decision === "AUTO") {
+      if (step !== "sweep" && inPairingWindow(ctx.tx, opts.now)) return "WAIT";
       const res = await sg.apply(owner, {
         tx_id: txId,
         shares: shares.map((s) => ({ contact_id: s.contact_id, name: s.name, amount: String(s.amount) })),
@@ -114,7 +139,7 @@ export async function splitAfterTx(d: SplitDeps, owner: string, txId: string | u
       // A plain match (no one owes anything) is already announced by the bank / notification push itself.
       if (notify && res.shares.length) {
         const p = appliedPush(m.rule.name, total, res.shares.map((s) => ({ name: s.name, amount: s.amount })));
-        await push(d, owner, p.title, p.body, `/tx/${txId}`);
+        await emit(p, `/tx/${txId}`);
       }
       return "APPLIED";
     }
@@ -134,7 +159,7 @@ export async function splitAfterTx(d: SplitDeps, owner: string, txId: string | u
     // Push only when other people's money is at stake; a plain "is this Netflix?" waits quietly in the bell.
     if (notify && shares.length) {
       const p = proposedPush(m.rule.name, total, shares);
-      await push(d, owner, p.title, p.body, `/tx/${txId}`);
+      await emit(p, `/tx/${txId}`);
     }
     return "PROPOSED";
   } catch (e) {

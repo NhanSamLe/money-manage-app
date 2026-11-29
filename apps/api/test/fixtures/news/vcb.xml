@@ -1,0 +1,7 @@
+<!--For reference only. Only one request every 5 minutes!-->
+<ExrateList>
+  <DateTime>11/29/2026 12:46:24 AM</DateTime>
+  <Exrate CurrencyCode="AUD" CurrencyName="AUSTRALIAN DOLLAR   " Buy="16,761.24" Transfer="16,930.55" Sell="17,473.23" />
+  <Exrate CurrencyCode="EUR" CurrencyName="EURO                " Buy="27,633.26" Transfer="27,912.39" Sell="29,090.88" />
+  <Exrate CurrencyCode="USD" CurrencyName="US DOLLAR           " Buy="25,620.00" Transfer="25,650.00" Sell="26,030.00" />
+</ExrateList>

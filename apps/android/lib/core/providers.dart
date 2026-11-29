@@ -7,6 +7,7 @@ import 'models.dart';
 import 'network/api_client.dart';
 import 'outbox.dart';
 import 'storage/local_store.dart';
+import 'tx_search.dart';
 
 final storeProvider = Provider<LocalStore>((_) => LocalStore());
 final apiProvider = Provider<ApiClient>(
@@ -125,6 +126,8 @@ void refreshAll(WidgetRef ref) {
   ref.invalidate(accountsProvider);
   ref.invalidate(summaryProvider);
   ref.invalidate(transactionsProvider);
+  ref.invalidate(txSearchProvider);
+  ref.invalidate(txByIdProvider);
   WidgetSync.refresh(ref).ignore(); // keep home-screen widgets in step
 }
 

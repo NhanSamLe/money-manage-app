@@ -27,6 +27,8 @@ class ShareReceiveActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         args = readShare(intent)
         super.onCreate(savedInstanceState)
+        // Audit L-01: the share sheet shows the read receipt and amounts: never in screenshots or recents.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         watchdog.postDelayed({ if (!uiShown && !isFinishing) finish() }, 8000)
     }
 
@@ -78,19 +80,48 @@ class ShareReceiveActivity : FlutterActivity() {
         return if (text.isEmpty()) listOf("none", "") else listOf("text", text.take(4000))
     }
 
-    private fun copyToCache(uri: Uri): String? = try {
+    private fun copyToCache(uri: Uri): String? {
+        if (!acceptableShareUri(uri)) return null
         val dir = File(cacheDir, "shared").apply { mkdirs() }
         // Keep only the latest few shared images.
         dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(3)?.forEach { it.delete() }
         val out = File(dir, "share_${System.currentTimeMillis()}.img")
-        contentResolver.openInputStream(uri)?.use { input -> out.outputStream().use { input.copyTo(it) } }
-        if (out.length() > 0) out.absolutePath else null
-    } catch (_: Exception) {
-        null
+        return try {
+            var total = 0L
+            contentResolver.openInputStream(uri)?.use { input ->
+                out.outputStream().use { o ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_SHARE_BYTES) throw IllegalStateException("too large")
+                        o.write(buf, 0, n)
+                    }
+                }
+            }
+            if (out.length() > 0) out.absolutePath else null
+        } catch (_: Exception) {
+            out.delete() // partial or oversized copy
+            null
+        }
+    }
+
+    /**
+     * Audit L-02: only another app's content:// URI with an image type. A file:// URI or one of MoMa's own
+     * providers would let a malicious sender make MoMa read (and show) MoMa's private files.
+     */
+    private fun acceptableShareUri(uri: Uri): Boolean {
+        if (uri.scheme != "content") return false
+        val authority = uri.authority ?: return false
+        if (authority == packageName || authority.startsWith("$packageName.")) return false
+        val type = try { contentResolver.getType(uri) } catch (_: Exception) { null }
+        return type == null || type.startsWith("image/")
     }
 
     companion object {
         const val ENTRY_LIB = BackgroundCapture.ENTRY_LIB
+        const val MAX_SHARE_BYTES = 15L * 1024 * 1024
     }
 }
 

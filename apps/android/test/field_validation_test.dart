@@ -57,7 +57,7 @@ void main() {
 
       await tester.enterText(
         find.byType(TextField).first,
-        'ledaonhansam@gmail.com',
+        'owner.name@gmail.com',
       );
       await tester.pump();
       expect(

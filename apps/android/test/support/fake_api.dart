@@ -22,6 +22,28 @@ class FakeApi extends ApiClient {
     return data[path];
   }
 
+  /// Server search answers by query: data['search'] = (query) => (items, meta). Without it the search is
+  /// "not supported" and the app filters the plain list itself (older server / offline path).
+  ({List<Object?> items, Map<String, dynamic> meta}) Function(
+    Map<String, String> query,
+  )?
+  search;
+  final List<Map<String, String>> searches = [];
+
+  @override
+  Future<({dynamic data, Map<String, dynamic> meta})> getWithMeta(
+    String path, {
+    Map<String, String>? query,
+  }) async {
+    final s = search;
+    if (path != '/transactions' || s == null) {
+      throw ApiException('NOT_FOUND', 'Không có dữ liệu giả cho $path');
+    }
+    searches.add(query ?? const {});
+    final r = s(query ?? const {});
+    return (data: r.items, meta: r.meta);
+  }
+
   @override
   Future<Map<String, dynamic>> command(
     String type,
@@ -105,6 +127,33 @@ class FakeApi extends ApiClient {
           'name': 'Ăn uống',
           'icon': 'restaurant',
           'amount': '250000',
+        },
+      ],
+    },
+    // RPT-01: month report from the server ledger (same totals as /reports/summary).
+    '/reports/month': {
+      'income': '15000000',
+      'expense': '250000',
+      'daily': [
+        {'day': '2026-11-26', 'income': '15000000', 'expense': '0'},
+        {'day': '2026-11-27', 'income': '0', 'expense': '250000'},
+      ],
+      'expense_by_category': [
+        {
+          'category_id': 'c-food',
+          'name': 'Ăn uống',
+          'icon': 'restaurant',
+          'amount': '250000',
+          'unclassified': false,
+        },
+      ],
+      'income_by_category': [
+        {
+          'category_id': 'c-salary',
+          'name': 'Lương',
+          'icon': 'payments',
+          'amount': '15000000',
+          'unclassified': false,
         },
       ],
     },

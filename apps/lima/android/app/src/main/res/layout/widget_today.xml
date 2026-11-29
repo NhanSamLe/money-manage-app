@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:padding="16dp" android:gravity="center_vertical" android:background="@drawable/lima_w_bg">
+    <FrameLayout android:layout_width="72dp" android:layout_height="72dp">
+        <ProgressBar android:id="@+id/w_ring" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:max="100" android:progress="0" android:progressDrawable="@drawable/lima_w_ring"/>
+        <TextView android:id="@+id/w_pct" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="@color/lima_w_ink"/>
+    </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hôm nay" android:textSize="12sp" android:textColor="@color/lima_w_muted" android:textStyle="bold"/>
+        <TextView android:id="@+id/w_count" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="15sp" android:textStyle="bold" android:textColor="@color/lima_w_ink" android:maxLines="1"/>
+        <TextView android:id="@+id/w_b0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_b1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_b2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+</LinearLayout>

@@ -44,6 +44,7 @@ Trợ lý. Mọi số liệu nằm trong sổ cái kép bất biến, báo cáo 
 - [Bảo mật và quyền riêng tư](#bảo-mật-và-quyền-riêng-tư)
 - [Xử lý sự cố](#xử-lý-sự-cố)
 - [Phát triển](#phát-triển)
+- [Gia đình ứng dụng](#gia-đình-ứng-dụng)
 - [Ghi nhận](#ghi-nhận)
 - [Giấy phép](#giấy-phép)
 
@@ -187,7 +188,7 @@ Chi tiết: [`docs/architecture.md`](docs/architecture.md) · ADR: [`docs/adr/`]
 - **RLS và RPC chỉ dành cho service role.** Bảng bật Row Level Security; ghi dữ liệu chỉ qua hàm `SECURITY DEFINER` mà
   vai trò công khai không gọi được.
 - **Bí mật chỉ nằm trong Worker secrets** (`SUPABASE_SERVICE_ROLE_KEY`, `DEEPSEEK_API_KEY`, `SEPAY_*`, `ONESIGNAL_REST_KEY`,
-  `CRON_SECRET`). App chỉ có publishable key; khóa ký APK không bao giờ vào repo. CI quét bí mật bằng gitleaks.
+  `CRON_TICK_SECRET`, `MAINT_SECRET`, `NEWS_INGEST_SECRET`: mỗi việc một secret, tối thiểu 32 ký tự, D-032). App chỉ có publishable key; khóa ký APK không bao giờ vào repo. CI quét bí mật bằng gitleaks.
 - **PIN băm bằng PBKDF2-HMAC-SHA256** (120.000 vòng, muối ngẫu nhiên) và lưu trong Android Keystore; phiên đăng nhập cũng vậy.
 - **Dữ liệu ở Supabase của chủ sở hữu.** Không có máy chủ trung gian nào khác lưu dữ liệu tài chính.
 - **AI chỉ nhận phần cần thiết**: câu bạn gõ hoặc chữ đọc từ ảnh, tên tài khoản, danh mục, mục tiêu, người liên hệ và
@@ -261,6 +262,17 @@ moma/
 ├── website/              # trang giới thiệu (GitHub Pages)
 └── scripts/              # phát hành, kiểm tra phiên bản, kiểm thử DB
 ```
+
+## Gia đình ứng dụng
+
+MoMa và LiMa dùng chung một tài khoản, một máy chủ và một Trợ lý; cài đặt của từng app tách riêng.
+
+| | App | Vai trò |
+|---|---|---|
+| <img src="docs/images/logo.png" alt="Logo MoMa" width="40"> | **MoMa** (Money Manage) | Tài chính: sổ thu chi tự ghi, ngân hàng, ngân sách, công nợ |
+| <img src="docs/images/lima/logo.png" alt="Logo LiMa" width="40"> | [**LiMa**](apps/lima/README.md) (Life Manage) | Thời gian và cuộc sống: lịch cả ngày, thói quen, nhật ký, tổng kết tuần |
+
+Website LiMa: [nhansamle.github.io/money-manage-app/lima](https://nhansamle.github.io/money-manage-app/lima/)
 
 ## Ghi nhận
 

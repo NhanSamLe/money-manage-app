@@ -75,7 +75,7 @@ describe("self-adjusting budgets", () => {
     expect(rows[0]!.day).toBe(vnDay(-20));
     // Range validation
     await expect(new SupabaseBudgetGateway(cfg).history(owner, vnDay(0), vnDay(-1))).rejects.toThrow();
-  });
+  }, 30_000); // 22 commands; each also counts against the rate limit (audit M-04)
 
   it("proposals from real history, one-tap apply writes the budget, pacing reads it", async () => {
     const month = vnDay(0).slice(0, 7);

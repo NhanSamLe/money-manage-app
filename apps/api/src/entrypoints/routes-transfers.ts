@@ -46,10 +46,30 @@ export function registerTransferRoutes(app: Hono<any>, getDeps: (env: any) => Tr
     return ok(c, await tgOf(getDeps(c.env)).decide(ownerOf(c), id, accept));
   });
 
-  // Splits an automatic / accepted pairing back into the two original transactions.
+  // Splits an automatic / accepted pairing back into the two original transactions. With {as: …} ("Đây không phải
+  // chuyển khoản"): the kept leg is categorised in the same step and the other leg can be dropped (migration 027).
   app.post("/v1/transfers/:pairId/undo", auth, async (c) => {
     const id = parseOr(UUID, c.req.param("pairId"));
-    return ok(c, await tgOf(getDeps(c.env)).undo(ownerOf(c), id));
+    const body = parseOr(
+      z
+        .object({
+          as: z
+            .object({
+              keep: z.enum(["out", "in"]).optional(),
+              category_id: UUID.optional(),
+              merchant: z.string().max(120).optional(),
+              note: z.string().max(1000).optional(),
+              drop_other: z.boolean().optional(),
+            })
+            .strict()
+            .optional(),
+        })
+        .strict(),
+      (await c.req.json().catch(() => ({}))) ?? {},
+    );
+    const tg = tgOf(getDeps(c.env));
+    if (body.as && tg.undoAs) return ok(c, await tg.undoAs(ownerOf(c), id, body.as));
+    return ok(c, await tg.undo(ownerOf(c), id));
   });
 
   // The pairing that produced a transfer transaction, or null (transfer entered by hand).

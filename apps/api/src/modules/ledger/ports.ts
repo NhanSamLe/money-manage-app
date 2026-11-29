@@ -31,4 +31,14 @@ export interface FinanceGateway {
   ingestBankEvent(e: { externalId: string; numberHash: string; direction: "in" | "out"; amount: number; atIso: string; content: string; categoryId: string; balance: number | null; payload: unknown }): Promise<{ status: string; tx_id?: string; owner_id?: string }>;
   getOwnerId(): Promise<string | null>;
   getSetupState(): Promise<string>;
+  // Security (audit M-02/M-03/M-04, migration 026). Optional so unit-test fakes stay small; the Supabase gateway
+  // used in production and e2e implements all of them.
+  checkDevice?(ownerId: string, deviceId: string | null, sessionId: string): Promise<"OK" | "UNKNOWN" | "REVOKED">;
+  listDevices?(ownerId: string, currentDeviceId: string | null): Promise<unknown>;
+  rateHit?(bucketHex: string, windowSeconds: number, limit: number): Promise<{ allowed: boolean; count: number; retry_after: number }>;
+  aiGuardGet?(ownerId: string): Promise<unknown>;
+  aiGuardSet?(ownerId: string, enabled: boolean, dailyCapMicro: number): Promise<unknown>;
+  aiAnomalyCheck?(ownerId: string): Promise<{ alert: boolean; today_micro: number; avg_micro: number }>;
+  pushPrefGet?(ownerId: string): Promise<unknown>;
+  pushPrefSet?(ownerId: string, hideAmounts: boolean): Promise<unknown>;
 }

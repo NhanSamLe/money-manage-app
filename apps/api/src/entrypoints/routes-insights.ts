@@ -1,6 +1,6 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
-import type { Config } from "../bootstrap/config";
+import { internalSecret, type Config } from "../bootstrap/config";
 import type { FinanceGateway } from "../modules/ledger/ports";
 import { MODEL, MONTHLY_CAP_MICRO, actualMicro, buildRequestBody, estimateMicro, parseModelJson, type ProviderCall } from "../modules/ai/assistant";
 import {
@@ -115,8 +115,9 @@ export function registerInsightRoutes(app: Hono<any>, getDeps: (env: any) => Ins
   // scheduled(); every push is claimed in pf_push_log, so cron + tick double triggering is harmless.
   app.post("/v1/internal/tick", async (c) => {
     const d = getDeps(c.env);
-    if (!d.cfg.cronSecret) throw new DomainError("NOT_FOUND");
-    if (!(await secretEquals(c.req.header("x-cron-secret") ?? "", d.cfg.cronSecret))) throw new DomainError("UNAUTHENTICATED");
+    const secret = internalSecret(d.cfg, "tick"); // audit M-06: per-purpose secret
+    if (!secret) throw new DomainError("NOT_FOUND");
+    if (!(await secretEquals(c.req.header("x-cron-secret") ?? "", secret))) throw new DomainError("UNAUTHENTICATED");
     return ok(c, tickSummary(await runScheduled(d, new Date())));
   });
 }
@@ -226,7 +227,7 @@ export async function runScheduled(d: InsightDeps, now: Date): Promise<string[]>
       }
     }
     const pushOn = Boolean(d.cfg.onesignalRestKey);
-    const send = (m: Parameters<typeof sendPush>[2]) => sendPush(d.cfg, d.pushFetch ?? fetch, m);
+    const send = (m: Parameters<typeof sendPush>[2]) => sendPush(d.cfg, d.pushFetch ?? fetch, { at: now, ...m });
     for (const p of decidePushes({ now, settings, status, budgets })) {
       // Without push only the reviews are useful (the insight appears in the app); other reminders wait for push.
       if (!pushOn && p.type !== "review") continue;
@@ -238,8 +239,10 @@ export async function runScheduled(d: InsightDeps, now: Date): Promise<string[]>
           if (pushOn) {
             await send({
               ownerId: owner,
-              title: short(ins.title, 80),
-              body: short(ins.summary, 160),
+              title: p.cashCheck ? "Tổng kết tối" : short(ins.title, 80),
+              // AUTO-06: the cash check rides along with the daily review (one evening push instead of two).
+              body: p.cashCheck ? `${short(ins.summary, 120)}
+Đếm lại tiền mặt và cập nhật số dư nếu có chênh lệch.` : short(ins.summary, 160),
               data: { type: "insight", id: ins.id, period: p.period, route: `/insights/${ins.id}` },
               androidGroup: "moma_insight",
             });

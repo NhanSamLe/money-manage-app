@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/router/router.dart';
 import 'app/theme/moma_theme.dart';
 import 'app/theme/theme_mode.dart';
+import 'core/network/api_client.dart';
 import 'core/push.dart';
+import 'features/auth/auth_service.dart';
 import 'core/storage/local_store.dart';
 import 'core/config/app_config.dart';
 import 'core/storage/secure_session_storage.dart';
@@ -39,6 +41,12 @@ Future<void> main() async {
     authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
   Push.start();
+  // Audit M-02: a device revoked elsewhere is signed out here (the router then shows the login page).
+  ApiClient.onDeviceRevoked = () async {
+    try {
+      await AuthService(ApiClient(LocalStore())).signOut();
+    } catch (_) {}
+  };
   initialThemeMode = themeModeFromString(await LocalStore().themeMode());
   runApp(ProviderScope(retry: (_, _) => null, child: const MomaApp()));
 }

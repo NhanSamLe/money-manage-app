@@ -14,11 +14,24 @@ import java.security.MessageDigest
  * is lost while MoMa is closed; the Flutter side reads it through the "moma/notify_capture" channel.
  */
 class MomaNotificationListener : NotificationListenerService() {
+    // SYNC-01: MIUI and other battery savers kill the listener; record its health and ask Android to bind it again.
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        ListenerHealth.connected(applicationContext)
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        ListenerHealth.disconnected(applicationContext)
+        requestRebind(applicationContext)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val n = sbn ?: return
         val pkg = n.packageName ?: return
         val email = pkg in EMAIL_PACKAGES
         if (pkg !in ALLOWED_PACKAGES && !email) return
+        ListenerHealth.seen(applicationContext, pkg) // time only, never the text
         val notification = n.notification ?: return
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = notification.extras ?: return
@@ -37,7 +50,8 @@ class MomaNotificationListener : NotificationListenerService() {
             // Stored under MoMo's package so it maps to the MoMo account; "via" tells the app it came by email.
             // A MoMo transaction code (Mã giao dịch) dedupes the same transfer reported twice.
             NotifyQueue.add(applicationContext, MOMO_PACKAGE, title, text, n.postTime, via = "email", dedupe = momoTxCode(text))
-            BackgroundCapture.request(applicationContext)
+            // Security (audit H-01): an email's sender, subject and body are attacker-controlled, so email items are
+            // never recorded in the background. They wait in the queue as suggestions the owner confirms in the app.
             return
         }
         if (text.isEmpty()) return
@@ -50,6 +64,15 @@ class MomaNotificationListener : NotificationListenerService() {
 
     companion object {
         const val MOMO_PACKAGE = "com.mservice.momotransfer"
+
+        /** Asks Android to bind the listener again (API 24+); a no-op when it is not allowed or already bound. */
+        fun requestRebind(ctx: Context) {
+            if (android.os.Build.VERSION.SDK_INT < 24) return
+            try {
+                NotificationListenerService.requestRebind(android.content.ComponentName(ctx, MomaNotificationListener::class.java))
+            } catch (_: Exception) {
+            }
+        }
 
         /** Email apps whose notifications are read ONLY when they are MoMo transaction emails. */
         val EMAIL_PACKAGES = setOf("com.google.android.gm", "com.microsoft.office.outlook")
@@ -118,6 +141,55 @@ object NotifyQueue {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    // Audit L-03: bank texts are stored encrypted (AES-GCM, key in the Android Keystore, never exported) and wiped
+    // on sign-out. A legacy plaintext queue ("[...]") is read once and rewritten encrypted.
+    private const val KEY_ALIAS = "moma_notify_queue"
+
+    private fun key(): javax.crypto.SecretKey {
+        val ks = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? javax.crypto.SecretKey)?.let { return it }
+        val gen = javax.crypto.KeyGenerator.getInstance(android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        gen.init(
+            android.security.keystore.KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+            )
+                .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build(),
+        )
+        return gen.generateKey()
+    }
+
+    private fun readQueue(ctx: Context): JSONArray {
+        val raw = prefs(ctx).getString(KEY_QUEUE, null) ?: return JSONArray()
+        if (raw.startsWith("[")) return JSONArray(raw) // legacy plaintext; rewritten encrypted on the next write
+        if (android.os.Build.VERSION.SDK_INT < 23) return JSONArray()
+        return try {
+            val all = android.util.Base64.decode(raw, android.util.Base64.NO_WRAP)
+            val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(javax.crypto.Cipher.DECRYPT_MODE, key(), javax.crypto.spec.GCMParameterSpec(128, all, 0, 12))
+            JSONArray(String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8))
+        } catch (_: Exception) {
+            JSONArray() // key gone (app data restored elsewhere): unreadable items are dropped, never shown
+        }
+    }
+
+    private fun encrypt(queue: JSONArray): String {
+        if (android.os.Build.VERSION.SDK_INT < 23) return queue.toString() // no Keystore AES before Android 6
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, key())
+        val ct = c.doFinal(queue.toString().toByteArray(Charsets.UTF_8))
+        return android.util.Base64.encodeToString(c.iv + ct, android.util.Base64.NO_WRAP)
+    }
+
+    /** Sign-out: forget every captured text (the seen-key list holds hashes only, kept to avoid re-queueing). */
+    @Synchronized
+    fun clear(ctx: Context) {
+        prefs(ctx).edit().remove(KEY_QUEUE).apply()
+    }
+
     /** Same app + same title + same text = same event (bank texts carry time / balance, so real repeats differ). */
     private fun keyOf(pkg: String, title: String, text: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest("$pkg\n$title\n$text".toByteArray())
@@ -131,7 +203,7 @@ object NotifyQueue {
         val p = prefs(ctx)
         val seen = JSONArray(p.getString(KEY_SEEN, "[]"))
         for (i in 0 until seen.length()) if (seen.optString(i) == key) return
-        val queue = JSONArray(p.getString(KEY_QUEUE, "[]"))
+        val queue = readQueue(ctx)
         for (i in 0 until queue.length()) if (queue.optJSONObject(i)?.optString("key") == key) return
         queue.put(
             JSONObject()
@@ -145,12 +217,12 @@ object NotifyQueue {
         val trimmed = JSONArray()
         val start = maxOf(0, queue.length() - CAP)
         for (i in start until queue.length()) trimmed.put(queue.get(i))
-        p.edit().putString(KEY_QUEUE, trimmed.toString()).apply()
+        p.edit().putString(KEY_QUEUE, encrypt(trimmed)).apply()
     }
 
     @Synchronized
     fun pending(ctx: Context): List<Map<String, Any>> {
-        val queue = JSONArray(prefs(ctx).getString(KEY_QUEUE, "[]"))
+        val queue = readQueue(ctx)
         val out = ArrayList<Map<String, Any>>()
         for (i in 0 until queue.length()) {
             val o = queue.optJSONObject(i) ?: continue
@@ -173,7 +245,7 @@ object NotifyQueue {
     fun ack(ctx: Context, keys: Collection<String>) {
         if (keys.isEmpty()) return
         val p = prefs(ctx)
-        val queue = JSONArray(p.getString(KEY_QUEUE, "[]"))
+        val queue = readQueue(ctx)
         val kept = JSONArray()
         for (i in 0 until queue.length()) {
             val o = queue.optJSONObject(i) ?: continue
@@ -184,6 +256,53 @@ object NotifyQueue {
         val seenTrimmed = JSONArray()
         val start = maxOf(0, seen.length() - SEEN_CAP)
         for (i in start until seen.length()) seenTrimmed.put(seen.get(i))
-        p.edit().putString(KEY_QUEUE, kept.toString()).putString(KEY_SEEN, seenTrimmed.toString()).apply()
+        p.edit().putString(KEY_QUEUE, encrypt(kept)).putString(KEY_SEEN, seenTrimmed.toString()).apply()
+    }
+}
+
+/**
+ * SYNC-01: when the listener last saw anything from each supported app (time only, no content), when it was
+ * connected / disconnected. The app warns when nothing was read for more than a day.
+ */
+object ListenerHealth {
+    private const val PREFS = "moma_listener_health"
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun connected(ctx: Context) {
+        prefs(ctx).edit().putLong("connected_at", System.currentTimeMillis()).apply()
+    }
+
+    fun disconnected(ctx: Context) {
+        prefs(ctx).edit().putLong("disconnected_at", System.currentTimeMillis()).apply()
+    }
+
+    @Synchronized
+    fun seen(ctx: Context, pkg: String) {
+        val now = System.currentTimeMillis()
+        val p = prefs(ctx)
+        val map = try {
+            JSONObject(p.getString("packages", "{}") ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        map.put(pkg, now)
+        p.edit().putLong("last_any", now).putString("packages", map.toString()).apply()
+    }
+
+    fun snapshot(ctx: Context): Map<String, Any> {
+        val p = prefs(ctx)
+        val pk = HashMap<String, Long>()
+        try {
+            val map = JSONObject(p.getString("packages", "{}") ?: "{}")
+            for (k in map.keys()) pk[k] = map.optLong(k)
+        } catch (_: Exception) {
+        }
+        return mapOf(
+            "connected_at" to p.getLong("connected_at", 0L),
+            "disconnected_at" to p.getLong("disconnected_at", 0L),
+            "last_any" to p.getLong("last_any", 0L),
+            "packages" to pk,
+        )
     }
 }

@@ -21,6 +21,8 @@ import 'tx_sheets.dart' show TxEditSheet;
 import '../transfers/transfer_pair_section.dart';
 import '../transfers/duplicates.dart' show DuplicateSection;
 import 'tx_attachments.dart';
+import 'tx_fix_sheet.dart';
+import '../../core/tx_search.dart';
 import '../splits/split_card.dart' show TxSplitCard, runBillAnalysis;
 import '../classify/classify_page.dart' show unclearProvider;
 import '../planning/debts_view.dart' show openDebt;
@@ -179,10 +181,27 @@ class _TxDetailPageState extends ConsumerState<TxDetailPage> {
   Widget build(BuildContext context) {
     final list = ref.watch(transactionsProvider);
     final items = list.value?.items ?? const <MomaTx>[];
-    final tx = _resolve(items);
+    var tx = _resolve(items);
+    // TX-04: not in the loaded list (a push, an old link) or cancelled with nothing newer loaded: ask the server,
+    // which also says what replaced it (edit, pairing, merge, "Không tính vào thu chi").
+    final remote = tx == null || tx.isVoid
+        ? ref.watch(txByIdProvider(_id))
+        : null;
+    final found = remote?.value;
+    if (found != null) {
+      final cur = found.current;
+      if (cur.id != _id && !cur.isVoid) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _id = cur.id);
+        });
+        tx = cur;
+      } else {
+        tx ??= found.tx;
+      }
+    }
     final Widget body;
     if (tx == null) {
-      body = list.isLoading
+      body = list.isLoading || (remote?.isLoading ?? false)
           ? const Center(child: CircularProgressIndicator())
           : const EmptyState(
               icon: Symbols.receipt_long_rounded,
@@ -226,8 +245,12 @@ class _TxDetailPageState extends ConsumerState<TxDetailPage> {
         : tx.isIncome
         ? MomaColors.income
         : (tx.isExpense ? MomaColors.expense : pal.ink);
-    final sign = tx.isIncome ? '+' : (tx.isExpense ? '-' : '');
-    final title = category?.name ?? txKindLabel(tx.kind);
+    final sign = tx.isIncome || tx.flow == 'in'
+        ? '+'
+        : (tx.isExpense || tx.flow == 'out' ? '-' : '');
+    final title =
+        category?.name ??
+        (tx.excluded ? 'Không tính vào thu chi' : txKindLabel(tx.kind));
     final editable = !tx.isVoid && tx.kind != 'OPENING';
     final source = txSourceLabel(tx);
 
@@ -410,7 +433,52 @@ class _TxDetailPageState extends ConsumerState<TxDetailPage> {
             ),
           ],
         ],
-        if (editable) ...[
+        // Left out of income / spending by the owner: still in the balance, can be counted again.
+        if (tx.excluded && !tx.isVoid) ...[
+          const SizedBox(height: 14),
+          _InfoCard(
+            icon: Symbols.block_rounded,
+            title: 'Không tính vào thu chi',
+            lines: const [
+              'Số dư vẫn có khoản này, giống ngân hàng.',
+              'Báo cáo và ngân sách không tính khoản này.',
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const ValueKey('include-again'),
+            onPressed: _busy ? null : () => includeAgain(context, ref, tx),
+            icon: const Icon(Symbols.undo_rounded),
+            label: const Text('Tính lại vào thu chi'),
+          ),
+        ] else if (editable && (tx.pairId != null || tx.mergeId != null)) ...[
+          // AUTO-04: a paired transfer / merge result is undone with "Tách ra" above, never cancelled alone (the
+          // server refuses it): cancelling lost both sides and the balance drifted from the bank.
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            key: const ValueKey('edit-tx'),
+            onPressed: () => _edit(tx),
+            icon: const Icon(Symbols.edit_rounded),
+            label: const Text('Chỉnh sửa'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Muốn bỏ ghép hoặc bỏ gộp, bấm Tách ra ở trên.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: pal.muted, fontSize: 12.5),
+          ),
+        ] else if (editable && tx.isAutoCaptured && !tx.debtLinked) ...[
+          // AUTO-04: money MoMa recorded by itself really moved; fix it instead of cancelling.
+          const SizedBox(height: 20),
+          ActionButtons(
+            secondaryLabel: 'Chỉnh sửa',
+            onSecondary: () => _edit(tx),
+            primaryLabel: 'Khoản này sai?',
+            busy: _busy,
+            onPrimary: () =>
+                showTxFixSheet(context, ref, tx, onEdit: () => _edit(tx)),
+          ),
+        ] else if (editable) ...[
           const SizedBox(height: 20),
           ActionButtons(
             secondaryLabel: 'Chỉnh sửa',
@@ -491,6 +559,57 @@ class _QuickCategoryCard extends StatelessWidget {
                 ),
               ],
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.lines,
+  });
+  final IconData icon;
+  final String title;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: pal.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: pal.muted),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                for (final l in lines)
+                  Text(
+                    l,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: pal.muted,
+                      height: 1.4,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

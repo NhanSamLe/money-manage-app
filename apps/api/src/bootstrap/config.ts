@@ -21,8 +21,14 @@ export interface Env {
   ONESIGNAL_REST_KEY?: string;
   /** Optional: shared secret for POST /v1/internal/tick (external scheduler fallback). Absent => endpoint is 404. */
   CRON_SECRET?: string;
+  /** Audit M-06: one secret per purpose (>= 32 chars each). CRON_SECRET stays only as a fallback during the switch. */
+  CRON_TICK_SECRET?: string;
+  MAINT_SECRET?: string;
+  NEWS_INGEST_SECRET?: string;
   /** R2 bucket moma-attachments (receipt pictures). Absent => attachments return STORAGE_UNAVAILABLE. */
   ATTACHMENTS?: import("../entrypoints/routes-attachments").AttachmentBucket;
+  /** LiMa integrations secret box key (base64 of 32 random bytes; `wrangler secret put INTEGRATIONS_KEY`). Absent => iCal/mail secrets are unavailable. */
+  INTEGRATIONS_KEY?: string;
 }
 
 export interface Config {
@@ -42,6 +48,10 @@ export interface Config {
   onesignalRestKey?: string;
   /** Undefined => POST /v1/internal/tick is disabled (404). */
   cronSecret?: string;
+  /** Audit M-06: per-purpose secrets for /v1/internal/tick, /v1/internal/maintenance and the news/knowledge ingest. */
+  tickSecret?: string;
+  maintSecret?: string;
+  newsSecret?: string;
   dbTimeoutMs: number;
 }
 
@@ -55,6 +65,13 @@ export function serviceHeaders(cfg: Pick<Config, "serviceRoleKey">): Record<stri
 }
 
 const DB_TIMEOUT_MS = 5_000;
+export const MIN_SECRET_CHARS = 32;
+const strong = (v: string | undefined): v is string => typeof v === "string" && v.length >= MIN_SECRET_CHARS && !v.startsWith("REPLACE");
+
+/** Secret for one internal endpoint: its own secret, else the legacy shared CRON_SECRET (transition only). */
+export function internalSecret(cfg: Config, purpose: "tick" | "maint" | "news"): string | undefined {
+  return (purpose === "tick" ? cfg.tickSecret : purpose === "maint" ? cfg.maintSecret : cfg.newsSecret) ?? cfg.cronSecret;
+}
 
 // Fail closed: any missing or placeholder secret aborts the request.
 export function loadConfig(env: Env): Config {
@@ -75,7 +92,11 @@ export function loadConfig(env: Env): Config {
     ...(env.SUPABASE_JWT_SECRET ? { jwtSecret: env.SUPABASE_JWT_SECRET } : {}),
     onesignalAppId: env.ONESIGNAL_APP_ID || DEFAULT_ONESIGNAL_APP_ID,
     ...(env.ONESIGNAL_REST_KEY ? { onesignalRestKey: env.ONESIGNAL_REST_KEY } : {}),
-    ...(env.CRON_SECRET ? { cronSecret: env.CRON_SECRET } : {}),
+    // Audit M-06: a header secret shorter than 32 characters counts as not configured (endpoint 404).
+    ...(strong(env.CRON_SECRET) ? { cronSecret: env.CRON_SECRET } : {}),
+    ...(strong(env.CRON_TICK_SECRET) ? { tickSecret: env.CRON_TICK_SECRET } : {}),
+    ...(strong(env.MAINT_SECRET) ? { maintSecret: env.MAINT_SECRET } : {}),
+    ...(strong(env.NEWS_INGEST_SECRET) ? { newsSecret: env.NEWS_INGEST_SECRET } : {}),
     dbTimeoutMs: DB_TIMEOUT_MS,
   };
 }

@@ -279,16 +279,16 @@ class _Bell extends ConsumerWidget {
   }
 }
 
-/// Owner photo (or a person silhouette) in the hero header; opens "Hồ sơ".
+/// Owner photo (or a person silhouette) in the hero header; opens "Cài đặt" (profile is its first row).
 class _Avatar extends StatelessWidget {
   const _Avatar();
 
   @override
   Widget build(BuildContext context) => InkResponse(
-    onTap: () => context.push('/profile'),
+    onTap: () => context.push('/settings'),
     radius: 24,
     child: Semantics(
-      label: 'Hồ sơ',
+      label: 'Cài đặt',
       button: true,
       child: const OwnerAvatar(borderColor: Colors.white),
     ),

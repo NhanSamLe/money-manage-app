@@ -10,6 +10,8 @@ export interface PushMessage {
   body: string;
   data?: Record<string, unknown>;
   androidGroup?: string;
+  /** The moment the sender acts for (a cron tick's scheduled time); quiet hours and the daily cap use it (AUTO-06). */
+  at?: Date;
   /** Android/iOS action buttons (OneSignal `buttons`, max 3). The tapped button's id reaches the app's click listener. */
   buttons?: { id: string; text: string }[];
 }
@@ -27,6 +29,12 @@ export async function sendPush(
   // The in-app bell shows the same item (stored even when push delivery is off or fails).
   await saveToInbox(cfg, msg);
   if (!cfg.onesignalRestKey) return false;
+  // AUTO-06: reminders and suggestions are capped per day and silent at night; money events always go out.
+  if (!(await pushAllowed(cfg, msg))) return false;
+  // OneSignal residual risk (audit 2026-11-29): identity verification is not available for the Flutter SDK, so a push
+  // could reach a device that logged into the owner's external id. With "Ẩn số tiền" on, pushes carry no amounts,
+  // merchants or memos; the in-app inbox (saved above, behind sign-in) keeps the full text.
+  if (await hideAmounts(cfg, msg.ownerId)) msg = privatePush(msg);
   try {
     const res = await fetchImpl(ONESIGNAL_URL, {
       method: "POST",
@@ -51,6 +59,59 @@ export async function sendPush(
     return true;
   } catch (e) {
     console.log(JSON.stringify({ op: "push.onesignal", outcome: "error", err: (e as Error)?.name ?? "Error" }));
+    return false;
+  }
+}
+
+const SENSITIVE_DATA = new Set(["amount", "direction", "merchant", "content", "note", "counterparty", "who", "balance", "remaining"]);
+const MONEY_RE = /[+-]?\d[\d.,]*\s*(?:đ|₫|k|tr|triệu|nghìn|ngàn)?/gi;
+
+/** The lock-screen-safe version of a push: same route and type, no figures or third-party text. */
+export function privatePush(msg: PushMessage): PushMessage {
+  const data = msg.data ? Object.fromEntries(Object.entries(msg.data).filter(([k]) => !SENSITIVE_DATA.has(k))) : undefined;
+  const title = msg.data?.type === "bank_tx" ? "Có giao dịch mới" : msg.title.replace(MONEY_RE, "•••");
+  const { data: _d, ...rest } = msg;
+  return { ...rest, title, body: "Mở MoMa để xem chi tiết.", ...(data ? { data } : {}) };
+}
+
+/** Push types about money that just moved or about safety: never capped, never held for the night (AUTO-06). */
+export const URGENT_PUSH_TYPES: ReadonlySet<string> = new Set(["bank_tx", "collect", "split", "capacity", "ai_cost_anomaly", "security", "device"]);
+
+export function isUrgentPush(msg: Pick<PushMessage, "data">): boolean {
+  return URGENT_PUSH_TYPES.has(String(msg.data?.type ?? ""));
+}
+
+/** Daily cap + quiet hours (pf_push_allow, migration 031). Unknown -> allowed (never lose a push to an outage). */
+async function pushAllowed(cfg: Partial<Pick<Config, "supabaseUrl" | "serviceRoleKey">>, msg: PushMessage): Promise<boolean> {
+  if (isUrgentPush(msg) || !cfg.supabaseUrl || !cfg.serviceRoleKey) return true;
+  try {
+    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/pf_push_allow`, {
+      method: "POST",
+      headers: { apikey: cfg.serviceRoleKey, authorization: `Bearer ${cfg.serviceRoleKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ p_owner: msg.ownerId, p_urgent: false, p_at: (msg.at ?? new Date()).toISOString() }),
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!res.ok) return true;
+    return (await res.json().catch(() => true)) !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** Owner's "Ẩn số tiền" for pushes (pf_push_pref, migration 026). Unknown -> false (previous behaviour). */
+async function hideAmounts(cfg: Partial<Pick<Config, "supabaseUrl" | "serviceRoleKey">>, ownerId: string): Promise<boolean> {
+  if (!cfg.supabaseUrl || !cfg.serviceRoleKey) return false;
+  try {
+    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/pf_push_pref_get`, {
+      method: "POST",
+      headers: { apikey: cfg.serviceRoleKey, authorization: `Bearer ${cfg.serviceRoleKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ p_owner: ownerId }),
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!res.ok) return false;
+    const j = (await res.json().catch(() => null)) as { hide_amounts?: unknown } | null;
+    return j?.hide_amounts === true;
+  } catch {
     return false;
   }
 }

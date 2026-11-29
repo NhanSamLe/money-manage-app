@@ -159,4 +159,37 @@ describe("attachment routes", () => {
     // 503s are reported as the generic retryable TEMPORARY_FAILURE (http.ts convention).
     expect(((await res.json()) as any).error.code).toBe("TEMPORARY_FAILURE");
   });
+
+  // Regression (1.2.0): the global 64 KiB JSON body cap rejected every real photo (150-500 KB) before the route ran.
+  it("accepts a real-size photo (300 KB) while JSON routes keep the 64 KiB cap", async () => {
+    fakeDb();
+    const bucket = fakeBucket();
+    const app = makeApp();
+    const env = { ATTACHMENTS: bucket } as never;
+    const photo = new Uint8Array(300 * 1024);
+    photo.set(JPEG);
+    const up = await app.request(
+      `/v1/transactions/${TX}/attachments`,
+      { method: "POST", headers: { ...headers, "content-type": "image/jpeg", "content-length": String(photo.byteLength) }, body: photo },
+      env,
+    );
+    expect(up.status).toBe(201);
+    expect([...bucket.store.values()][0]!.byteLength).toBe(photo.byteLength);
+
+    const bigJson = JSON.stringify({ pad: "x".repeat(70 * 1024) });
+    const rejected = await app.request(
+      "/v1/commands",
+      { method: "POST", headers: { ...headers, "content-type": "application/json", "content-length": String(bigJson.length) }, body: bigJson },
+      env,
+    );
+    expect(rejected.status).toBe(400);
+  });
+
+  it("isAttachmentUpload only matches the picture upload route", async () => {
+    const { isAttachmentUpload } = await import("../../src/entrypoints/http");
+    expect(isAttachmentUpload("POST", `/v1/transactions/${TX}/attachments`)).toBe(true);
+    expect(isAttachmentUpload("GET", `/v1/transactions/${TX}/attachments`)).toBe(false);
+    expect(isAttachmentUpload("POST", "/v1/commands")).toBe(false);
+    expect(isAttachmentUpload("POST", `/v1/transactions/${TX}/attachments/x`)).toBe(false);
+  });
 });

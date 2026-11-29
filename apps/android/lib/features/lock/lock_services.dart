@@ -93,6 +93,13 @@ final secureWindowProvider = Provider<SecureWindow>(
 );
 final lockClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
+/// Monotonic time for PIN waits (audit M-05): changing the phone's clock cannot shorten a wait.
+final _monoWatch = Stopwatch()..start();
+final lockMonoClockProvider = Provider<Duration Function()>(
+  (_) =>
+      () => _monoWatch.elapsed,
+);
+
 /// Whether someone is signed in (the lock only guards a signed-in app).
 final lockSignedInProvider = Provider<bool Function()>(
   (_) => () {

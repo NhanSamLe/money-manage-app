@@ -1,0 +1,38 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="@drawable/lima_w_bg">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thói quen" android:textSize="12sp" android:textColor="@color/lima_w_muted" android:textStyle="bold"/>
+    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:text="Chưa có thói quen" android:textSize="14sp" android:textColor="@color/lima_w_muted" android:visibility="gone"/>
+    <LinearLayout android:id="@+id/w_h0" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_h0_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_h0_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+        <ImageView android:id="@+id/w_h0_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
+            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_h1" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_h1_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_h1_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+        <ImageView android:id="@+id/w_h1_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
+            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_h2" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_h2_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_h2_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+        <ImageView android:id="@+id/w_h2_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
+            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_h3" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="4dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_h3_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/lima_w_ink" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_h3_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"
+            android:textSize="13sp" android:textColor="@color/lima_w_muted"/>
+        <ImageView android:id="@+id/w_h3_add" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
+            android:src="@drawable/lima_w_ic_add" android:background="@drawable/lima_w_sunrise" android:contentDescription="Đánh dấu"/>
+    </LinearLayout>
+</LinearLayout>

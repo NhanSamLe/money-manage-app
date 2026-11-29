@@ -77,25 +77,42 @@ export function withMessage(info: ReminderInfo) {
   return { ...info, tone: m.tone, message: m.text };
 }
 
-export type CollectOutcome = "NONE" | "AUTO" | "SUGGESTED" | "GOAL";
+export type CollectOutcome = "NONE" | "AUTO" | "SUGGESTED" | "GOAL" | "WAIT";
+
+/** A push the caller sends itself (the money-event resolver sends one push per event, AUTO-05). */
+export type CollectPush = { title: string; body: string; route: string; type: string };
 
 /**
  * One new money-in / money-out: settle an open debt (memo code / name + amount) or suggest it; otherwise, for a salary
  * or large income, propose putting part of it into the goal that needs it most. Never throws.
  */
-export async function collectAfterTx(d: CollectDeps, owner: string, txId: string | undefined, step: string, opts: { notify?: boolean; now?: Date } = {}): Promise<CollectOutcome> {
+export async function collectAfterTx(
+  d: CollectDeps,
+  owner: string,
+  txId: string | undefined,
+  step: string,
+  opts: { notify?: boolean; now?: Date; onPush?: (p: CollectPush) => void } = {},
+): Promise<CollectOutcome> {
   if (!txId) return "NONE";
   const notify = opts.notify ?? true;
   const now = opts.now ?? new Date();
   const cog = cogOf(d);
+  // Claimed once like before; the resolver (AUTO-05) receives the text instead of a separate push.
+  const once = async (key: string, title: string, body: string, route: string, type: string) => {
+    if (!(await cog.pushClaim(owner, key))) return;
+    if (opts.onPush) opts.onPush({ title, body, route, type });
+    else await push(d, owner, title, body, route, type);
+  };
   try {
     const r = await cog.tryTx(owner, txId);
+    // AUTO-02: captured money in its pairing window; nothing is settled or suggested yet (the sweep decides).
+    if (r.status === "WAIT") return "WAIT";
     if (r.status === "AUTO" && r.settle_id) {
       if (notify && !isQuiet(now)) {
         const s = await cog.forTx(owner, r.repay_tx_id ?? txId);
         if (s) {
           const p = settledPush([settledItem(s)]);
-          await pushOnce(d, owner, `collect-auto:${r.settle_id}`, p.title, p.body, `/tx/${r.repay_tx_id}`, "collect");
+          await once(`collect-auto:${r.settle_id}`, p.title, p.body, `/tx/${r.repay_tx_id}`, "collect");
         }
       }
       return "AUTO";
@@ -105,7 +122,7 @@ export async function collectAfterTx(d: CollectDeps, owner: string, txId: string
         const s = (await cog.suggestions(owner)).find((x) => x.money.tx_id === txId);
         if (s) {
           const p = suggestedPush(s.debt.contact_alias, Number(s.amount), s.debt.direction);
-          await pushOnce(d, owner, `collect-sug:${txId}`, p.title, p.body, "/notifications", "collect_suggest");
+          await once(`collect-sug:${txId}`, p.title, p.body, "/notifications", "collect_suggest");
         }
       }
       return "SUGGESTED";
@@ -208,6 +225,22 @@ export async function runCollectSweep(d: CollectDeps, now: Date = new Date()): P
       }
     } catch (e) {
       logFailure("announce", e);
+    }
+
+    // Suggestions the sweep made after the pairing window (AUTO-02): one push per money, at most 3 per run.
+    try {
+      let n = 0;
+      for (const s of await cog.suggestions(owner)) {
+        if (n >= 3) break;
+        if (Date.parse(s.money.effective_at) < now.getTime() - 48 * 3_600_000) continue;
+        const p = suggestedPush(s.debt.contact_alias, Number(s.amount), s.debt.direction);
+        if (await pushOnce(d, owner, `collect-sug:${s.money.tx_id}`, p.title, p.body, "/notifications", "collect_suggest")) {
+          n++;
+          out.pushed++;
+        }
+      }
+    } catch (e) {
+      logFailure("suggest_announce", e);
     }
 
     // Goal proposals waiting to be announced (income at night, month-end).

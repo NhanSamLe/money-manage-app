@@ -26,6 +26,9 @@ class ApiClient {
   final OfflineCache? _cache;
   static const _timeout = Duration(seconds: 15);
 
+  /// Called once per DEVICE_REVOKED answer (set in main: signs out and wipes offline data).
+  static Future<void> Function()? onDeviceRevoked;
+
   Future<Map<String, String>> _headers({String? idempotencyKey}) async {
     String? token;
     try {
@@ -69,6 +72,24 @@ class ApiClient {
     final data = _decode(res);
     if (cacheable) await cache.write(key, data);
     return data;
+  }
+
+  /// Like [get] but also returns `meta` (next page cursor, totals, counts). Never served from the offline cache:
+  /// callers fall back to what they already have when this throws.
+  Future<({dynamic data, Map<String, dynamic> meta})> getWithMeta(
+    String path, {
+    Map<String, String>? query,
+  }) async {
+    final uri = Uri.parse('${await _store.apiBase()}$path')
+        .replace(queryParameters: query);
+    final headers = await _headers();
+    final res = await _send(() => _http.get(uri, headers: headers));
+    final data = _decode(res);
+    final Object? body = jsonDecode(utf8.decode(res.bodyBytes));
+    final meta = body is Map<String, dynamic> && body['meta'] is Map
+        ? (body['meta'] as Map).cast<String, dynamic>()
+        : const <String, dynamic>{};
+    return (data: data, meta: meta);
   }
 
   Future<dynamic> post(
@@ -183,6 +204,11 @@ class ApiClient {
     }
     if (body is Map<String, dynamic> && body['error'] is Map<String, dynamic>) {
       final e = body['error'] as Map<String, dynamic>;
+      // Audit M-02: this device or session was revoked from another device: sign out and wipe local copies.
+      if (e['code'] == 'DEVICE_REVOKED') {
+        final hook = onDeviceRevoked;
+        if (hook != null) Future<void>.microtask(hook);
+      }
       throw ApiException(
         '${e['code']}',
         '${e['message']}',

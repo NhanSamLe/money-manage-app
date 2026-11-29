@@ -132,10 +132,11 @@ class _Busy extends Notifier<bool> {
 
 final _busyProvider = NotifierProvider<_Busy, bool>(_Busy.new);
 
-/// Owner preference: let the agent record low-risk steps without asking (default on, every step can be undone).
+/// Owner preference: let the agent record low-risk steps without asking. Default OFF (audit M-01): the owner turns it on
+/// per session; even then the server keeps steps steered by memos/photos/lookups at "needs a tap".
 class _Auto extends Notifier<bool> {
   @override
-  bool build() => true;
+  bool build() => false;
   void set(bool v) => state = v;
 }
 
@@ -808,7 +809,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage>
                           onTap: () => showInfoDialog(
                             context,
                             title: 'Tự động ghi',
-                            message: 'Khi bật, Trợ lý tự ghi các khoản thu chi và chuyển khoản mà Trợ lý hiểu chắc chắn, rồi cho bạn hoàn tác nếu sai. Các việc quan trọng như công nợ, ngân sách hay hủy giao dịch luôn chờ bạn xác nhận.',
+                            // AI-01: matches the tiers in apps/api/src/modules/ai/tools.ts and the M-01 rules in agent.ts.
+                            message:
+                                'Khi bật, Trợ lý tự làm việc bạn nói rõ và cho hoàn tác nếu sai: ghi thu chi, chuyển khoản, cho vay, thu và trả nợ, chia tiền, mục tiêu, ngân sách, định kỳ, danh mục.\n'
+                                'Luôn chờ bạn xác nhận: hủy giao dịch, sửa số tiền, xóa hoặc không đòi nợ, thêm hoặc sửa tài khoản.\n'
+                                'Cũng chờ xác nhận: khoản trên 20.000.000 ₫, hơn 6 việc một lúc, và việc lấy từ nội dung chuyển khoản, ảnh hay hóa đơn thay vì lời bạn.',
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(6),

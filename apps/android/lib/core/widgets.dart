@@ -290,7 +290,7 @@ Future<bool> showConfirmDialog(
   required String title,
   required String message,
   String confirmLabel = 'Đồng ý',
-  String cancelLabel = 'Hủy',
+  String cancelLabel = 'Không',
   bool destructive = false,
 }) async {
   final ok = await showDialog<bool>(

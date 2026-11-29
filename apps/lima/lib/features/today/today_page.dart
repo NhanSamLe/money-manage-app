@@ -1,0 +1,208 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/lima_tokens.dart';
+import '../../core/api.dart';
+import '../../core/format.dart';
+import '../../core/models.dart';
+import '../../core/providers.dart';
+import '../../core/reminders.dart';
+import '../../ui/lima_basics.dart';
+import '../../ui/lima_feedback.dart';
+import '../../ui/lima_schedule.dart';
+import '../home_widgets/widget_sync.dart';
+import '../insights/insights_pages.dart';
+import '../../core/life_native.dart';
+import 'integration_cards.dart';
+
+String greeting(DateTime now) => now.hour < 11 ? 'Chào buổi sáng' : now.hour < 14 ? 'Chào buổi trưa' : now.hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+
+/// Shared actions on a block (used by Hôm nay and Lịch ngày).
+Future<void> markBlock(BuildContext context, WidgetRef ref, LifeEvent e, String status) async {
+  final api = ref.read(limaApiProvider);
+  try {
+    await api.post('/life/events', {'id': e.id, 'status': status});
+    refreshLife(ref);
+    if (context.mounted) {
+      LimaToast.show(context, status == 'DONE' ? 'Đã xong: ${e.title}' : 'Đã bỏ qua: ${e.title}', undo: () async {
+        await api.post('/life/events', {'id': e.id, 'status': e.status});
+        refreshLife(ref);
+      });
+    }
+  } on ApiException catch (x) {
+    if (context.mounted) LimaToast.show(context, x.message, tone: LimaTone.danger);
+  }
+}
+
+/// Quick log from the bar: rules on the server, the day re-flows when needed.
+Future<void> sendQuickLog(BuildContext context, WidgetRef ref, String text) async {
+  final api = ref.read(limaApiProvider);
+  try {
+    final r = await api.post('/life/log', {'id': LimaApi.newId(), 'text': text}) as Map?;
+    refreshLife(ref);
+    final ev = r?['event'] as Map?;
+    if (!context.mounted) return;
+    if (r?['queued'] == true) {
+      LimaToast.show(context, 'Đã lưu, sẽ gửi khi có mạng');
+    } else if (ev != null) {
+      final e = LifeEvent.fromJson(ev.cast<String, dynamic>());
+      LimaToast.show(context, 'Đã ghi: ${e.title}', undo: () async {
+        await api.delete('/life/events/${e.id}');
+        refreshLife(ref);
+      });
+    } else {
+      LimaToast.show(context, 'Đã ghi nhật ký');
+    }
+  } on ApiException catch (x) {
+    if (context.mounted) LimaToast.show(context, x.message, tone: LimaTone.danger);
+  }
+}
+
+class TodayPage extends ConsumerWidget {
+  const TodayPage({super.key, this.now});
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = now ?? DateTime.now();
+    final day = ref.watch(dayProvider(Fmt.iso(n)));
+    ref.listen(dayProvider(Fmt.iso(n)), (_, next) {
+      final v = next.value;
+      if (v != null) {
+        LimaReminders.schedule(v.reminders);
+        // Home-screen widgets render offline from this payload (masked when the privacy toggle is on).
+        WidgetSync(ref.read(limaApiProvider), ref.read(lifeNativeProvider)).push(v, now: DateTime.now()).catchError((_) {});
+      }
+    });
+    return LimaBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          LimaHeader(
+            root: true,
+            overline: Fmt.dayLong(n),
+            title: greeting(n),
+            actionIcon: Symbols.settings_rounded,
+            actionLabel: 'Cài đặt',
+            action: () => context.push('/settings'),
+          ),
+          Expanded(
+            child: day.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => LimaEmpty(
+                icon: Symbols.cloud_off_rounded,
+                title: e is ApiException && e.offline ? 'Đang offline' : 'Chưa tải được lịch',
+                detail: e is ApiException ? e.message : null,
+                action: () => ref.invalidate(dayProvider),
+              ),
+              data: (d) => _TodayBody(day: d, now: n),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TodayBody extends ConsumerWidget {
+  const _TodayBody({required this.day, required this.now});
+  final DayView day;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.lima;
+    final upcoming = day.events.where((e) => !e.done && !e.skipped && (e.end ?? e.start).isAfter(now)).toList();
+    final next = upcoming.isEmpty ? null : upcoming.first;
+    final visible = day.events.where((e) => (e.end ?? e.start).isAfter(now.subtract(const Duration(hours: 2))) || e.done).toList();
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(dayProvider),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(LimaSpace.screen, LimaSpace.s, LimaSpace.screen, 180),
+        children: [
+          LimaCard(
+            gradient: context.brightness == Brightness.dark ? LimaGradients.heroDark : LimaGradients.sunrise,
+            child: Row(children: [
+              HabitRing(value: day.doneCount, target: day.countable == 0 ? 1 : day.countable, size: 76, onWhite: true),
+              const SizedBox(width: LimaSpace.l),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(next == null ? 'Xong lịch hôm nay' : 'Tiếp theo', style: const TextStyle(color: Colors.white, fontSize: LimaType.cardTitle, fontWeight: FontWeight.w800)),
+                  if (next != null) ...[
+                    const SizedBox(height: 4),
+                    Text(next.title, style: const TextStyle(color: Colors.white, fontSize: LimaType.body, fontWeight: FontWeight.w600)),
+                    Text(Fmt.range(next.start, next.end), style: const TextStyle(color: Colors.white, fontSize: LimaType.caption)),
+                  ],
+                ]),
+              ),
+            ]),
+          ),
+          for (final c in day.conflicts.where((c) => c.proposalEventId != null)) ...[
+            const SizedBox(height: LimaSpace.m),
+            SuggestionCard(
+              icon: Symbols.warning_rounded,
+              colors: ActivityColors(p.warning, p.warning.withValues(alpha: .14), p.ink, p.muted),
+              title: 'Trùng lịch',
+              detail: c.message,
+              trailing: LimaButton(
+                label: 'Dời',
+                kind: LimaButtonKind.soft,
+                height: 40,
+                onPressed: () async {
+                  await ref.read(limaApiProvider).post('/life/events', {'id': c.proposalEventId, 'start_at': c.proposalStart, 'end_at': c.proposalEnd});
+                  refreshLife(ref);
+                  if (context.mounted) LimaToast.show(context, c.proposalLabel ?? 'Đã dời lịch');
+                },
+              ),
+            ),
+          ],
+          if (day.habits.isNotEmpty) ...[
+            const SizedBox(height: LimaSpace.l),
+            Wrap(spacing: LimaSpace.s, runSpacing: LimaSpace.s, children: [
+              for (final h in day.habits.where((h) => h.today < h.target).take(4))
+                LimaChip(
+                  label: '${h.name} - ${Fmt.ratio(h.today, h.target)}',
+                  icon: activityIcon(h.kind),
+                  colors: LimaActivity.of(h.kind, context.brightness),
+                  onTap: () async {
+                    await ref.read(limaApiProvider).post('/life/habits/${h.id}/check', {'delta': 1});
+                    refreshLife(ref);
+                    if (context.mounted) LimaToast.show(context, 'Đã ghi: ${h.name}');
+                  },
+                ),
+            ]),
+          ],
+          TodayIntegrationCards(day: day, now: now),
+          const SizedBox(height: LimaSpace.m),
+          EnergyCard(now: now),
+          const SizedBox(height: LimaSpace.xl),
+          LimaSectionHeader(title: 'Hôm nay', actionLabel: 'Cả ngày', onAction: () => context.go('/calendar')),
+          const SizedBox(height: LimaSpace.m),
+          if (visible.isEmpty)
+            const LimaEmpty(icon: Symbols.event_available_rounded, title: 'Chưa có lịch', detail: 'Nhắn cho LiMa để xếp lịch')
+          else
+            for (final e in visible) ...[
+              TimelineBlock(
+                kind: e.kind,
+                title: e.title,
+                start: e.start,
+                end: e.end,
+                status: e.status,
+                now: now,
+                detail: e.place,
+                onDone: e.done ? null : () => markBlock(context, ref, e, 'DONE'),
+                onTap: () => context.push('/event/${e.id}', extra: e),
+              ),
+              const SizedBox(height: 10),
+            ],
+          if (day.unplaced.isNotEmpty) ...[
+            const SizedBox(height: LimaSpace.m),
+            SuggestionCard(icon: Symbols.event_busy_rounded, title: 'Chưa xếp được', detail: day.unplaced.join('\n')),
+          ],
+        ],
+      ),
+    );
+  }
+}

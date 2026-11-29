@@ -79,12 +79,39 @@ flowchart TB
 Sau mỗi giao dịch từ ngân hàng hoặc thông báo, module chuyển khoản tìm chiều còn lại ở tài khoản khác của chủ sở hữu
 và ghép thành một `TRANSFER` (tự động khi chắc chắn, đề xuất khi chưa chắc; quy tắc ở D-018).
 
+### 4.1 Bộ xử lý khoản tiền (D-034, migration 031)
+
+Mọi khoản tiền vào / ra mới (webhook và lượt kéo SePay, thông báo đã bắt, nhập tay, Trợ lý) đi qua **một** bộ xử lý
+(`apps/api/src/entrypoints/resolve.ts`) theo thứ tự cố định:
+
+| Bước | Việc | Khi nào tự ghi | Trong 15 phút đầu của khoản ngân hàng / thông báo |
+|---|---|---|---|
+| 1 | Ghép chuyển khoản giữa tài khoản của mình, gộp một khoản thấy hai lần (`pf_transfer_try_pair`, một khóa) | Khi chắc chắn (D-018, D-023) | Chạy ngay |
+| 2 | Gạch nợ (`collect_try`) | Chỉ tiền SePay báo, có mã nợ hoặc đủ tên và đủ số tiền (D-032) | Chỉ đề xuất; lượt cron sau 15 phút mới tự ghi |
+| 3 | Khoản định kỳ và chia tiền (`splitAfterTx`) | Khớp chắc chắn một quy tắc tự ghi | Chưa làm gì (WAIT); lượt cron sau 15 phút xử lý |
+| 4 | Phân loại (D-020) | Theo độ tin cậy | Chạy ngay |
+
+- Bước 1 ghép thành chuyển khoản thì dừng: không phải chi tiêu, không có nợ, không chia, không cần loại.
+- Bước 1 gộp trùng thì các bước sau chạy trên khoản được giữ.
+- Cửa sổ 15 phút tính từ lúc MoMa biết khoản đó (`pf_tx.created_at`), vì sự kiện SePay có thể đến muộn. Hai lượt quét
+  (`pf_collect_sweep`, `pf_split_recent_debits`) xét cả khoản mới biết dù xảy ra từ trước.
+- Khoản đã gắn liên kết vẫn được gộp hoặc ghép (AUTO-01): chỉ bản bị gộp phải "sạch"; liên kết định kỳ của nó chuyển
+  sang bản được giữ, lần chia tiền đã áp dụng được hoàn tác rồi áp dụng lại trên bản được giữ (cùng người, cùng số tiền).
+  Một chiều đã gắn định kỳ chỉ được **đề xuất** là chuyển khoản; chủ sở hữu đồng ý thì liên kết định kỳ được gỡ.
+- Mỗi khoản tiền có **một** thông báo đẩy, gửi sau khi xử lý xong và nói kết quả cuối: "Nam đã trả 535.000 ₫", "Đã ghi
+  Tiền nhà …", "Chuyển giữa tài khoản của bạn", không thì "Tiền ra -45.000 đ".
+
 ## 5. Tác vụ định kỳ
 
 Cron Worker mỗi 15 phút, dự phòng bằng workflow `moma-tick.yml` gọi `POST /v1/internal/tick` (header `x-cron-secret`).
 Một lượt tick: nhắc bữa ăn, kiểm tra tiền mặt, tổng kết ngày/tuần/tháng, cảnh báo ngân sách, đối soát chuyển khoản 48 giờ.
 Mỗi thông báo đẩy được "claim" một lần trong `pf_push_log` nên gọi trùng không gửi hai lần. Thông báo cũng được lưu vào
 hộp thư trong app.
+
+Giới hạn chung (D-034): thông báo không phải biến động tiền (nhắc, tổng kết, gợi ý, ngân sách) tối đa 6 cái mỗi ngày
+(`pf_push_allow`, chỉnh qua `PUT /v1/push/cap`) và không gửi từ 23:00 đến 06:59. Biến động tiền, bảo mật và dung lượng luôn
+được gửi. Thông báo bị chặn vẫn nằm trong hộp thư. Kiểm tra tiền mặt cách tổng kết ngày không quá 1 giờ thì gộp vào một
+thông báo "Tổng kết tối".
 
 ## 6. AI
 

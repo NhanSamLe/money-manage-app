@@ -107,13 +107,22 @@ class LockState {
 
 /// Result of a PIN check.
 class PinCheck {
-  const PinCheck._(this.ok, this.remaining, this.waitUntil);
+  const PinCheck._(
+    this.ok,
+    this.remaining,
+    this.waitUntil, {
+    this.relogin = false,
+  });
   const PinCheck.ok() : this._(true, 0, null);
   const PinCheck.wrong(int remaining) : this._(false, remaining, null);
   const PinCheck.cooling(DateTime until) : this._(false, 0, until);
+
+  /// Too many wrong PINs: the lock was cleared and the owner was signed out (D-032).
+  const PinCheck.relogin() : this._(false, 0, null, relogin: true);
   final bool ok;
   final int remaining;
   final DateTime? waitUntil;
+  final bool relogin;
 }
 
 const kLockConfigKey = 'app_lock';
@@ -129,7 +138,11 @@ class LockController extends Notifier<LockState> {
   late LockStorage _store;
   late PinHasher _hasher;
   late DateTime Function() _now;
+  late Duration Function() _mono;
   late Future<void> _ready;
+
+  /// End of the current wait on the monotonic clock (audit M-05); [LockState.coolUntil] is only for display.
+  Duration? _coolUntilMono;
   DateTime? _backgroundSince;
   bool _bioInProgress = false;
 
@@ -141,6 +154,7 @@ class LockController extends Notifier<LockState> {
     _store = ref.read(lockStorageProvider);
     _hasher = ref.read(pinHasherProvider);
     _now = ref.read(lockClockProvider);
+    _mono = ref.read(lockMonoClockProvider);
     _ready = _load();
     return const LockState();
   }
@@ -148,30 +162,59 @@ class LockController extends Notifier<LockState> {
   Future<void> _load() async {
     var cfg = const LockConfig();
     var failures = 0;
-    DateTime? until;
+    Duration? wait;
     try {
       cfg = LockConfig.decode(await _store.read(kLockConfigKey));
+    } on Object {
+      // Audit M-05, fail closed: we cannot tell whether a PIN guards this app, so end the session; the password
+      // sign-in proves the owner. (Signed out, there is nothing to guard.)
+      state = const LockState(loaded: true);
+      if (ref.read(lockSignedInProvider)()) {
+        try {
+          await ref.read(lockSignOutProvider)();
+        } on Object {
+          // best effort
+        }
+      }
+      return;
+    }
+    try {
       final a = await _store.read(kLockAttemptsKey);
       if (a != null) {
         final m = jsonDecode(a) as Map<String, dynamic>;
         failures = (m['n'] as int?) ?? 0;
-        final u = m['until'] as int?;
-        if (u != null) until = DateTime.fromMillisecondsSinceEpoch(u);
+        final ms = m['wait_ms'] as int?;
+        final u = m['until'] as int?; // written before D-032
+        final policy = AttemptPolicy.cooldownAfter(failures);
+        if (ms != null && ms > 0) {
+          wait = Duration(milliseconds: ms);
+        } else if (u != null && policy != null) {
+          final left = DateTime.fromMillisecondsSinceEpoch(u)
+              .difference(_now());
+          // A wall clock moved backwards cannot stretch, nor forwards cancel, the policy's wait.
+          wait = left.isNegative ? null : (left > policy ? policy : left);
+        }
       }
     } on Object {
-      // Unreadable settings: run unlocked rather than locking the owner out.
-      cfg = const LockConfig();
+      // Unreadable attempt counter: assume the first wait rather than a clean slate (fail closed).
+      failures = AttemptPolicy.freeAttempts;
+      wait = AttemptPolicy.cooldown;
     }
+    // A restart never shortens a wait: the remaining time is counted again from now on the monotonic clock.
+    _coolUntilMono = wait == null ? null : _mono() + wait;
     // Process start = cold start: lock when enabled and signed in.
     final locked = cfg.enabled && ref.read(lockSignedInProvider)();
+    // FLAG_SECURE (audit L-01): on whenever the lock is on, otherwise the owner's "hide in recents" choice.
+    unawaited(
+      ref.read(secureWindowProvider).set(cfg.hideRecents || cfg.enabled),
+    );
     state = LockState(
       loaded: true,
       config: cfg,
       locked: locked,
       failures: failures,
-      coolUntil: until,
+      coolUntil: wait == null ? null : _now().add(wait),
     );
-    unawaited(ref.read(secureWindowProvider).set(cfg.hideRecents));
   }
 
   // ---- lifecycle -------------------------------------------------------------------------------
@@ -230,21 +273,41 @@ class LockController extends Notifier<LockState> {
     await _ready;
     final hash = state.config.pinHash;
     if (hash == null) return const PinCheck.ok();
-    final until = state.coolUntil;
-    if (until != null) {
-      if (until.isAfter(_now())) return PinCheck.cooling(until);
-      // The wait is over: a new round of tries.
-      state = state.copyWith(failures: 0, clearCool: true);
+    final end = _coolUntilMono;
+    if (end != null) {
+      final left = end - _mono();
+      if (left > Duration.zero) {
+        final until = _now().add(left);
+        state = state.copyWith(coolUntil: until);
+        return PinCheck.cooling(until);
+      }
+      // The wait is over; the count goes on (D-032: waits grow, 15 wrong PINs end the session).
+      _coolUntilMono = null;
+      state = state.copyWith(clearCool: true);
+    }
+    // Audit M-05: this try is recorded as wrong BEFORE the (slow) check, so killing the app mid-check cannot
+    // give free tries. A correct PIN clears it right after. If it cannot be recorded, nothing is checked.
+    final n = state.failures + 1;
+    final wait = AttemptPolicy.cooldownAfter(n);
+    try {
+      await _writeAttempts(n, wait);
+    } on Object {
+      final until = _now().add(AttemptPolicy.cooldown);
+      _coolUntilMono = _mono() + AttemptPolicy.cooldown;
+      state = state.copyWith(coolUntil: until);
+      return PinCheck.cooling(until);
     }
     if (await _hasher.verify(pin, hash)) {
       await _resetAttempts();
       return const PinCheck.ok();
     }
-    final n = state.failures + 1;
-    final wait = AttemptPolicy.cooldownAfter(n);
+    if (AttemptPolicy.mustRelogin(n)) {
+      await forgotPin();
+      return const PinCheck.relogin();
+    }
+    _coolUntilMono = wait == null ? null : _mono() + wait;
     final next = wait == null ? null : _now().add(wait);
     state = state.copyWith(failures: n, coolUntil: next);
-    await _saveAttempts();
     return next != null
         ? PinCheck.cooling(next)
         : PinCheck.wrong(AttemptPolicy.remaining(n));
@@ -283,6 +346,7 @@ class LockController extends Notifier<LockState> {
   }
 
   Future<void> _resetAttempts() async {
+    _coolUntilMono = null;
     state = state.copyWith(failures: 0, clearCool: true);
     try {
       await _store.delete(kLockAttemptsKey);
@@ -291,19 +355,11 @@ class LockController extends Notifier<LockState> {
     }
   }
 
-  Future<void> _saveAttempts() async {
-    try {
-      await _store.write(
-        kLockAttemptsKey,
-        jsonEncode({
-          'n': state.failures,
-          'until': state.coolUntil?.millisecondsSinceEpoch,
-        }),
-      );
-    } on Object {
-      // best effort
-    }
-  }
+  /// Stores the failure count and the wait length (not a wall-clock time, which the owner could move).
+  Future<void> _writeAttempts(int n, Duration? wait) => _store.write(
+    kLockAttemptsKey,
+    jsonEncode({'n': n, 'wait_ms': wait?.inMilliseconds ?? 0}),
+  );
 
   // ---- settings --------------------------------------------------------------------------------
 
@@ -318,6 +374,7 @@ class LockController extends Notifier<LockState> {
     final h = await _hasher.hash(pin);
     await _saveConfig(state.config.copyWith(pinHash: h));
     await _resetAttempts();
+    await ref.read(secureWindowProvider).set(true); // audit L-01
     _unlock();
   }
 
@@ -333,6 +390,7 @@ class LockController extends Notifier<LockState> {
     await _ready;
     await _saveConfig(state.config.copyWith(clearPin: true, biometric: false));
     await _resetAttempts();
+    await ref.read(secureWindowProvider).set(state.config.hideRecents);
     _unlock();
   }
 
@@ -344,7 +402,9 @@ class LockController extends Notifier<LockState> {
 
   Future<void> setHideRecents(bool on) async {
     await _saveConfig(state.config.copyWith(hideRecents: on));
-    await ref.read(secureWindowProvider).set(on);
+    await ref
+        .read(secureWindowProvider)
+        .set(on || state.config.enabled); // audit L-01
   }
 
   /// "Quên mã PIN?": clears the lock and signs out; the owner signs in again with the password.
@@ -366,6 +426,8 @@ class LockController extends Notifier<LockState> {
       failures: 0,
       clearCool: true,
     );
+    _coolUntilMono = null;
+    unawaited(ref.read(secureWindowProvider).set(state.config.hideRecents));
     await ref.read(lockSignOutProvider)();
   }
 }

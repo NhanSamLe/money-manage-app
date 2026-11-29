@@ -39,9 +39,39 @@ class FakeBio implements BiometricAuth {
 class Clock {
   DateTime now = DateTime(2026, 11, 28, 9);
   DateTime call() => now;
+
+  /// Monotonic time; moves with [advance] only, not when the wall clock is set ([now] =).
+  Duration elapsed = Duration.zero;
+  Duration mono() => elapsed;
+  void advance(Duration d) {
+    now = now.add(d);
+    elapsed += d;
+  }
 }
 
 const fastHasher = PinHasher(iterations: 10, offThread: false);
+
+/// Records what the attempt counter held at the moment the PIN was checked (audit M-05).
+class SpyHasher extends PinHasher {
+  SpyHasher() : super(iterations: 10, offThread: false);
+  MemLockStorage? store;
+  String? seenAtVerify;
+  @override
+  Future<bool> verify(String pin, String encoded) {
+    seenAtVerify = store?.data[kLockAttemptsKey];
+    return super.verify(pin, encoded);
+  }
+}
+
+class BrokenLockStorage implements LockStorage {
+  @override
+  Future<String?> read(String key) async => throw StateError('keystore');
+  @override
+  Future<void> write(String key, String value) async =>
+      throw StateError('keystore');
+  @override
+  Future<void> delete(String key) async => throw StateError('keystore');
+}
 
 Future<MemLockStorage> storeWithPin(
   String pin, {
@@ -63,11 +93,13 @@ List<Override> overrides({
   required Clock clock,
   bool signedIn = true,
   List<String>? signOuts,
+  PinHasher? hasher,
 }) => [
   lockStorageProvider.overrideWithValue(store),
   biometricProvider.overrideWithValue(bio),
-  pinHasherProvider.overrideWithValue(fastHasher),
+  pinHasherProvider.overrideWithValue(hasher ?? fastHasher),
   lockClockProvider.overrideWithValue(clock.call),
+  lockMonoClockProvider.overrideWithValue(clock.mono),
   lockSignedInProvider.overrideWithValue(() => signedIn),
   lockSignOutProvider.overrideWithValue(() async => signOuts?.add('out')),
 ];
@@ -125,17 +157,22 @@ void main() {
     });
   });
 
-  group('AttemptPolicy', () {
-    test('fixed 10 s wait after every 5 wrong tries', () {
+  group('AttemptPolicy (D-017 + D-032)', () {
+    test('5 free tries, 10 s at the 5th, then doubling up to 5 min, re-login at 15', () {
       for (var n = 1; n <= 4; n++) {
         expect(AttemptPolicy.cooldownAfter(n), isNull);
       }
       expect(AttemptPolicy.cooldownAfter(5), const Duration(seconds: 10));
-      expect(AttemptPolicy.cooldownAfter(6), isNull);
-      expect(AttemptPolicy.cooldownAfter(10), const Duration(seconds: 10));
+      expect(AttemptPolicy.cooldownAfter(6), const Duration(seconds: 20));
+      expect(AttemptPolicy.cooldownAfter(7), const Duration(seconds: 40));
+      expect(AttemptPolicy.cooldownAfter(10), const Duration(seconds: 300));
+      expect(AttemptPolicy.cooldownAfter(14), const Duration(minutes: 5));
+      expect(AttemptPolicy.mustRelogin(14), isFalse);
+      expect(AttemptPolicy.mustRelogin(15), isTrue);
       expect(AttemptPolicy.remaining(0), 5);
       expect(AttemptPolicy.remaining(3), 2);
       expect(AttemptPolicy.remaining(4), 1);
+      expect(AttemptPolicy.remaining(12), 3);
     });
   });
 
@@ -148,6 +185,7 @@ void main() {
       bool signedIn = true,
       FakeBio? bio,
       List<String>? signOuts,
+      PinHasher? hasher,
     }) async {
       final c = ProviderContainer(
         overrides: overrides(
@@ -156,6 +194,7 @@ void main() {
           clock: clock,
           signedIn: signedIn,
           signOuts: signOuts,
+          hasher: hasher,
         ),
       );
       addTearDown(c.dispose);
@@ -179,41 +218,101 @@ void main() {
       );
     });
 
-    test('5 wrong PINs -> 10 s wait, then 5 new tries', () async {
-      final store = await storeWithPin('123456');
-      final c = await make(store);
-      final ctl = c.read(lockControllerProvider.notifier);
-      for (var i = 1; i <= 4; i++) {
-        final r = await ctl.unlockWithPin('000000');
-        expect(r.ok, isFalse);
-        expect(r.remaining, 5 - i);
-      }
-      final fifth = await ctl.unlockWithPin('000000');
-      expect(fifth.waitUntil, clock.now.add(const Duration(seconds: 10)));
-      // Even the right PIN is refused during the wait, and the wait does not grow.
-      final during = await ctl.unlockWithPin('123456');
-      expect(during.ok, isFalse);
-      expect(during.waitUntil, fifth.waitUntil);
-      expect(c.read(lockControllerProvider).locked, isTrue);
-      // Persisted, so restarting the app does not skip the wait.
-      expect(store.data[kLockAttemptsKey], isNotNull);
+    test(
+      '5 wrong PINs -> 10 s wait (D-017), then the waits grow (D-032)',
+      () async {
+        final store = await storeWithPin('123456');
+        final c = await make(store);
+        final ctl = c.read(lockControllerProvider.notifier);
+        for (var i = 1; i <= 4; i++) {
+          final r = await ctl.unlockWithPin('000000');
+          expect(r.ok, isFalse);
+          expect(r.remaining, 5 - i);
+        }
+        final fifth = await ctl.unlockWithPin('000000');
+        expect(fifth.waitUntil, clock.now.add(const Duration(seconds: 10)));
+        // Even the right PIN is refused during the wait, and the wait does not grow.
+        final during = await ctl.unlockWithPin('123456');
+        expect(during.ok, isFalse);
+        expect(during.waitUntil, fifth.waitUntil);
+        expect(c.read(lockControllerProvider).locked, isTrue);
+        // Persisted, so restarting the app does not skip the wait.
+        expect(store.data[kLockAttemptsKey], isNotNull);
 
-      clock.now = clock.now.add(const Duration(seconds: 10));
-      final again = await ctl.unlockWithPin('000000');
-      expect(again.waitUntil, isNull);
-      expect(again.remaining, 4);
-      for (var i = 0; i < 3; i++) {
+        clock.advance(const Duration(seconds: 10));
+        final sixth = await ctl.unlockWithPin('000000');
+        expect(sixth.waitUntil, clock.now.add(const Duration(seconds: 20)));
+
+        clock.advance(const Duration(seconds: 21));
+        expect((await ctl.unlockWithPin('123456')).ok, isTrue);
+        expect(c.read(lockControllerProvider).locked, isFalse);
+        expect(c.read(lockControllerProvider).failures, 0);
+        expect(store.data[kLockAttemptsKey], isNull);
+      },
+    );
+
+    test('M-05: moving the phone clock forward does not end a wait', () async {
+      final c = await make(await storeWithPin('123456'));
+      final ctl = c.read(lockControllerProvider.notifier);
+      for (var i = 0; i < 5; i++) {
         await ctl.unlockWithPin('000000');
       }
-      final tenth = await ctl.unlockWithPin('000000');
-      expect(tenth.waitUntil, clock.now.add(const Duration(seconds: 10)));
-
-      clock.now = clock.now.add(const Duration(seconds: 11));
-      expect((await ctl.unlockWithPin('123456')).ok, isTrue);
-      expect(c.read(lockControllerProvider).locked, isFalse);
-      expect(c.read(lockControllerProvider).failures, 0);
-      expect(store.data[kLockAttemptsKey], isNull);
+      clock.now = clock.now.add(const Duration(days: 1)); // wall clock only
+      final r = await ctl.unlockWithPin('123456');
+      expect(r.ok, isFalse);
+      expect(r.waitUntil, isNotNull);
     });
+
+    test('M-05: the try is recorded before the PIN is checked; a restart keeps the full wait', () async {
+      final store = await storeWithPin('123456');
+      final spy = SpyHasher();
+      final c = await make(store, hasher: spy);
+      final ctl = c.read(lockControllerProvider.notifier);
+      for (var i = 0; i < 4; i++) {
+        await ctl.unlockWithPin('000000');
+      }
+      // The 5th try: when the PIN is being checked, the counter on disk already says 5 with a 10 s wait.
+      spy.store = store;
+      await ctl.unlockWithPin('000000');
+      final saved = jsonDecode(spy.seenAtVerify!) as Map<String, dynamic>;
+      expect(saved['n'], 5);
+      expect(saved['wait_ms'], 10000);
+
+      clock.advance(const Duration(seconds: 9));
+      final restarted = await make(
+        store,
+      ); // new process: the remaining wait counts again from now
+      final r = await restarted
+          .read(lockControllerProvider.notifier)
+          .unlockWithPin('123456');
+      expect(r.ok, isFalse);
+      expect(r.waitUntil, clock.now.add(const Duration(seconds: 10)));
+    });
+
+    test('M-05: the 15th wrong PIN ends the session', () async {
+      final outs = <String>[];
+      final store = await storeWithPin('123456');
+      final c = await make(store, signOuts: outs);
+      final ctl = c.read(lockControllerProvider.notifier);
+      PinCheck last = const PinCheck.ok();
+      for (var i = 0; i < 15; i++) {
+        clock.advance(const Duration(minutes: 6));
+        last = await ctl.unlockWithPin('000000');
+      }
+      expect(last.relogin, isTrue);
+      expect(outs, ['out']);
+      expect(c.read(lockControllerProvider).enabled, isFalse);
+    });
+
+    test(
+      'M-05: unreadable lock settings end the session (fail closed)',
+      () async {
+        final outs = <String>[];
+        final c = await make(BrokenLockStorage(), signOuts: outs);
+        expect(outs, ['out']);
+        expect(c.read(lockControllerProvider).locked, isFalse);
+      },
+    );
 
     test('short app switch never locks; longer than the delay does', () async {
       final c = await make(await storeWithPin('123456'));
@@ -400,10 +499,10 @@ void main() {
       // Keypad is disabled during the wait.
       await enter(tester, '123456');
       expect(find.text('Nhập mã PIN để mở MoMa'), findsOneWidget);
-      clock.now = clock.now.add(const Duration(seconds: 4));
+      clock.advance(const Duration(seconds: 4));
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Thử lại sau 6 giây'), findsOneWidget);
-      clock.now = clock.now.add(const Duration(seconds: 6));
+      clock.advance(const Duration(seconds: 6));
       await tester.pump(const Duration(seconds: 1));
       expect(find.textContaining('Thử lại sau'), findsNothing);
       await enter(tester, '123456');

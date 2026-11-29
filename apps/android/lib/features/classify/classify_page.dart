@@ -12,6 +12,7 @@ import '../../core/providers.dart';
 import '../../core/sheets.dart';
 import '../../core/ui/category_style.dart';
 import '../../core/widgets.dart';
+import '../planning/debt_from_tx.dart';
 
 // "Chọn loại nhanh" (D-020): money the classifier could not place with confidence. The system already knows the
 // account, amount, time and description; the owner only picks the category (one tap) and may add a note.
@@ -48,6 +49,7 @@ class UnclearTx {
     required this.note,
     required this.merchant,
     required this.suggestions,
+    this.accountId,
   });
   factory UnclearTx.fromJson(Map<String, dynamic> j) => UnclearTx(
     id: '${j['id']}',
@@ -57,6 +59,7 @@ class UnclearTx {
     version: (j['version'] as num?)?.toInt() ?? 1,
     accountName: '${j['account_name'] ?? ''}',
     institution: '${j['institution'] ?? ''}',
+    accountId: j['account_id'] as String?,
     note: (j['note'] as String?)?.trim(),
     merchant:
         (j['merchant'] as String?)?.trim() ??
@@ -74,6 +77,7 @@ class UnclearTx {
   final int version;
   final String accountName;
   final String institution;
+  final String? accountId;
   final String? note;
   final String? merchant;
   final List<ClassifySuggestion> suggestions;
@@ -265,6 +269,109 @@ class _QuickClassifyPageState extends ConsumerState<QuickClassifyPage> {
     if (id != null && mounted) await _pick(t, id);
   }
 
+  void _moved(UnclearTx t, String message) {
+    setState(() {
+      _done.add(t.id);
+      _saved++;
+      _noteOpen = false;
+      _note.clear();
+    });
+    refreshAll(ref);
+    showSnack(context, message);
+  }
+
+  /// CLS-01 "Chuyển giữa tài khoản của tôi": pairs with the other account's leg or books a one-leg transfer.
+  Future<void> _transfer(UnclearTx t) async {
+    List<Account> all;
+    try {
+      all = await ref.read(accountsProvider.future);
+    } catch (_) {
+      all = const [];
+    }
+    if (!mounted) return;
+    final accounts = all.where((a) => a.id != t.accountId).toList();
+    if (accounts.isEmpty) {
+      await showErrorDialog(context, 'Bạn chưa có tài khoản nào khác.');
+      return;
+    }
+    final other = await showChoiceSheet<String>(
+      context,
+      title: t.isIncome
+          ? 'Tiền đến từ tài khoản'
+          : 'Tiền chuyển sang tài khoản',
+      options: [
+        for (final a in accounts)
+          ChoiceOption(
+            value: a.id,
+            label: a.name,
+            icon: Symbols.account_balance_wallet_rounded,
+          ),
+      ],
+    );
+    if (other == null || !mounted) return;
+    setState(() => _busyId = t.id);
+    try {
+      // The other leg already recorded on that account is paired; otherwise a one-leg transfer (migration 030).
+      final api = ref.read(apiProvider);
+      String? otherTx;
+      try {
+        final c = await api.get('/transactions/${t.id}/transfer-candidates');
+        for (final e in (c as List? ?? const [])) {
+          final m = (e as Map).cast<String, dynamic>();
+          if (m['account_id'] == other) {
+            otherTx = '${m['id']}';
+            break;
+          }
+        }
+      } catch (_) {}
+      await api.post(
+        '/transactions/${t.id}/transfer',
+        otherTx != null ? {'other_tx_id': otherTx} : {'account_id': other},
+      );
+      if (mounted) _moved(t, 'Đã ghi là chuyển giữa tài khoản của bạn.');
+    } on ApiException catch (e) {
+      if (mounted) await showErrorDialog(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  /// CLS-01 "Cho vay / Trả nợ": this exact money becomes a debt or a repayment (AUTO-03).
+  Future<void> _debt(UnclearTx t) async {
+    // The sheets ask first; nothing spins while the owner chooses.
+    final ok = await bookTxAsDebt(
+      context,
+      ref,
+      txId: t.id,
+      amount: t.amount,
+      income: t.isIncome,
+      at: t.at,
+    );
+    if (ok && mounted) _moved(t, 'Đã ghi vào công nợ.');
+  }
+
+  /// CLS-01 "Không tính vào thu chi": the balance stays, the money leaves every income / spending total.
+  Future<void> _exclude(UnclearTx t) async {
+    final yes = await showConfirmDialog(
+      context,
+      title: 'Không tính vào thu chi?',
+      message: 'Số dư tài khoản giữ nguyên. Khoản này không còn trong tổng thu, tổng chi và báo cáo.',
+      confirmLabel: 'Đồng ý',
+    );
+    if (!yes || !mounted) return;
+    setState(() => _busyId = t.id);
+    try {
+      await ref.read(apiProvider).post('/transactions/${t.id}/exclude', {
+        'expected_version': t.version,
+      });
+      if (mounted) _moved(t, 'Đã bỏ khỏi thu chi.');
+    } on ApiException catch (e) {
+      if (mounted) await showErrorDialog(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
   void _finish() {
     refreshAll(ref);
     ref.invalidate(unclearProvider);
@@ -325,6 +432,9 @@ class _QuickClassifyPageState extends ConsumerState<QuickClassifyPage> {
                           setState(() => _noteOpen = !_noteOpen),
                       onPick: (id) => _pick(left.first, id),
                       onOther: () => _other(left.first),
+                      onTransfer: () => _transfer(left.first),
+                      onDebt: () => _debt(left.first),
+                      onExclude: () => _exclude(left.first),
                       onSkip: left.length > 1
                           ? () => setState(() => _done.add(left.first.id))
                           : null,
@@ -348,6 +458,9 @@ class _Card extends StatelessWidget {
     required this.onToggleNote,
     required this.onPick,
     required this.onOther,
+    this.onTransfer,
+    this.onDebt,
+    this.onExclude,
     this.onSkip,
   });
   final UnclearTx tx;
@@ -358,6 +471,9 @@ class _Card extends StatelessWidget {
   final VoidCallback onToggleNote;
   final ValueChanged<String> onPick;
   final VoidCallback onOther;
+  final VoidCallback? onTransfer;
+  final VoidCallback? onDebt;
+  final VoidCallback? onExclude;
   final VoidCallback? onSkip;
 
   @override
@@ -442,8 +558,40 @@ class _Card extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onOther,
               icon: const Icon(Symbols.more_horiz_rounded),
-              label: const Text('Khác…'),
+              label: const Text('Danh mục khác'),
             ),
+            if (onTransfer != null || onDebt != null || onExclude != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Hoặc đây không phải thu chi',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: pal.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (onTransfer != null)
+                _OtherKind(
+                  icon: Symbols.swap_horiz_rounded,
+                  label: 'Chuyển giữa tài khoản của tôi',
+                  onTap: onTransfer!,
+                ),
+              if (onDebt != null)
+                _OtherKind(
+                  icon: Symbols.handshake_rounded,
+                  label: tx.isIncome
+                      ? 'Được trả nợ hoặc đi vay'
+                      : 'Cho vay hoặc trả nợ',
+                  onTap: onDebt!,
+                ),
+              if (onExclude != null)
+                _OtherKind(
+                  icon: Symbols.block_rounded,
+                  label: 'Không tính vào thu chi',
+                  onTap: onExclude!,
+                ),
+            ],
           ],
           const SizedBox(height: 6),
           Row(
@@ -466,9 +614,7 @@ class _Card extends StatelessWidget {
             TextField(
               controller: note,
               maxLength: 200,
-              decoration: const InputDecoration(
-                hintText: 'Ví dụ: tiền điện tháng 11 (không bắt buộc)',
-              ),
+              decoration: const InputDecoration(hintText: 'Nhập ghi chú'),
             ),
           if (tx.suggestions.isNotEmpty &&
               tx.suggestions.first.reason.isNotEmpty)
@@ -566,6 +712,61 @@ class _AllDone extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton(onPressed: onClose, child: const Text('Xong')),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of the second group on the card (transfer / debt / exclude): full width, at least 48 px tall.
+class _OtherKind extends StatelessWidget {
+  const _OtherKind({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: pal.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: pal.ink),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: pal.ink,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Symbols.chevron_right_rounded,
+                    size: 20,
+                    color: pal.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

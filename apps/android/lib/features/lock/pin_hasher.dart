@@ -77,16 +77,32 @@ class PinHasher {
   }
 }
 
-/// Wrong-PIN throttling: every [freeAttempts] wrong tries in a row the user waits a fixed [cooldown], then gets
-/// another [freeAttempts] tries.
+/// Wrong-PIN throttling (D-017, hardened by D-032 / audit M-05): the first [freeAttempts] wrong tries are free, the
+/// 5th waits [cooldown] (10 s, as D-017), every further wrong try doubles the wait up to [maxCooldown], and the
+/// [reloginAfter]-th wrong try ends the session: the owner signs in again with the password.
 class AttemptPolicy {
   static const freeAttempts = 5;
   static const cooldown = Duration(seconds: 10);
+  static const maxCooldown = Duration(minutes: 5);
+  static const reloginAfter = 15;
 
   /// Wait imposed right after the given number of consecutive failures, or null when the user may retry now.
-  static Duration? cooldownAfter(int failures) =>
-      failures > 0 && failures % freeAttempts == 0 ? cooldown : null;
+  static Duration? cooldownAfter(int failures) {
+    if (failures < freeAttempts) return null;
+    final steps = failures - freeAttempts; // 0 at the 5th failure
+    final ms = cooldown.inMilliseconds * (1 << (steps > 10 ? 10 : steps));
+    return Duration(
+      milliseconds: ms > maxCooldown.inMilliseconds
+          ? maxCooldown.inMilliseconds
+          : ms,
+    );
+  }
 
-  /// Tries left before the next wait.
-  static int remaining(int failures) => freeAttempts - failures % freeAttempts;
+  /// The session must end (sign in again with the password).
+  static bool mustRelogin(int failures) => failures >= reloginAfter;
+
+  /// Tries left before the first wait, then before the forced sign-in.
+  static int remaining(int failures) => failures < freeAttempts
+      ? freeAttempts - failures
+      : (reloginAfter - failures).clamp(0, reloginAfter);
 }

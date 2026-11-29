@@ -81,7 +81,7 @@ export interface PushButton {
 export type PlannedPush =
   | { key: string; type: "meal"; meal: Meal; title: string; body: string; data: Record<string, unknown>; buttons: PushButton[] }
   | { key: string; type: "cash_check"; title: string; body: string; data: Record<string, unknown> }
-  | { key: string; type: "review"; period: Period; anchor: string }
+  | { key: string; type: "review"; period: Period; anchor: string; cashCheck?: boolean }
   | { key: string; type: "budget"; title: string; body: string; data: Record<string, unknown>; alsoClaim: string[] };
 
 const MEAL_TEXT: Record<Meal, { title: string; body: string }> = {
@@ -137,7 +137,10 @@ export function decidePushes(input: {
     });
   }
 
-  if (s.cash_check.enabled && dueNow(clock, s.cash_check.time, LATE_GRACE_MIN)) {
+  // AUTO-06: a cash check within an hour of the daily review is one "Tổng kết tối" push at the review time.
+  const eveningMerged =
+    s.cash_check.enabled && s.daily_review.enabled && Math.abs(toMinutes(s.cash_check.time) - toMinutes(s.daily_review.time)) <= 60;
+  if (s.cash_check.enabled && !eveningMerged && dueNow(clock, s.cash_check.time, LATE_GRACE_MIN)) {
     add({
       key: `cash_check:${clock.date}`,
       type: "cash_check",
@@ -148,7 +151,7 @@ export function decidePushes(input: {
   }
 
   if (s.daily_review.enabled && dueNow(clock, s.daily_review.time, null)) {
-    add({ key: reviewKey("DAY", clock.date), type: "review", period: "DAY", anchor: clock.date });
+    add({ key: reviewKey("DAY", clock.date), type: "review", period: "DAY", anchor: clock.date, ...(eveningMerged ? { cashCheck: true } : {}) });
   }
   if (s.weekly_review.enabled && clock.weekday === s.weekly_review.weekday && dueNow(clock, s.weekly_review.time, null)) {
     // A Monday review looks back at the week that just ended; any other day reviews the current week so far.

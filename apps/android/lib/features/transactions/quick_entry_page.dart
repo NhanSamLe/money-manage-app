@@ -24,6 +24,7 @@ import 'dart:async';
 
 import '../../core/ui/moma_switch.dart';
 import '../classify/classify_page.dart' show suggestCategory;
+import '../../core/quick_defaults.dart';
 import '../../app/theme/palette.dart';
 
 enum _Kind { expense, income, transfer }
@@ -61,6 +62,34 @@ class _QuickEntryPageState extends ConsumerState<QuickEntryPage> {
   void initState() {
     super.initState();
     _note.addListener(_noteChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prefill());
+  }
+
+  /// QE-01: account (and, when clear, category) the owner usually uses at this time of day (core/quick_defaults.dart).
+  Future<void> _prefill() async {
+    try {
+      final accounts = await ref.read(accountsProvider.future);
+      final recent = (await ref.read(transactionsProvider.future)).items;
+      if (!mounted) return;
+      final d = quickDefaults(
+        recent: recent,
+        accounts: accounts,
+        income: _kind == _Kind.income,
+      );
+      final cats = ref.read(categoriesProvider).value ?? const <Category>[];
+      setState(() {
+        _accountId ??= d.accountId;
+        if (_categoryId == null &&
+            _kind != _Kind.transfer &&
+            cats.any((c) => c.id == d.categoryId)) {
+          _categoryId = d.categoryId;
+          _aiPicked = true; // a description typed later may still replace it
+          _aiReason = 'Hay dùng vào giờ này';
+        }
+      });
+    } catch (_) {
+      // offline or nothing loaded yet: the owner picks as before
+    }
   }
 
   void _noteChanged() {

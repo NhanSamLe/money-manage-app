@@ -62,6 +62,7 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
   DEBT_UPDATE: { debt_id: U(30), expected_version: 2, note: "Hẹn cuối tháng" },
   DEBT_PAYMENT_REVERSE: { debt_id: U(30), payment_id: U(31), expected_version: 2 },
   DEBT_CANCEL: { debt_id: U(30), expected_version: 2 },
+  DEVICE_REVOKE: { device_id: U(60) }, // audit M-02
   GOAL_CREATE: { name: "Du lịch", target: "10000000" },
   GOAL_ALLOCATE: { goal_id: U(40), account_id: U(2), amount: "1000000", expected_version: 1 },
   GOAL_RELEASE: { goal_id: U(40), account_id: U(2), amount: "1000000", expected_version: 1 },

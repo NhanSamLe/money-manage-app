@@ -18,9 +18,11 @@ import '../reminders/today_meals_card.dart';
 import '../transactions/transactions_page.dart';
 import '../transfers/transfer_suggestions.dart';
 import '../classify/classify_page.dart' show UnclearBanner, unclearProvider;
+import '../sync/listener_health.dart';
 import '../budgets/budget_plan.dart'
     show budgetPacingProvider, budgetProposalsProvider;
 import '../budgets/budget_widgets.dart' show BudgetPacingCard;
+import 'unclassified_note.dart';
 
 /// "Trang chủ" (design): green hero header, net-worth card, income / expense / savings, savings rate,
 /// quick actions, accounts and the latest transactions.
@@ -46,8 +48,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         if (mounted) context.push('/onboarding');
       });
     }
-    final txs =
-        ref.watch(transactionsProvider).value?.items ?? const <MomaTx>[];
+    // Cancelled transactions stay in history (Giao dịch > Bộ lọc > Hiện giao dịch đã hủy), never on Home.
+    final txs = [
+      for (final t
+          in ref.watch(transactionsProvider).value?.items ?? const <MomaTx>[])
+        if (!t.isVoid) t,
+    ];
     final profile = ref.watch(profileProvider).value;
     final categories = {
       for (final c in ref.watch(categoriesProvider).value ?? <Category>[])
@@ -64,6 +70,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ref.invalidate(transactionsProvider);
           ref.invalidate(profileProvider);
           ref.invalidate(unclearProvider);
+          ref.invalidate(listenerHealthProvider);
           ref.invalidate(budgetPacingProvider);
           ref.invalidate(budgetProposalsProvider);
           await ref.read(summaryProvider.future);
@@ -89,6 +96,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 const TransferSuggestionsCard(),
                 // Money the classifier could not place: "N khoản cần chọn loại" -> one-tap screen.
                 const UnclearBanner(margin: EdgeInsets.only(bottom: 12)),
+                // SYNC-01: bank notifications not read for more than a day (MIUI killed the listener).
+                const ListenerHealthCard(margin: EdgeInsets.only(bottom: 12)),
                 _NetWorthCard(
                   summary: s,
                   hidden: _hidden,
@@ -126,6 +135,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     ),
                   ],
                 ),
+                // Spending above already includes money not classified yet (migration 028): say how much, one tap
+                // to pick the categories.
+                if (s.unclassifiedExpense > 0) ...[
+                  const SizedBox(height: 8),
+                  UnclassifiedNote(
+                    amount: s.unclassifiedExpense,
+                    count: s.unclassifiedExpenseCount,
+                    hidden: _hidden,
+                    mask: _mask,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _RateCard(
                   rate: rate,

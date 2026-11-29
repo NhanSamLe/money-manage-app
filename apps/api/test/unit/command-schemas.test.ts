@@ -11,7 +11,7 @@ describe("command schemas", () => {
     for (const t of IMPLEMENTED_TYPES) expect(KNOWN_TYPES.has(t), t).toBe(true);
     // 22 + RECURRING_SPLIT_UPSERT, SPLIT_APPLY, SPLIT_UNDO, SPLIT_DISMISS (migration 016). Every one is also an
     // assistant tool (agent-tools.test.ts fails when a command has no tool).
-    expect(IMPLEMENTED_TYPES.size).toBe(26);
+    expect(IMPLEMENTED_TYPES.size).toBe(27); // + DEVICE_REVOKE (audit M-02, migration 026)
   });
 
   it("debt fixes: update / undo a payment / cancel (migration 014)", () => {

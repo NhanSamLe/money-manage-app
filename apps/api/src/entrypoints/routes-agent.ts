@@ -35,6 +35,8 @@ import { currentVnDate, monthRangeUtc } from "../shared/report-period";
 import { afterAgentTurn, agentMemory, background, mgOf, type MemoryDeps } from "./routes-memory";
 import { classifyInput, loadContext as loadClassifyContext } from "./routes-classify";
 import { enrichPlanActions } from "./routes-plans";
+import { lgOf } from "./routes-life";
+import { answerWhen } from "./routes-life-schedule";
 
 // The finance assistant's agent endpoint (moved out of http.ts): one sentence (or a bill photo's OCR text) becomes
 // validated commands the app executes, with LOOKUP rounds (search first, then act), bill-split questions, learned
@@ -225,6 +227,32 @@ async function loadContext(d: AgentDeps, owner: string, now: Date): Promise<Agen
   return ctx;
 }
 
+/** LiMa AGENDA answers: the time phrase is parsed by rules and answered from the merged agenda. */
+async function enrichAgenda(d: AgentDeps, owner: string, result: AgentResult, text: string, now: Date): Promise<void> {
+  for (const a of result.actions as (AgentAction & { when?: string })[]) {
+    if (a.type !== "ANSWER" || a.what !== "AGENDA") continue;
+    try {
+      a.data = (await answerWhen(d as never, owner, a.when ?? text, now)) ?? (await answerWhen(d as never, owner, text, now));
+    } catch {
+      a.data = null;
+    }
+  }
+}
+
+/** LiMa turn (D-029): today + tomorrow blocks, open to-dos and habits so the model can act on real ids. Never fails. */
+async function loadLifeSnapshot(d: AgentDeps, owner: string, ctx: AgentContext): Promise<void> {
+  ctx.app = "life";
+  try {
+    const lg = lgOf(d as never);
+    const from = new Date(`${ctx.today}T00:00:00+07:00`).toISOString();
+    const to = new Date(Date.parse(from) + 2 * 86_400_000).toISOString();
+    const [events, tasks, habits] = await Promise.all([lg.events(owner, from, to), lg.tasks(owner), lg.habits(owner, ctx.today)]);
+    ctx.life = { events, tasks, habits };
+  } catch {
+    ctx.life = { events: [], tasks: [], habits: [] };
+  }
+}
+
 async function callModel(d: AgentDeps, h: AgentHelpers, owner: string, messages: { role: string; content: string }[], bytes: number): Promise<unknown> {
   const est = estimateMicro(bytes, AGENT_MAX_OUTPUT_TOKENS);
   const reservation = await h.reserveAi(d, owner, est, "agent");
@@ -304,6 +332,8 @@ async function answerData(d: AgentDeps, owner: string, ctx: AgentContext, result
         break;
       case "PLANS":
         break; // filled by enrichPlanActions (routes-plans.ts)
+      case "AGENDA":
+        break; // filled by enrichAgenda (LiMa)
       default: {
         const { from, to } = monthRangeUtc(month);
         a.data = await d.gw.readDashboard(owner, from, to);
@@ -346,6 +376,7 @@ export async function fillCategories(d: AgentDeps, owner: string, raw: unknown, 
 
 export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelpers, owner: string, body: ReturnType<typeof AgentRequest.parse>, now = new Date()): Promise<AgentResult> {
   const ctx = await loadContext(d, owner, now);
+  if (body.context === "life") await loadLifeSnapshot(d, owner, ctx);
   // Habits that shape the turn: who the owner usually splits with, rounding, bill types never split.
   const habitRows = await mgOf(d)
     .list(owner, null, 300)
@@ -366,6 +397,11 @@ export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelper
     lookups = [...lookups, ...(await runLookups(d, owner, ctx, steps))].slice(-6);
   }
   await fillCategories(d, owner, raw, ctx);
+  // Security (audit M-01): only the owner's own words count as a request; photo text and lookup results are data.
+  const isPhoto = body.text.trimStart().startsWith(PHOTO_PREFIX);
+  ctx.ownerText = isPhoto ? "" : body.text;
+  ctx.untrusted = [...lookups, ...(isPhoto ? [body.text] : [])];
+  ctx.followUp = Boolean(body.previous);
   const result = resolveAgentOutput(raw, ctx);
   // Remember the bill type on the pending split so a "không chia" answer can teach it.
   if (ctx.bill) for (const p of result.plan) if (p.do === "SPLIT_PENDING") p.purpose = ctx.bill.purpose;
@@ -375,6 +411,7 @@ export async function runAgentTurn(c: Context<any>, d: AgentDeps, h: AgentHelper
   await resolveForget(d, owner, result);
   await answerData(d, owner, ctx, result);
   await enrichPlanActions(d, owner, result, now); // event estimates / life projections on the plan cards (routes-plans.ts)
+  await enrichAgenda(d, owner, result, body.text, now); // LiMa: availability / range summary from the agenda (no AI)
   return result;
 }
 

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiMa - Quản lý thời gian và cuộc sống</title>
+  <meta name="description" content="LiMa là ứng dụng Android quản lý thời gian và cuộc sống: tự lập lịch cả ngày, tra cứu bận rảnh, thói quen, tổng kết tuần, nhật ký mã hóa đầu-cuối. Anh em với MoMa.">
+  <meta name="theme-color" content="#120F1F" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FFF7F2" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="LiMa - Quản lý thời gian và cuộc sống">
+  <meta property="og:description" content="Nhắn một câu, LiMa tự lập lịch cả ngày và nhắc đúng lúc.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://nhansamle.github.io/money-manage-app/lima/assets/today-light.webp">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Apply the saved theme before first paint (no flash). Storage may be unavailable.
+    try {
+      var t = localStorage.getItem('lima-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Bỏ qua tới nội dung</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="LiMa, về đầu trang">
+        <img src="assets/logo.png" alt="" width="36" height="36">
+        <span>LiMa</span>
+      </a>
+      <nav aria-label="Chính">
+        <ul class="nav-links">
+          <li><a href="#tinh-nang">Tính năng</a></li>
+          <li><a href="#man-hinh">Màn hình</a></li>
+          <li><a href="#tich-hop">Tích hợp</a></li>
+          <li><a href="#rieng-tu">Riêng tư</a></li>
+          <li><a href="#hoi-dap">Hỏi đáp</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a class="app-switch" href="../" title="Chuyển sang MoMa">
+          <img src="../assets/logo.png" alt="" width="22" height="22">
+          <span>MoMa</span>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Đổi giao diện sáng hoặc tối">
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="glow glow-a" aria-hidden="true"></div>
+      <div class="glow glow-b" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow"><span class="dot"></span>Ứng dụng Android - anh em với MoMa</p>
+          <h1>Nhắn một câu, <span class="grad">cả ngày</span> tự vào lịch</h1>
+          <p class="lead">LiMa tự lập lịch mỗi ngày, ghi lại những gì bạn đã làm và gợi ý cải thiện mỗi tuần.
+            Bạn chỉ cần nhắn hoặc nói.</p>
+          <div class="cta">
+            <a class="btn" href="https://github.com/NhanSamLe/money-manage-app/releases" data-download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              <span data-download-label>Sắp phát hành</span>
+            </a>
+            <a class="btn btn-ghost" href="#tinh-nang">Xem tính năng</a>
+          </div>
+          <ul class="hero-facts">
+            <li>
+              <strong>Lịch tự lập</strong>
+              <span>Mỗi tối lúc 21:30</span>
+            </li>
+            <li>
+              <strong>Nhật ký</strong>
+              <span>Mã hóa đầu-cuối</span>
+            </li>
+            <li>
+              <strong>Chi phí</strong>
+              <span>Miễn phí, chỉ trả tiền AI</span>
+            </li>
+          </ul>
+        </div>
+        <div class="hero-shot reveal">
+          <picture>
+            <source srcset="assets/today-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="phone shot-light" src="assets/today-light.webp" width="390" height="844"
+                 alt="Màn Hôm nay của LiMa: thẻ tiến độ ngày, việc đã làm buổi sáng, lịch hôm nay">
+          </picture>
+          <img class="phone shot-dark" src="assets/today-dark.webp" width="390" height="844" alt="" aria-hidden="true">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tinh-nang">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Tính năng</p>
+          <h2>Một trợ lý cho thời gian của bạn</h2>
+        </div>
+        <div class="grid features">
+          <article class="card reveal">
+            <span class="ico ico-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+            <h3>Lịch cả ngày tự lập</h3>
+            <p>Khuôn Ngày thường, Thứ 7, Chủ nhật.</p>
+            <p>Việc cần làm tự xếp vào giờ trống.</p>
+            <p>Việc chưa xong tự sang hôm sau.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>
+            <h3>Tra cứu bận hay rảnh</h3>
+            <p>"Thứ 5 có bận không?"</p>
+            <p>"Tháng sau có việc gì?"</p>
+            <p>Tra được tới 400 ngày.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-coral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span>
+            <h3>Nhắn nhanh</h3>
+            <p>"12h ăn cơm"</p>
+            <p>"Tối nay 8h học tiếng Anh 1 tiếng"</p>
+            <p>"Về nhà muộn 30 phút"</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
+            <h3>Thói quen</h3>
+            <p>Vòng tiến độ và chuỗi ngày.</p>
+            <p>Gợi ý dời giờ theo thói quen thật.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+            <h3>Tổng kết tuần</h3>
+            <p>Thời gian của bạn đi đâu.</p>
+            <p>3 gợi ý cho tuần tới.</p>
+            <p>Áp dụng vào lịch một chạm.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-pink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
+            <h3>Trợ lý chung với MoMa</h3>
+            <p>Một Trợ lý cho cả tiền và thời gian.</p>
+            <p>Việc nhẹ tự làm, có Hoàn tác.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+            <h3>Nhật ký riêng tư</h3>
+            <p>Tâm trạng, ghi chép, ảnh.</p>
+            <p>Mã hóa đầu-cuối trên máy.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></span>
+            <h3>Check-in và hành trình</h3>
+            <p>Một chạm lưu nơi bạn đang ở.</p>
+            <p>Bản đồ OpenStreetMap.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="man-hinh">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Màn hình</p>
+          <h2>Sáng, gọn, dễ nhìn</h2>
+          <p class="sub">Màn hình thiết kế đã duyệt (bản dựng mẫu).</p>
+        </div>
+        <div class="carousel reveal" data-carousel>
+          <button class="car-btn car-prev" type="button" aria-label="Ảnh trước" data-prev>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <ul class="car-track" data-track>
+            <li><figure><img src="assets/today-light.webp" width="390" height="844" loading="lazy" alt="Hôm nay: tiến độ ngày và lịch hôm nay"><figcaption>Hôm nay</figcaption></figure></li>
+            <li><figure><img src="assets/assistant.webp" width="390" height="844" loading="lazy" alt="Trợ lý dựng lịch buổi tối từ một câu nhắn"><figcaption>Trợ lý dựng lịch</figcaption></figure></li>
+            <li><figure><img src="assets/day-24h.webp" width="390" height="844" loading="lazy" alt="Lịch cả ngày 24 giờ, chuyển Kế hoạch và Thực tế"><figcaption>Lịch cả ngày</figcaption></figure></li>
+            <li><figure><img src="assets/month.webp" width="390" height="844" loading="lazy" alt="Lịch tháng và tra cứu bận rảnh"><figcaption>Lịch tháng</figcaption></figure></li>
+            <li><figure><img src="assets/habits.webp" width="390" height="844" loading="lazy" alt="Thói quen với chuỗi ngày và bảng tuần"><figcaption>Thói quen</figcaption></figure></li>
+            <li><figure><img src="assets/week-review.webp" width="390" height="844" loading="lazy" alt="Tổng kết tuần và gợi ý cho tuần tới"><figcaption>Tổng kết tuần</figcaption></figure></li>
+            <li><figure><img src="assets/journal.webp" width="390" height="844" loading="lazy" alt="Nhật ký đã mã hóa với chọn tâm trạng"><figcaption>Nhật ký</figcaption></figure></li>
+            <li><figure><img src="assets/checkin.webp" width="390" height="844" loading="lazy" alt="Bản đồ hành trình và nút Check-in"><figcaption>Check-in</figcaption></figure></li>
+            <li><figure><img src="assets/today-dark.webp" width="390" height="844" loading="lazy" alt="Hôm nay ở giao diện tối"><figcaption>Giao diện tối</figcaption></figure></li>
+          </ul>
+          <button class="car-btn car-next" type="button" aria-label="Ảnh sau" data-next>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tich-hop">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Tích hợp</p>
+          <h2>Kết nối những gì bạn đang dùng</h2>
+          <p class="sub">Tất cả miễn phí. Mỗi tích hợp có công tắc riêng, mặc định tắt.</p>
+        </div>
+        <div class="grid integrations">
+          <div class="row reveal">
+            <span class="ico ico-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></span>
+            <div><h3>Tự check-in theo vùng</h3><p>Đến Nhà, Công ty, Trường là tự ghi giờ.</p></div>
+          </div>
+          <div class="row reveal">
+            <span class="ico ico-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+            <div><h3>Google Calendar</h3><p>Nhập lịch qua địa chỉ iCal riêng.</p><p>Xuất lịch LiMa ra link riêng.</p></div>
+          </div>
+          <div class="row reveal">
+            <span class="ico ico-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/></svg></span>
+            <div><h3>Thời tiết</h3><p>Báo mưa trước giờ đi.</p><p>Gợi ý chạy bộ khi trời đẹp.</p></div>
+          </div>
+          <div class="row reveal">
+            <span class="ico ico-coral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
+            <div><h3>Âm lịch và ngày lễ</h3><p>Rằm, mùng 1, Tết, giỗ.</p><p>Tính ngay trên máy.</p></div>
+          </div>
+          <div class="row reveal">
+            <span class="ico ico-pink"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+            <div><h3>Gmail</h3><p>Hóa đơn và đặt chỗ, ghi sau khi bạn xác nhận.</p><p>Thư cần chú ý, bỏ thư rác.</p></div>
+          </div>
+          <div class="row reveal">
+            <span class="ico ico-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg></span>
+            <div><h3>Messenger và Zalo</h3><p>Nhắc trả lời chat 1-1.</p><p>Gợi ý trả lời, bạn chạm mới gửi.</p></div>
+          </div>
+        </div>
+        <div class="soon reveal">
+          <h3>Sắp có</h3>
+          <ul>
+            <li>Tiện ích màn hình chính</li>
+            <li>Health Connect: bước chân, giấc ngủ</li>
+            <li>Học thói quen dùng điện thoại</li>
+            <li>Két mật khẩu mã hóa đầu-cuối</li>
+            <li>Mức năng lượng theo giờ</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="rieng-tu">
+      <div class="wrap privacy">
+        <div class="section-head reveal">
+          <p class="kicker">Riêng tư</p>
+          <h2>Đời sống của bạn là của bạn</h2>
+        </div>
+        <div class="grid privacy-grid">
+          <article class="card reveal">
+            <span class="ico ico-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+            <h3>Mã hóa trên máy</h3>
+            <p>Nhật ký mã hóa trước khi rời điện thoại.</p>
+            <p>Máy chủ chỉ giữ bản mã.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M9 10l2 2 4-4"/></svg></span>
+            <h3>Không lưu tin nhắn</h3>
+            <p>Chỉ người gửi và thời điểm.</p>
+            <p>Nội dung tới AI chỉ khi bạn mở gợi ý.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span>
+            <h3>Xử lý trên máy trước</h3>
+            <p>Chấm điểm thư, âm lịch, nhắc trả lời chạy trên điện thoại.</p>
+          </article>
+          <article class="card reveal">
+            <span class="ico ico-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
+            <h3>Quyền theo công tắc</h3>
+            <p>Chỉ xin quyền khi bạn bật tính năng.</p>
+            <p>Tắt là dữ liệu của tính năng bị xóa.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="hoi-dap">
+      <div class="wrap faq">
+        <div class="section-head reveal">
+          <p class="kicker">Hỏi đáp</p>
+          <h2>Câu hỏi thường gặp</h2>
+        </div>
+        <details class="reveal">
+          <summary>LiMa khác MoMa thế nào?</summary>
+          <p>MoMa lo tiền: thu chi, ngân hàng, ngân sách, công nợ.</p>
+          <p>LiMa lo thời gian và cuộc sống: lịch, thói quen, nhật ký.</p>
+          <p>Hai app dùng chung một tài khoản và một Trợ lý.</p>
+        </details>
+        <details class="reveal">
+          <summary>Có cần tài khoản riêng không?</summary>
+          <p>Không. LiMa đăng nhập bằng tài khoản MoMa.</p>
+          <p>Cài đặt của LiMa tách riêng, không ảnh hưởng MoMa.</p>
+        </details>
+        <details class="reveal">
+          <summary>LiMa có đọc tin nhắn của tôi không?</summary>
+          <p>Chỉ khi bạn bật "Nhắc trả lời", LiMa thấy người gửi và thời điểm qua thông báo.</p>
+          <p>Nội dung tin không được lưu.</p>
+          <p>AI chỉ đọc nội dung khi bạn bật "Gợi ý trả lời" và mở thẻ gợi ý.</p>
+        </details>
+        <details class="reveal">
+          <summary>Quên mã nhật ký thì sao?</summary>
+          <p>Dùng mã khôi phục được hiện một lần khi bạn tạo nhật ký.</p>
+          <p>Mất cả hai thì không ai mở lại được, kể cả nhà phát triển.</p>
+        </details>
+        <details class="reveal">
+          <summary>Tốn bao nhiêu tiền?</summary>
+          <p>Ứng dụng miễn phí.</p>
+          <p>Máy chủ chạy trên gói miễn phí.</p>
+          <p>Chỉ tiền AI tính theo lượng dùng, thường dưới 1 USD/tháng.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section cta-band">
+      <div class="wrap cta-inner reveal">
+        <img src="assets/logo.png" alt="" width="72" height="72">
+        <h2>Sống cân bằng mỗi ngày</h2>
+        <p>LiMa sẽ có trên GitHub Releases cùng MoMa.</p>
+        <a class="btn" href="https://github.com/NhanSamLe/money-manage-app/releases" data-download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          <span data-download-label>Sắp phát hành</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="" width="28" height="28">
+        <span>LiMa - Life Manage</span>
+      </div>
+      <ul class="footer-links">
+        <li><a href="../">MoMa - quản lý tiền</a></li>
+        <li><a href="https://github.com/NhanSamLe/money-manage-app">Mã nguồn</a></li>
+        <li><a href="https://github.com/NhanSamLe/money-manage-app/releases">Bản phát hành</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import type { Context, Hono } from "hono";
-import type { Config } from "../bootstrap/config";
+import { internalSecret, type Config } from "../bootstrap/config";
 import type { FinanceGateway } from "../modules/ledger/ports";
 import { sendPush } from "../modules/push/onesignal";
 import { DomainError } from "../shared/errors";
@@ -310,8 +310,9 @@ export function registerMaintenanceRoutes(
   // pages. Guarded by the cron secret like /v1/internal/tick.
   app.post("/v1/internal/maintenance", async (c) => {
     const d = getDeps(c.env);
-    if (!d.cfg.cronSecret) throw new DomainError("NOT_FOUND");
-    if (!(await secretEquals(c.req.header("x-cron-secret") ?? "", d.cfg.cronSecret))) throw new DomainError("UNAUTHENTICATED");
+    const secret = internalSecret(d.cfg, "maint"); // audit M-06: per-purpose secret
+    if (!secret) throw new DomainError("NOT_FOUND");
+    if (!(await secretEquals(c.req.header("x-cron-secret") ?? "", secret))) throw new DomainError("UNAUTHENTICATED");
     const owner = await d.gw.getOwnerId();
     if (!owner) return ok(c, { owner: false });
     const lifecycle = await runLifecycle(d, owner, INTERNAL_MAX_PASSES);

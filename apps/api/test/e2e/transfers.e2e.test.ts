@@ -247,4 +247,56 @@ describe("own-account transfers", () => {
     await expectBalances();
     expect(await runTransferSweep({ cfg }, owner)).toMatchObject({ auto: 0, failed: 0 }); // stays an income after undo
   });
+
+  // Migration 027: "Đây không phải chuyển khoản" in one step.
+  it("undo as: a one-leg VCB -> MoMo transfer that was really lunch becomes a VCB expense in 'Ăn uống'", async () => {
+    const food = ((await call("GET", "/v1/categories")).json.data as any[]).find((c) => c.name === "Ăn uống" && c.type === "EXPENSE");
+    const outTx = await notification(acc.VCB!, "UNKNOWN_DEBIT", 65_000, at(140), "MBVCB chuyen tien den vi MOMO An Trua");
+    expected.VCB! -= 65_000;
+    expect(await runTransferSweep({ cfg }, owner)).toMatchObject({ auto: 1, failed: 0 });
+    expected.MoMo! += 65_000; // the synthesized MoMo money-in
+    const tr = (await txs()).find((t) => t.kind === "TRANSFER" && t.status === "POSTED" && t.amount === "65000");
+    expect(tr).toMatchObject({ account_id: acc.VCB, to_account_id: acc.MoMo });
+    await expectBalances();
+    const pair = (await call("GET", `/v1/transfers/by-tx/${tr.id}`)).json.data;
+    expect(pair).toMatchObject({ state: "AUTO", in: null, out: { tx_id: outTx } });
+
+    const r = await call("POST", `/v1/transfers/${pair.id}/undo`, { as: { keep: "in", category_id: food.id, note: "Ăn trưa" } });
+    expect(r.status).toBe(200);
+    // The client guessed the wrong side: only the real VCB leg exists, so that one is kept.
+    expect(r.json.data).toMatchObject({ state: "REJECTED", keep: "out", dropped_tx_id: null, in_tx_id: null });
+    expected.MoMo! -= 65_000; // nothing ever reached MoMo
+    const kept = (await txs()).find((t) => t.id === r.json.data.kept_tx_id);
+    expect(kept).toMatchObject({ kind: "EXPENSE", status: "POSTED", account_id: acc.VCB, category_id: food.id, note: "Ăn trưa", amount: "65000" });
+    expect((await txs()).find((t) => t.id === tr.id).status).toBe("VOID");
+    await expectBalances();
+    expect(await runTransferSweep({ cfg }, owner)).toMatchObject({ auto: 0, failed: 0 }); // never re-paired
+  });
+
+  it("undo as: a paired transfer that was one payment seen twice keeps the bank expense and drops the wallet copy", async () => {
+    const food = ((await call("GET", "/v1/categories")).json.data as any[]).find((c) => c.name === "Ăn uống" && c.type === "EXPENSE");
+    await hook(NUM_TP, "out", 88_000, at(200), "NAP TIEN VI MOMO 0909");
+    const inTx = await notification(acc.MoMo!, "UNKNOWN_CREDIT", 88_000, new Date(at(200).getTime() + 30_000), "Nhan tien tu TPBank");
+    expected.TPBank! -= 88_000;
+    expected.MoMo! += 88_000;
+    const tr = (await txs()).find((t) => t.kind === "TRANSFER" && t.status === "POSTED" && t.amount === "88000");
+    expect(tr).toBeTruthy();
+    const pair = (await call("GET", `/v1/transfers/by-tx/${tr.id}`)).json.data;
+
+    const wrongCat = await call("POST", `/v1/transfers/${pair.id}/undo`, { as: { keep: "in", category_id: food.id } });
+    expect(wrongCat.status).toBe(422); // an expense category on the money-in leg is refused...
+    expect((await call("GET", `/v1/transfers/by-tx/${tr.id}`)).json.data).toMatchObject({ state: "AUTO", can_undo: true }); // ...atomically
+
+    const r = await call("POST", `/v1/transfers/${pair.id}/undo`, { as: { keep: "out", category_id: food.id, merchant: "Cơm tấm", drop_other: true } });
+    expect(r.status).toBe(200);
+    expect(r.json.data).toMatchObject({ keep: "out", dropped_tx_id: r.json.data.in_tx_id });
+    expected.MoMo! -= 88_000; // the wallet copy is gone
+    const list = await txs();
+    expect(list.find((t) => t.id === r.json.data.kept_tx_id)).toMatchObject({ kind: "EXPENSE", account_id: acc.TPBank, category_id: food.id, merchant: "Cơm tấm" });
+    expect(list.find((t) => t.id === r.json.data.in_tx_id).status).toBe("VOID");
+    expect(list.find((t) => t.id === inTx).status).toBe("VOID");
+    await expectBalances();
+    expect((await call("POST", `/v1/transfers/${pair.id}/undo`, { as: { keep: "out" } })).status).toBe(422); // already split
+    expect((await call("POST", `/v1/transfers/${pair.id}/undo`, { as: { keep: "sideways" } })).status).toBe(400);
+  });
 });

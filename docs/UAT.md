@@ -17,10 +17,12 @@ Chép `apps/android/build/app/outputs/flutter-apk/app-debug.apk` sang điện th
 
 ## 2. Thiết lập chủ sở hữu
 
+`owner@example.com` là chỗ giữ chỗ: dùng đúng email chủ sở hữu đã đặt trong `OWNER_EMAIL` của Worker (không ghi email thật vào repo).
+
 | Bước | Thao tác | Mong đợi |
 |---|---|---|
-| 2.1 | Mở MoMa → **Tạo tài khoản mới** → nhập `ledaonhansam@gmail.com`, tên, mật khẩu ≥ 8 ký tự (2 lần) → **Tiếp tục** | Chuyển sang màn nhập mã |
-| 2.2 | Mở thư tới `ledaonhansam@gmail.com` | Có thư "MoMa" kèm **mã số** |
+| 2.1 | Mở MoMa → **Tạo tài khoản mới** → nhập `owner@example.com`, tên, mật khẩu ≥ 8 ký tự (2 lần) → **Tiếp tục** | Chuyển sang màn nhập mã |
+| 2.2 | Mở thư tới `owner@example.com` | Có thư "MoMa" kèm **mã số** |
 | 2.3 | Nhập mã → **Xác nhận và tạo tài khoản** | Vào màn Thiết lập ban đầu, thêm tài khoản đầu tiên |
 | 2.4 | Thử tạo tài khoản lần nữa / dùng email khác | Bị từ chối (đã có chủ / email không được phép) |
 

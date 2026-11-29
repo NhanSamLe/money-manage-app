@@ -25,6 +25,7 @@ import '../../features/accounts/accounts_page.dart';
 import '../../features/auth/onboarding_page.dart';
 import '../../features/auth/setup_page.dart';
 import '../../features/planning/planning_page.dart';
+import '../../features/settings/settings_page.dart';
 import '../../features/plans/plan_pages.dart';
 import '../../features/profile/profile_page.dart';
 import '../../features/auth/welcome_page.dart';
@@ -186,6 +187,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/export', builder: (_, _) => const ExportPage()),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesPage()),
       GoRoute(path: '/about', builder: (_, _) => const AboutPage()),
+      // NAV-01: settings left the bottom bar (the tab is "Kế hoạch" now); opened from the avatar and the gear.
+      GoRoute(
+        path: '/settings',
+        builder: (_, _) => const SettingsPage(showBack: true),
+      ),
       GoRoute(
         path: '/tx/:id',
         builder: (_, state) => TxDetailPage(

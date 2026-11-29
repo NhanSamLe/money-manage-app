@@ -48,8 +48,8 @@ export class SupabaseBudgetGateway implements BudgetGateway {
       if (body.code !== "P0001") console.log(JSON.stringify({ op: "rpc_failed", rpc: "pf_budget_history", status: res.status, pg: body.code ?? null }));
       throw new DomainError(body.code === "P0001" && body.message ? body.message : "DB_ERROR");
     }
-    const rows = (await res.json()) as { tx_id?: string; day: string; category_id: string; amount: string; recurring: boolean }[];
-    return (rows ?? []).map((r) => ({ ...(r.tx_id ? { tx_id: r.tx_id } : {}), day: r.day, category_id: r.category_id, amount: Number(r.amount), recurring: Boolean(r.recurring) }));
+    const rows = (await res.json()) as { tx_id?: string; day: string; category_id: string | null; amount: string; recurring: boolean }[];
+    return (rows ?? []).map((r) => ({ ...(r.tx_id ? { tx_id: r.tx_id } : {}), day: r.day, category_id: r.category_id ?? null, amount: Number(r.amount), recurring: Boolean(r.recurring) }));
   }
 }
 
@@ -123,7 +123,7 @@ export async function computePacing(d: BudgetDeps, owner: string, now: Date): Pr
     bgOf(d).history(owner, today, today),
     readCategories(d, owner),
   ]);
-  const todaySpent = new Map<string, number>();
+  const todaySpent = new Map<string | null, number>();
   for (const r of rows) todaySpent.set(r.category_id, (todaySpent.get(r.category_id) ?? 0) + r.amount);
   return pacing({ today, budgets, todaySpent, categories });
 }

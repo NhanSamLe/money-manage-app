@@ -2,6 +2,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/storage/offline_cache.dart';
+import '../notify_capture/notify_capture_service.dart'
+    show NotifyCaptureChannel;
 import '../transactions/tx_attachments.dart' show AttachmentFiles;
 
 /// Auth glue between Supabase Auth (credentials live there) and the MoMa API (owner + device binding).
@@ -69,6 +71,8 @@ class AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
     await clearOfflineData();
+    await const NotifyCaptureChannel()
+        .clearQueue(); // audit L-03: captured bank texts go too
   }
 }
 

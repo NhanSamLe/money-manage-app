@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Config } from "../../src/bootstrap/config";
 import { buildApp } from "../../src/entrypoints/http";
-import { analyzeBill, parseBillJson, readBillByRules, runSplitSweep, splitAfterTx, splitCandidate, vnToday } from "../../src/entrypoints/routes-splits";
+import { analyzeBill, inPairingWindow, parseBillJson, readBillByRules, runSplitSweep, splitAfterTx, splitCandidate, vnToday } from "../../src/entrypoints/routes-splits";
 import type { ProviderCall } from "../../src/modules/ai/assistant";
 import type { SessionVerifier } from "../../src/modules/auth/verify-session";
 import { implementedCommand } from "../../src/modules/ledger/command-schemas";
@@ -338,6 +338,34 @@ describe("splitAfterTx", () => {
     const sg = fakeSg(ctx({}, [rule({ occurrences: [] })]));
     await splitAfterTx({ cfg, gw: gw(), sg }, OWNER, TX, "t");
     expect(sg.syncOccurrences).toHaveBeenCalled();
+  });
+  it("AUTO-02: a confident match on money captured < 15 minutes ago waits for the sweep (no split, no push)", async () => {
+    const now = new Date("2026-12-05T10:00:00Z");
+    const fresh = { source: "BANK", created_at: "2026-12-05T09:50:00Z" };
+    const sg = fakeSg(ctx(fresh));
+    expect(await splitAfterTx({ cfg, gw: gw(), sg, pushFetch }, OWNER, TX, "webhook", { now })).toBe("WAIT");
+    expect(sg.apply).not.toHaveBeenCalled();
+    expect(sg.propose).not.toHaveBeenCalled();
+    expect(pushes).toEqual([]);
+    // the sweep (or a typed entry, or after the window) applies it
+    expect(await splitAfterTx({ cfg, gw: gw(), sg, pushFetch }, OWNER, TX, "sweep", { now })).toBe("APPLIED");
+    const typed = fakeSg(ctx({ source: "MANUAL", created_at: "2026-12-05T09:59:00Z" }));
+    expect(await splitAfterTx({ cfg, gw: gw(), sg: typed, pushFetch }, OWNER, TX, "command", { now })).not.toBe("WAIT");
+    const old = fakeSg(ctx({ source: "NOTIFICATION", created_at: "2026-12-05T09:40:00Z" }));
+    expect(await splitAfterTx({ cfg, gw: gw(), sg: old, pushFetch }, OWNER, TX, "command", { now })).toBe("APPLIED");
+  });
+  it("inPairingWindow: only captured money, only for 15 minutes", () => {
+    const now = new Date("2026-12-05T10:00:00Z");
+    expect(inPairingWindow({ source: "BANK", created_at: "2026-12-05T09:45:01Z" }, now)).toBe(true);
+    expect(inPairingWindow({ source: "BANK", created_at: "2026-12-05T09:45:00Z" }, now)).toBe(false);
+    expect(inPairingWindow({ source: "MANUAL", created_at: "2026-12-05T09:59:00Z" }, now)).toBe(false);
+    expect(inPairingWindow({ source: "NOTIFICATION" }, now)).toBe(false);
+  });
+  it("onPush hands the text to the caller instead of pushing (one push per money event)", async () => {
+    const got: unknown[] = [];
+    expect(await splitAfterTx({ cfg, gw: gw(), sg: fakeSg(ctx()), pushFetch }, OWNER, TX, "test", { onPush: (p) => got.push(p) })).toBe("APPLIED");
+    expect(pushes).toEqual([]);
+    expect(got).toEqual([{ title: "Đã ghi Tiền nhà 1.600.000đ", body: "Nam nợ 535.000đ, Lan nợ 535.000đ · Chạm để xem hoặc hoàn tác", route: `/tx/${TX}`, type: "split" }]);
   });
   it("splitCandidate: committed TX_CREATE money-out only", () => {
     expect(splitCandidate({ command_type: "TX_CREATE", payload: { kind: "EXPENSE" } }, { status: "COMMITTED", tx_id: TX })).toBe(TX);

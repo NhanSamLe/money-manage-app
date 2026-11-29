@@ -1,0 +1,11 @@
+{
+ "result": "success",
+ "provider": "https://www.exchangerate-api.com",
+ "time_last_update_unix": 1795824151,
+ "base_code": "USD",
+ "rates": {
+  "USD": 1,
+  "VND": 25839.816504,
+  "EUR": 0.913612
+ }
+}

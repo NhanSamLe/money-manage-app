@@ -13,6 +13,9 @@ export interface ToolSpec {
   vi: string;
 }
 
+// Security (audit M-01): the tiers below hold for requests in the owner's own words. agent.ts raises debt, goal-money,
+// recurring, split, contact/category edits and memory writes to one tap when the owner's sentence did not ask for
+// them (i.e. they were steered by bank memos, receipts, photos or lookups), and every step when data looks injected.
 export const COMMAND_TOOLS: Record<string, ToolSpec> = {
   ACCOUNT_CREATE: { tier: "high", vi: "thêm tài khoản/ví (số dư hiện tại = opening_amount + baseline_at)" },
   ACCOUNT_UPDATE: { tier: "high", vi: "sửa tài khoản: tên, ngân hàng, 4 số cuối, ẩn/lưu trữ, đặt số dư hiện tại" },
@@ -40,6 +43,7 @@ export const COMMAND_TOOLS: Record<string, ToolSpec> = {
   SPLIT_APPLY: { tier: "low", vi: "chia một khoản chi đã ghi: phần của mỗi người thành khoản họ nợ bạn (contact_id hoặc name)" },
   SPLIT_UNDO: { tier: "high", vi: "hủy một lần chia tiền (xóa các khoản nợ của lần chia đó)" },
   SPLIT_DISMISS: { tier: "low", vi: "bỏ qua một đề xuất chia tiền" },
+  DEVICE_REVOKE: { tier: "high", vi: "thu hồi (đăng xuất vĩnh viễn) một thiết bị đã đăng nhập" },
 };
 
 /** Above this amount (VND) any money-moving step needs one tap, whatever its tier. */

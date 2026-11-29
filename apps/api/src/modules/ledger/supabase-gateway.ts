@@ -38,9 +38,9 @@ export class SupabaseFinanceGateway implements FinanceGateway {
   }
   async aiReserve(ownerId: string, estimateMicro: number, capMicro: number, provider: string, model: string, feature?: string) {
     const args = { p_owner: ownerId, p_estimate: estimateMicro, p_cap: capMicro, p_provider: provider, p_model: model };
-    if (!feature) return this.rpc<{ id: string }>("pf_ai_reserve", args);
+    // Always the 6-argument reserve: since migration 026 it also enforces the owner's optional daily fuse (audit M-03).
     try {
-      return await this.rpc<{ id: string }>("pf_ai_reserve", { ...args, p_feature: feature });
+      return await this.rpc<{ id: string }>("pf_ai_reserve", { ...args, p_feature: feature ?? "" });
     } catch (e) {
       // Migration 022 (feature column) not applied yet: record the call untagged rather than not at all.
       if (e instanceof DomainError && e.code === "DB_ERROR") return this.rpc<{ id: string }>("pf_ai_reserve", args);
@@ -113,6 +113,31 @@ export class SupabaseFinanceGateway implements FinanceGateway {
   }
   getOwnerId() {
     return this.rpc<string | null>("pf_get_owner", {});
+  }
+  async checkDevice(ownerId: string, deviceId: string | null, sessionId: string) {
+    const r = await this.rpc<{ status: "OK" | "UNKNOWN" | "REVOKED" }>("pf_device_check", { p_owner: ownerId, p_device: deviceId, p_session: sessionId });
+    return r.status;
+  }
+  listDevices(ownerId: string, currentDeviceId: string | null) {
+    return this.rpc("pf_device_list", { p_owner: ownerId, p_current: currentDeviceId });
+  }
+  rateHit(bucketHex: string, windowSeconds: number, limit: number) {
+    return this.rpc<{ allowed: boolean; count: number; retry_after: number }>("pf_rate_hit", { p_bucket: bucketHex, p_window_seconds: windowSeconds, p_limit: limit });
+  }
+  aiGuardGet(ownerId: string) {
+    return this.rpc("pf_ai_guard_get", { p_owner: ownerId });
+  }
+  aiGuardSet(ownerId: string, enabled: boolean, dailyCapMicro: number) {
+    return this.rpc("pf_ai_guard_set", { p_owner: ownerId, p_enabled: enabled, p_daily_cap_micro: dailyCapMicro });
+  }
+  pushPrefGet(ownerId: string) {
+    return this.rpc("pf_push_pref_get", { p_owner: ownerId });
+  }
+  pushPrefSet(ownerId: string, hideAmounts: boolean) {
+    return this.rpc("pf_push_pref_set", { p_owner: ownerId, p_hide: hideAmounts });
+  }
+  aiAnomalyCheck(ownerId: string) {
+    return this.rpc<{ alert: boolean; today_micro: number; avg_micro: number }>("pf_ai_anomaly_check", { p_owner: ownerId });
   }
   getSetupState() {
     return this.rpc<string>("pf_get_setup_state", {});

@@ -79,7 +79,10 @@ describe("prompt prefixes stay cacheable (stable part first, request data last)"
     expect(ua.slice(0, shared)).toContain(U(2));
     expect(ua.slice(0, shared)).toContain(U(40));
     expect(ua.indexOf('"today"')).toBeGreaterThan(ua.indexOf('"contacts"'));
-    expect(ua.indexOf('"text"')).toBeGreaterThan(ua.indexOf('"today"'));
+    // Audit M-01: the owner's sentence is no longer inside DATA; it travels alone in the last message.
+    expect(ua).not.toContain("ăn trưa 65k");
+    expect(a[2]!.content).toContain("ăn trưa 65k");
+    expect(ua.startsWith("<<DỮ LIỆU>>")).toBe(true);
   });
 
   it("classifier: items of one sweep share categories + examples; only the item differs", () => {

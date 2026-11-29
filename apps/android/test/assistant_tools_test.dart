@@ -240,6 +240,11 @@ void main() {
         _splitReply(),
       ]);
       await _open(tester, api);
+      // Audit M-01: auto-run starts OFF; the owner turns it on for this flow.
+      expect(find.text('Tự động ghi: Tắt'), findsOneWidget);
+      await tester.tap(find.text('Tự động ghi: Tắt'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tự động ghi: Bật'), findsOneWidget);
       await _say(tester, 'Ảnh hóa đơn/chuyển khoản:\nQUÁN LẨU THÁI');
 
       expect(find.text('Chia hóa đơn 849.000 ₫ cho ~3 người?'), findsOneWidget);

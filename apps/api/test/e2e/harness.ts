@@ -10,8 +10,9 @@ import pg from "pg";
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const COMPOSE = ["compose", "-f", join(ROOT, "e2e", "compose.yml")];
 const JWT_SECRET = "e2e-jwt-secret-at-least-32-characters-long";
-const DB_URL = "postgres://postgres:e2e@localhost:54330/postgres";
-const REST_URL = "http://localhost:54331";
+// E2E_DB_PORT / E2E_REST_PORT (+ COMPOSE_PROJECT_NAME) let two runs on one machine use separate containers.
+const DB_URL = `postgres://postgres:e2e@localhost:${process.env.E2E_DB_PORT ?? "54330"}/postgres`;
+const REST_URL = `http://localhost:${process.env.E2E_REST_PORT ?? "54331"}`;
 
 export interface Harness {
   baseUrl: string;

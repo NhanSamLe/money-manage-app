@@ -1,0 +1,56 @@
+# Daily news (incl. IT) + market knowledge for MoMa (D-030). Free tiers only: fetching and parsing run here (free
+# GitHub Actions minutes on a public repo), never in the 10 ms Worker. The script reads ≤ 100 headlines a day from
+# trusted, tiered sources, posts compact results to the API with the cron secret; the API makes ONE DeepSeek call per
+# run (off-peak), keeps news in Workers KV for 48 h only and stores just market rows in Postgres.
+# Times (cron is UTC; Vietnam = UTC+7):
+#   weekdays 06:30 / 11:30 / 17:30 VN  ->  23:30 Sun-Thu, 04:30 Mon-Fri, 10:30 Mon-Fri UTC
+#   weekends 08:00 / 18:00 VN          ->  01:00 and 11:00 Sat-Sun UTC
+# All five are outside DeepSeek's peak hours (01-04 and 06-10 UTC on weekdays). Needs secrets MOMA_NEWS_INGEST_SECRET (= Worker NEWS_INGEST_SECRET, >= 32 chars) and MOMA_BTMC_KEY (audit M-06).
+name: moma-news
+on:
+  schedule:
+    - cron: "30 23 * * 0-4"
+    - cron: "30 4 * * 1-5"
+    - cron: "30 10 * * 1-5"
+    - cron: "0 1 * * 6,0"
+    - cron: "0 11 * * 6,0"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Run slot (m, n, e, wa, wp); empty = by Vietnam time"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: moma-news
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /apps/api/
+            /apps/android/pubspec.lock
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      # Audit M-06: dependencies (tsx pinned in package-lock) install in a step that holds no secret; no floating
+      # `npx --yes tsx@4` download while the secret is in scope.
+      - name: Install (no secrets)
+        run: npm ci --no-audit --no-fund
+      - name: Collect and post
+        env:
+          NEWS_INGEST_SECRET: ${{ secrets.MOMA_NEWS_INGEST_SECRET }}
+          BTMC_KEY: ${{ secrets.MOMA_BTMC_KEY }}
+          SLOT: ${{ github.event.inputs.slot }}
+        run: npm run news:collect

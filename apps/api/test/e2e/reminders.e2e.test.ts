@@ -163,7 +163,7 @@ describe("reminders", () => {
     expect(usage.rows.map((x) => x.state)).toContain("SETTLED");
   });
 
-  it("scheduled run: meal + cash check + budget alert once, then the daily review with its insight", async () => {
+  it("scheduled run: meal + budget alert once, then ONE evening review that carries the cash check (AUTO-06)", async () => {
     const today = localToday();
     // 90% of a small transport budget this month (not a meal)
     await cmd("BUDGET_UPSERT", { month: today.slice(0, 7), limit: "100000", carryover: false, category_id: move });
@@ -172,7 +172,8 @@ describe("reminders", () => {
 
     pushes.length = 0;
     const first = await runScheduled(deps(false), new Date(`${today}T21:45:00+07:00`));
-    expect(first).toEqual(expect.arrayContaining([`meal:dinner:${today}`, `cash_check:${today}`, `budget:${budgetId}:80:${today.slice(0, 7)}`]));
+    expect(first).toEqual(expect.arrayContaining([`meal:dinner:${today}`, `budget:${budgetId}:80:${today.slice(0, 7)}`]));
+    expect(first).not.toContain(`cash_check:${today}`); // 21:30 is within an hour of the 22:00 review: merged
     const dinner = pushes.find((p) => p.data?.kind === "dinner");
     expect(dinner).toMatchObject({
       headings: { vi: "Bạn ăn tối chưa?" },
@@ -180,7 +181,6 @@ describe("reminders", () => {
       data: { type: "reminder", kind: "dinner", route: "/quick-entry" },
       buttons: [{ id: "skip_dinner", text: "Hôm nay không ăn" }, { id: "log", text: "Ghi ngay" }],
     });
-    expect(pushes.find((p) => p.data?.kind === "cash_check")).toMatchObject({ headings: { vi: "Kiểm tra tiền mặt cuối ngày" }, data: { route: "/accounts" } });
     expect(pushes.find((p) => p.data?.type === "budget")?.headings.vi).toBe("Sắp hết ngân sách Di chuyển");
 
     const n = pushes.length;
@@ -191,9 +191,11 @@ describe("reminders", () => {
     expect(second).toContain(`review:day:${today}`);
     const review = pushes.find((p) => p.data?.type === "insight" && p.data?.period === "DAY");
     expect(review.data.route).toBe(`/insights/${review.data.id}`);
+    expect(review.headings.vi).toBe("Tổng kết tối");
+    expect(review.contents.vi).toContain("Đếm lại tiền mặt");
     const ins = await call("GET", `/v1/insights/${review.data.id}`);
     expect(ins.status).toBe(200);
-    expect(ins.json.data.title).toBe(review.headings.vi);
+    expect(ins.json.data.title.length).toBeGreaterThan(0);
     expect(await runScheduled(deps(false), new Date(`${today}T22:20:00+07:00`))).toEqual([]);
     const claims = await h.db.query("select key from pf_push_log where owner_id = $1", [owner]);
     expect(claims.rows.map((r) => r.key)).toContain(`budget:${budgetId}:80:${today.slice(0, 7)}`);

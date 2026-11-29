@@ -1,0 +1,20 @@
+{
+ "data": [
+  {
+   "code": "FPT",
+   "date": "2026-11-27",
+   "close": 44.6,
+   "pctChange": 2.5287
+  },
+  {
+   "code": "FPT",
+   "date": "2026-11-26",
+   "close": 44.5,
+   "pctChange": -3.3659
+  }
+ ],
+ "currentPage": 1,
+ "size": 2,
+ "totalElements": 3466,
+ "totalPages": 1733
+}

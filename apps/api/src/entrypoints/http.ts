@@ -9,31 +9,50 @@ import { MAX_INPUT_CHARS, MODEL, MONTHLY_CAP_MICRO, actualMicro, buildMessages, 
 import { AGENT_MAX_OUTPUT_TOKENS, AgentRequest, buildAgentMessages, resolveAgentOutput, type AgentContext } from "../modules/ai/agent";
 import { vietQrPayload } from "../modules/bank/vietqr";
 import { SepayClient, hmacHex, parseWebhook, ruleCategory, verifyWebhook, type BankEvent } from "../modules/bank/sepay";
-import { bankEventPush, sendPush } from "../modules/push/onesignal";
+import { sendPush } from "../modules/push/onesignal";
 import { canonicalJson, sha256Hex } from "../shared/canonical";
 import { DomainError, isKnownCode, specFor } from "../shared/errors";
 import { API_VERSION } from "../shared/version";
 import { currentVnDate, currentVnMonth, monthRangeUtc } from "../shared/report-period";
 import { registerInsightRoutes, runScheduled } from "./routes-insights";
 import { registerNotificationRoutes } from "./routes-notifications";
-import { registerAttachmentRoutes } from "./routes-attachments";
+import { MAX_ATTACHMENT_BYTES, registerAttachmentRoutes } from "./routes-attachments";
 import { registerAgentRoutes } from "./routes-agent";
 import { afterAgentTurn, agentMemory, observeCommand, registerMemoryRoutes } from "./routes-memory";
 import type { MemoryGateway } from "../modules/ai/memory-gateway";
-import { pairAfterCommand, pairAfterTx, registerTransferRoutes } from "./routes-transfers";
-import { registerSplitRoutes, runSplitSweep, splitAfterCommand, splitAfterTx } from "./routes-splits";
+import { registerTransferRoutes } from "./routes-transfers";
+import { resolveAfterCommand, resolveMoneyEvent } from "./resolve";
+import { registerReviewRoutes } from "./routes-review";
+import { parseTxSearch, registerTransactionRoutes, searchTransactions } from "./routes-transactions";
+import type { TxGateway } from "../modules/transactions/gateway";
+import { registerSplitRoutes, runSplitSweep } from "./routes-splits";
 import type { SplitGateway } from "../modules/split/gateway";
-import { classifyAfterCommand, classifyAfterIngest, loadContext, registerClassifyRoutes, type LoadedContext } from "./routes-classify";
+import { classifyAfterCommand, loadContext, registerClassifyRoutes, type LoadedContext } from "./routes-classify";
 import { registerBudgetRoutes } from "./routes-budgets";
 import { registerPlanRoutes, runPlanSweep } from "./routes-plans";
 import { registerMaintenanceRoutes, runMaintenance } from "./routes-maintenance";
-import { collectAfterCommand, collectAfterTx, registerCollectRoutes, runCollectSweep } from "./routes-collect";
+import { registerNewsRoutes, type NewsKv } from "./routes-news";
+import { registerLifeRoutes } from "./routes-life";
+import { registerLifePhase2Routes } from "./routes-life-phase2";
+import { handleReceiptEmail, registerIntegrationRoutes, runCalendarSync, type EmailMessage } from "./routes-integrations";
+import { runLifeSweep } from "./routes-life-schedule";
+import { registerCollectRoutes, runCollectSweep } from "./routes-collect";
 import type { CollectGateway } from "../modules/collect/gateway";
 import { classifyDeterministic, shouldApply, type ClassifyResult } from "../modules/ai/classify";
 import type { ClassifyGateway } from "../modules/ai/classify-gateway";
 import type { TransferGateway } from "../modules/transfers/gateway";
+import { BodyTooLarge, RateLimited, capStreamedBody, clientIp, deviceAllowed, deviceCheckExempt, forgetDeviceChecks, hitRate, ownerRateRule, publicRateRule, runAiAnomalyCheck } from "./security";
 
 const MAX_BODY_BYTES = 64 * 1024;
+
+/** POST /v1/transactions/:id/attachments carries a raw picture, not JSON (routes-attachments.ts caps it at 8 MB). */
+export function isAttachmentUpload(method: string, path: string): boolean {
+  return method === "POST" && /^\/v1\/transactions\/[^/]+\/attachments\/?$/.test(path);
+}
+/** Binary upload routes (receipt pictures, LiMa's sealed journal photos): the route checks its own exact limit. */
+export function isBinaryUpload(method: string, path: string): boolean {
+  return isAttachmentUpload(method, path) || (method === "POST" && /^\/v1\/life\/journal\/[^/]+\/photos\/?$/.test(path));
+}
 const DEFAULT_PAGE = 50;
 const MAX_PAGE = 100;
 const UUID = z.string().uuid();
@@ -52,6 +71,8 @@ interface Deps {
   mg?: MemoryGateway;
   /** Own-account transfer pairing gateway (tests); defaults to the Supabase RPC gateway. */
   tg?: TransferGateway;
+  /** Transaction search / by id / "Khoản này sai?" gateway (tests); defaults to the Supabase RPC gateway. */
+  xg?: TxGateway;
   /** Automatic categorization gateway (tests); defaults to the Supabase RPC gateway. */
   cg?: ClassifyGateway;
   /** Recurring rules + bill splitting gateway (tests); defaults to the Supabase RPC gateway. */
@@ -71,6 +92,11 @@ function ok(c: Context<Vars>, data: unknown, extra: Record<string, unknown> = {}
   return c.json({ data, meta: { request_id: c.get("rid"), ...extra } });
 }
 
+function rateLimited(c: Context<Vars>, retryAfter: number) {
+  c.header("Retry-After", String(retryAfter));
+  return fail(c, "RATE_LIMITED");
+}
+
 function fail(c: Context<Vars>, code: string) {
   const spec = specFor(code);
   // Unknown internal errors never leak details: generic code + correlation id only.
@@ -87,7 +113,28 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
   app.use("*", async (c, next) => {
     c.set("rid", crypto.randomUUID());
     const len = Number(c.req.header("content-length") ?? 0);
-    if (len > MAX_BODY_BYTES) return fail(c as unknown as Context<Vars>, "VALIDATION_FAILED");
+    // Receipt pictures are binary bodies of 100 KB - 8 MB: their route has its own (larger) cap. Everything else is JSON.
+    const upload = isBinaryUpload(c.req.method, c.req.path);
+    const max = upload ? MAX_ATTACHMENT_BYTES : MAX_BODY_BYTES;
+    const tooLarge = () => fail(c as unknown as Context<Vars>, upload ? "ATTACHMENT_TOO_LARGE" : "VALIDATION_FAILED");
+    if (len > max) return tooLarge();
+    // Audit L-07: a body without content-length (chunked) is counted while it streams in.
+    try {
+      await capStreamedBody(c, max);
+    } catch (e) {
+      if (e instanceof BodyTooLarge) return tooLarge();
+      throw e;
+    }
+    // Audit M-04: public endpoints (bank webhooks, iCal feed, cron, setup) are limited per client IP.
+    const rule = publicRateRule(c.req.method, c.req.path);
+    if (rule) {
+      try {
+        await hitRate(getDeps(c.env).gw, rule, clientIp(c));
+      } catch (e) {
+        if (e instanceof RateLimited) return rateLimited(c as unknown as Context<Vars>, e.retryAfter);
+        throw e;
+      }
+    }
     await next();
   });
 
@@ -108,6 +155,21 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
     if (!owner) throw new DomainError("OWNER_NOT_BOUND");
     if (owner !== session.userId) throw new DomainError("IDENTITY_CONFLICT");
     const deviceId = c.req.header("x-device-id") ?? "";
+    // Audit M-02: a revoked device or session is refused on every owner route (MoMa and LiMa alike). Registration is
+    // exempt because a fresh sign-in registers first; the database refuses to re-register a revoked session.
+    if (!deviceCheckExempt(c.req.path) && !(await deviceAllowed(d.gw, owner, UUID.safeParse(deviceId).success ? deviceId : null, session.sessionId))) {
+      throw new DomainError("DEVICE_REVOKED");
+    }
+    // Audit M-04: AI, commands and uploads are limited per owner.
+    const rule = ownerRateRule(c.req.method, c.req.path);
+    if (rule) {
+      try {
+        await hitRate(d.gw, rule, owner);
+      } catch (e) {
+        if (e instanceof RateLimited) return rateLimited(c as unknown as Context<Vars>, e.retryAfter);
+        throw e;
+      }
+    }
     c.set("session", session);
     c.set("owner", owner);
     c.set("deviceId", deviceId);
@@ -187,6 +249,40 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
     return ok(c as unknown as Context<Vars>, await d.gw.registerDevice(c.get("owner"), c.get("session").sessionId, body.device_id, body.label));
   });
 
+  // Audit M-02: signed-in devices (Settings > Thiết bị); revoking one is the DEVICE_REVOKE command.
+  app.get("/v1/devices", auth, async (c) => {
+    const d = getDeps(c.env);
+    if (!d.gw.listDevices) throw new DomainError("TEMPORARY_FAILURE");
+    const id = c.get("deviceId");
+    return ok(c as unknown as Context<Vars>, await d.gw.listDevices(c.get("owner"), UUID.safeParse(id).success ? id : null));
+  });
+
+  // Audit M-03: the optional AI daily fuse ("cầu chì"), off by default (D-015: no cap unless the owner turns it on).
+  app.get("/v1/ai/guard", auth, async (c) => {
+    const d = getDeps(c.env);
+    if (!d.gw.aiGuardGet) throw new DomainError("TEMPORARY_FAILURE");
+    return ok(c as unknown as Context<Vars>, await d.gw.aiGuardGet(c.get("owner")));
+  });
+  app.put("/v1/ai/guard", auth, async (c) => {
+    const d = getDeps(c.env);
+    if (!d.gw.aiGuardSet) throw new DomainError("TEMPORARY_FAILURE");
+    const body = z.object({ enabled: z.boolean(), daily_cap_micro: z.number().int().min(1000).max(1_000_000_000) }).strict().parse(await c.req.json().catch(() => ({})));
+    return ok(c as unknown as Context<Vars>, await d.gw.aiGuardSet(c.get("owner"), body.enabled, body.daily_cap_micro));
+  });
+
+  // "Ẩn số tiền" for pushes: no amounts, merchants or memos on the lock screen (OneSignal residual risk, migration 026).
+  app.get("/v1/push/privacy", auth, async (c) => {
+    const d = getDeps(c.env);
+    if (!d.gw.pushPrefGet) throw new DomainError("TEMPORARY_FAILURE");
+    return ok(c as unknown as Context<Vars>, await d.gw.pushPrefGet(c.get("owner")));
+  });
+  app.put("/v1/push/privacy", auth, async (c) => {
+    const d = getDeps(c.env);
+    if (!d.gw.pushPrefSet) throw new DomainError("TEMPORARY_FAILURE");
+    const body = z.object({ hide_amounts: z.boolean() }).strict().parse(await c.req.json().catch(() => ({})));
+    return ok(c as unknown as Context<Vars>, await d.gw.pushPrefSet(c.get("owner"), body.hide_amounts));
+  });
+
   app.get("/v1/profile", auth, async (c) => ok(c as unknown as Context<Vars>, await getDeps(c.env).gw.readProfile(c.get("owner"))));
   app.get("/v1/accounts", auth, async (c) => ok(c as unknown as Context<Vars>, await getDeps(c.env).gw.readAccounts(c.get("owner"))));
   app.get("/v1/categories", auth, async (c) => ok(c as unknown as Context<Vars>, await getDeps(c.env).gw.readCategories(c.get("owner"))));
@@ -196,6 +292,17 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
       .object({ limit: z.coerce.number().int().min(1).max(MAX_PAGE).default(DEFAULT_PAGE), cursor: z.string().max(200).optional() })
       .parse(c.req.query());
     const before = q.cursor ? decodeCursor(q.cursor) : null;
+    // Filters / search / totals run on the server (routes-transactions.ts, migration 030).
+    const search = parseTxSearch(c.req.query());
+    const found = search ? await searchTransactions(getDeps(c.env), c.get("owner"), search, q.limit, before) : null;
+    if (found) {
+      return ok(c as unknown as Context<Vars>, found.items, {
+        server_filter: true,
+        totals: found.totals,
+        counts: found.counts,
+        ...(found.next ? { next_cursor: encodeCursor(found.next.at, found.next.id) } : {}),
+      });
+    }
     const rows = (await getDeps(c.env).gw.readTransactions(c.get("owner"), q.limit, before)) as Array<{ effective_at: string; id: string }>;
     const last = rows.length === q.limit ? rows[rows.length - 1] : undefined;
     return ok(c as unknown as Context<Vars>, rows, last ? { next_cursor: encodeCursor(last.effective_at, last.id) } : {});
@@ -289,11 +396,8 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
       externalId: ev.externalId, numberHash, direction: ev.direction, amount: ev.amount, atIso: ev.atIso,
       content: ev.content, categoryId, balance: ev.balance, payload: { source: "webhook", gateway: ev.bankName, content: ev.content, reference: ev.reference ?? null },
     });
-    if (ingested.status === "APPLIED") await notifyBankEvent(c, d, link.owner_id, ev, ingested.tx_id);
-    if (ingested.status === "APPLIED") await pairAfterTx(d, link.owner_id, ingested.tx_id, "webhook"); // own-account transfer (best effort)
-    if (ingested.status === "APPLIED") await collectAfterTx(d, link.owner_id, ingested.tx_id, "webhook"); // debt repaid? / goal proposal (best effort)
-    if (ingested.status === "APPLIED") await splitAfterTx(d, link.owner_id, ingested.tx_id, "webhook"); // recurring rule + split (best effort)
-    if (ingested.status === "APPLIED" && ingested.tx_id) await classifyAfterIngest(c, d, link.owner_id, ingested.tx_id, pre);
+    // One resolver: pairing / same payment -> debt -> recurring split -> category, then ONE push (resolve.ts, D-034).
+    if (ingested.status === "APPLIED") await resolveMoneyEvent(c, d, link.owner_id, ingested.tx_id, "webhook", { bank: ev, pre });
     return c.json({ success: true });
   });
 
@@ -470,11 +574,7 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
         });
         if (r.status === "APPLIED") {
           applied++;
-          await notifyBankEvent(c, d, owner, ev, r.tx_id);
-          await pairAfterTx(d, owner, r.tx_id, "sync"); // own-account transfer (best effort)
-          await collectAfterTx(d, owner, r.tx_id, "sync"); // debt repaid? / goal proposal (best effort)
-          await splitAfterTx(d, owner, r.tx_id, "sync"); // recurring rule + split (best effort)
-          if (r.tx_id) await classifyAfterIngest(c, d, owner, r.tx_id, pre);
+          await resolveMoneyEvent(c, d, owner, r.tx_id, "sync", { bank: ev, pre }); // resolve.ts (D-034)
         }
       }
       const last = events.length ? (events[events.length - 1] as unknown as { rawId?: string }).rawId : undefined;
@@ -501,14 +601,11 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
     const ctx: CommandContext = { ownerId: c.get("owner"), sessionId: c.get("session").sessionId, deviceId };
     const hash = await sha256Hex(canonicalJson({ owner: ctx.ownerId, command: parsed.data }));
     const res = await d.gw.executeCommand(ctx, key, hash, parsed.data);
+    if (parsed.data.command_type === "DEVICE_REVOKE") forgetDeviceChecks(); // audit M-02: effective at once in this isolate
     // Feedback for the assistant: edits / reversals of transactions it created (best effort, after the write).
     await observeCommand(c, d, ctx.ownerId, parsed.data, res);
-    // A captured notification may be the other half of an own-account transfer (best effort, never fails the command).
-    await pairAfterCommand(d, ctx.ownerId, parsed.data, res);
-    // New money may repay an open debt (memo code / name + amount), or be a salary worth saving from (best effort).
-    await collectAfterCommand(d, ctx.ownerId, parsed.data, res);
-    // A new money-out may be this month's rent / bill of a recurring rule: match + split (best effort).
-    await splitAfterCommand(d, ctx.ownerId, parsed.data, res);
+    // New money: own-account transfer / same payment, then debt, then recurring split; at most one push (resolve.ts).
+    await resolveAfterCommand(c, d, ctx.ownerId, parsed.data, res as Record<string, unknown>);
     // Captured money without a category gets one (or a one-tap suggestion); the owner's picks teach (best effort).
     await classifyAfterCommand(c, d, ctx.ownerId, parsed.data, res);
     return ok(c as unknown as Context<Vars>, res);
@@ -517,14 +614,20 @@ export function buildApp(getDeps: (env: Env) => Deps = compose) {
   registerInsightRoutes(app, getDeps, auth); // reminders + insights (routes-insights.ts)
   registerMemoryRoutes(app, getDeps, auth); // assistant memory (routes-memory.ts)
   registerTransferRoutes(app, getDeps, auth); // own-account transfer pairing (routes-transfers.ts)
+  registerTransactionRoutes(app, getDeps, auth); // one tx by id, "Khoản này sai?" (routes-transactions.ts, migration 030)
   registerNotificationRoutes(app, getDeps, auth); // notification inbox (routes-notifications.ts)
   registerAttachmentRoutes(app, getDeps, (env) => env?.ATTACHMENTS, auth); // receipt pictures in R2 (routes-attachments.ts)
   registerSplitRoutes(app, getDeps, auth); // recurring rules, bill splitting, bill photo analysis (routes-splits.ts)
   registerClassifyRoutes(app, getDeps, auth); // automatic categorization + "Chọn loại nhanh" (routes-classify.ts)
   registerCollectRoutes(app, getDeps, auth); // debt reminders + auto-settle, goal proposals (routes-collect.ts)
+  registerReviewRoutes(app, getDeps, auth); // review fixes: month report, debt sources, push cap (routes-review.ts, migration 031)
   registerBudgetRoutes(app, getDeps, auth, (c) => needDevice(c as never)); // self-adjusting budgets + pacing (routes-budgets.ts)
   registerPlanRoutes(app, getDeps, auth); // event estimates + plan vs actual, life-plan projections (routes-plans.ts)
   registerMaintenanceRoutes(app, getDeps, (env) => env?.ATTACHMENTS, auth); // retention + capacity & AI cost (routes-maintenance.ts)
+  registerNewsRoutes(app, getDeps, (env) => (env as { NEWS?: NewsKv } | undefined)?.NEWS, auth); // daily news (KV) + market knowledge (routes-news.ts)
+  registerLifeRoutes(app, getDeps, auth, { reserveAi, getBucket: (env) => env?.ATTACHMENTS }); // LiMa: time blocks, to-dos, habits, quick logs, schedule, review (routes-life.ts)
+  registerLifePhase2Routes(app, getDeps, auth); // LiMa phase 2: usage, health, mood, focus, energy, vault (routes-life-phase2.ts, D-033)
+  registerIntegrationRoutes(app, getDeps, auth, { reserveAi, secretKey: (env) => (env as { INTEGRATIONS_KEY?: string } | undefined)?.INTEGRATIONS_KEY, kv: (env) => (env as { NEWS?: NewsKv } | undefined)?.NEWS }); // geofence, iCal, timetable, weather, lunar, receipts, replies (routes-integrations.ts)
 
   return app;
 }
@@ -559,21 +662,6 @@ function classifyBankEvent(ev: BankEvent, ctx: LoadedContext): { categoryId: str
   const pre = ev.content ? classifyDeterministic({ text: ev.content, direction: ev.direction, amount: ev.amount }, ctx) : null;
   if (pre?.categoryId && shouldApply(pre, ctx.categories)) return { categoryId: pre.categoryId, pre };
   return { categoryId: ruleCategory(ev.content, ev.direction, ctx.categories), pre };}
-
-// Push for an APPLIED bank event (never for DUPLICATE/UNMATCHED). Best effort: sendPush never throws. On Workers the
-// send runs after the response via waitUntil; without an execution context (tests) it is awaited inline.
-async function notifyBankEvent(c: Context<any>, d: Deps, ownerId: string, ev: BankEvent, txId?: string): Promise<void> {
-  if (!d.cfg.onesignalRestKey) return;
-  const p = sendPush(d.cfg, d.pushFetch ?? fetch, bankEventPush(ownerId, ev, txId)).then(() => undefined);
-  let ctx: { waitUntil(p: Promise<unknown>): void } | undefined;
-  try {
-    ctx = c.executionCtx; // Hono throws when there is no execution context
-  } catch {
-    ctx = undefined;
-  }
-  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
-  else await p;
-}
 
 async function leaseIdFor(seed: string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`moma-setup-lease:${seed}`)));
@@ -639,9 +727,21 @@ async function scheduled(event: { scheduledTime: number }, env: Env, ctx: { wait
   ctx.waitUntil(runCollectSweep(deps, new Date(event.scheduledTime))); // debt settle re-check, reminders, goal proposals/milestones
   ctx.waitUntil(runPlanSweep(deps, new Date(event.scheduledTime))); // event plans: day-before reminder, in-event alert, plan vs actual
   ctx.waitUntil(runMaintenance(deps, new Date(event.scheduledTime), env.ATTACHMENTS)); // night cleanup batch, weekly capacity, R2 orphans
+  ctx.waitUntil(runAiAnomalyCheck(deps.gw, (m) => sendPush(deps.cfg, deps.pushFetch ?? fetch, m))); // audit M-03: spend spike push, once a day
+  ctx.waitUntil(runLifeSweep(deps, new Date(event.scheduledTime))); // LiMa: 21:30 carry-over + tomorrow's plan, 04:30 morning refresh
+  ctx.waitUntil(runCalendarSync(deps, { reserveAi, secretKey: (env) => (env as { INTEGRATIONS_KEY?: string } | undefined)?.INTEGRATIONS_KEY, kv: (env) => (env as { NEWS?: NewsKv } | undefined)?.NEWS }, env, new Date(event.scheduledTime))); // imported iCal, at most every 30 min
 }
 
-export default { fetch: app.fetch, scheduled };
+// Cloudflare Email Routing (receipts@...): only mail forwarded from the owner's Gmail is accepted; never bounces.
+async function email(message: EmailMessage, env: Env): Promise<void> {
+  try {
+    await handleReceiptEmail(message, compose(env), { reserveAi, secretKey: (env) => (env as { INTEGRATIONS_KEY?: string } | undefined)?.INTEGRATIONS_KEY, kv: (env) => (env as { NEWS?: NewsKv } | undefined)?.NEWS });
+  } catch (e) {
+    console.log(JSON.stringify({ op: "receipt_email", outcome: "error", detail: safeDetail(e as Error) }));
+  }
+}
+
+export default { fetch: app.fetch, scheduled, email };
 
 // AI usage is only recorded, never capped (D-015). A missing/failed accounting RPC (e.g. migration 006 not yet
 // applied) must not take the assistant down: log once per request and continue without a reservation.

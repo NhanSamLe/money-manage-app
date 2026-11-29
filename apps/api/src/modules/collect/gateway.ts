@@ -19,7 +19,8 @@ export interface SettleJson {
 }
 
 export interface TryResult {
-  status: "NONE" | "AUTO" | "SUGGESTED";
+  /** WAIT: captured money still inside the 15-minute pairing window (migration 031); the sweep decides later. */
+  status: "NONE" | "AUTO" | "SUGGESTED" | "WAIT";
   settle_id?: string;
   repay_tx_id?: string;
   debt_id?: string;

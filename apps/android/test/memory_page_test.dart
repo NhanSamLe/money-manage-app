@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.byTooltip('Xóa ghi nhớ').first);
     await tester.pumpAndSettle();
     expect(find.text('Xóa ghi nhớ này?'), findsOneWidget);
-    await tester.tap(find.text('Hủy'));
+    await tester.tap(find.text('Không'));
     await tester.pumpAndSettle();
     expect(api.deletes, isEmpty);
 

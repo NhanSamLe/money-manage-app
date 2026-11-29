@@ -1,0 +1,10 @@
+<resources>
+    <!-- "Binh minh" widget palette (light). Dark values in values-night. -->
+    <color name="lima_w_bg">#FFFDF9</color>
+    <color name="lima_w_border">#F3E6DC</color>
+    <color name="lima_w_ink">#2A1F33</color>
+    <color name="lima_w_muted">#7A6E85</color>
+    <color name="lima_w_primary">#FF7A6B</color>
+    <color name="lima_w_soft">#FFEDE6</color>
+    <color name="lima_w_track">#F6E4DA</color>
+</resources>

@@ -72,13 +72,28 @@ const debtCreate = command(
       due_date: localDate.optional(),
       note: z.string().max(500).optional(),
       historical: z.boolean().optional(),
+      /** AUTO-03: the captured / typed transaction that IS this loan (reversed and booked again as the principal). */
+      from_tx_id: uuid.optional(),
     })
     .strict()
-    .refine((p) => p.historical === true || p.account_id !== undefined, "account_id required unless historical"),
+    .refine((p) => p.historical === true || p.account_id !== undefined || p.from_tx_id !== undefined, "account_id required unless historical or from_tx_id")
+    .refine((p) => !(p.historical === true && p.from_tx_id !== undefined), "historical debts have no transaction"),
 );
 const debtRepay = command(
   "DEBT_REPAY",
-  z.object({ debt_id: uuid, account_id: uuid, principal: posMoney, effective_at: iso, expected_version: version, interest: nonNegMoney.optional() }).strict(),
+  z
+    .object({
+      debt_id: uuid,
+      account_id: uuid.optional(),
+      principal: posMoney,
+      effective_at: iso,
+      expected_version: version,
+      interest: nonNegMoney.optional(),
+      /** AUTO-03: the money-in / money-out that IS this repayment (reversed and booked again as the repayment). */
+      from_tx_id: uuid.optional(),
+    })
+    .strict()
+    .refine((p) => p.account_id !== undefined || p.from_tx_id !== undefined, "account_id required unless from_tx_id"),
 );
 const debtWriteOff = command(
   "DEBT_WRITE_OFF",
@@ -292,6 +307,9 @@ const txCorrect = command(
     .strict(),
 );
 
+/** Revoke a lost / old device: its session can never be used or re-registered again (migration 026, audit M-02). */
+const deviceRevoke = command("DEVICE_REVOKE", z.object({ device_id: uuid, expected_version: version.optional() }).strict());
+
 const profileUpdate = command(
   "PROFILE_UPDATE",
   z.object({ expected_version: version, display_name: z.string().min(1).max(80).optional(), wizard_step: z.string().max(8).optional() }).strict(),
@@ -325,6 +343,7 @@ export const implementedCommand = z.discriminatedUnion("command_type", [
   txAnnotate,
   txCorrect,
   profileUpdate,
+  deviceRevoke,
 ]);
 export type ImplementedCommand = z.infer<typeof implementedCommand>;
 
