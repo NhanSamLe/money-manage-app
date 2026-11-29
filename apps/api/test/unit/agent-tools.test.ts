@@ -318,8 +318,9 @@ describe("agent turn (HTTP, model faked)", () => {
   });
 
   it("two equally likely recorded payments: one-tap choice (each option is the ready action)", async () => {
-    const a1 = tx(81, "64000", { kind: "UNKNOWN_DEBIT", category_id: null, effective_at: "2026-11-28T11:00:00.000Z" });
-    const a2 = tx(82, "64000", { kind: "UNKNOWN_DEBIT", category_id: null, account_id: U(1), effective_at: "2026-11-28T12:00:00.000Z" });
+    // Relative to now: candidates must be within 12 hours of the turn (existingTxCandidates).
+    const a1 = tx(81, "64000", { kind: "UNKNOWN_DEBIT", category_id: null, effective_at: new Date(Date.now() - 2 * 3_600_000).toISOString() });
+    const a2 = tx(82, "64000", { kind: "UNKNOWN_DEBIT", category_id: null, account_id: U(1), effective_at: new Date(Date.now() - 3_600_000).toISOString() });
     const bill = `${PHOTO_PREFIX}\nHIGHLANDS COFFEE\nPhin sữa đá 1 39.000\nBánh mì que 1 25.000\nTổng cộng 64.000`;
     const { app } = makeApp([{ reply: "", steps: [{ do: "EXPENSE", amount: "64000", account: U(1), category: U(10), note: "Highlands" }] }], { txs: [a1, a2] });
     const data = await agent(app, { text: bill });
