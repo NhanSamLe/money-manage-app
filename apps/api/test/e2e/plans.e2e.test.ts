@@ -120,7 +120,7 @@ describe("event plans", () => {
     const closed = await call("POST", `/v1/plans/events/${id}/close`);
     expect(closed.json.data.state).toBe("DONE");
     expect(closed.json.data.actual.owner).toBe(665_000);
-    expect(closed.json.data.actual.comparison.summary).toMatch(/^Thực tế 665\.000đ/);
+    expect(closed.json.data.actual.comparison.summary).toMatch(/^Thực tế 665.000 ₫/);
 
     // the closed plan teaches the next estimate (actual / estimate ratio)
     const next = await call("POST", "/v1/plans/events/estimate", { title: "Nhậu", kind: "NHAU", date: vnDay(-5), people: ["Nam", "Lan"] });

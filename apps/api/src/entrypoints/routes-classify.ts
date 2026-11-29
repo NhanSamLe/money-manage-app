@@ -21,7 +21,8 @@ import { SupabaseClassifyGateway, type ClassifyCandidate, type ClassifyGateway }
 import { normalizeKey } from "../modules/ai/memory";
 import { SupabaseMemoryGateway, type MemoryGateway } from "../modules/ai/memory-gateway";
 import type { FinanceGateway } from "../modules/ledger/ports";
-import { formatVnd, sendPush } from "../modules/push/onesignal";
+import { sendPush } from "../modules/push/onesignal";
+import { formatSignedVnd } from "../shared/money";
 import { SupabaseRemindersGateway, type RemindersGateway } from "../modules/reminders/gateway";
 import { DomainError } from "../shared/errors";
 
@@ -226,7 +227,7 @@ export function unclearMessage(items: Pick<PendingItem, "kind" | "amount" | "eff
   const first = items[0]!;
   const sign = first.kind === "UNKNOWN_CREDIT" || first.kind === "INCOME" ? "+" : "-";
   const where = first.institution || first.account_name || "tài khoản";
-  const what = `${sign}${formatVnd(Number(first.amount))}đ ở ${where} lúc ${vnParts(new Date(first.effective_at)).hm}`;
+  const what = `${formatSignedVnd(Math.abs(Number(first.amount)), sign)} ở ${where} lúc ${vnParts(new Date(first.effective_at)).hm}`;
   if (items.length === 1) return { title: `Khoản ${what} chưa rõ loại`, body: "Chạm để chọn loại, chỉ một chạm là xong." };
   return { title: `${items.length} khoản chưa rõ loại`, body: `Gần nhất: ${what}. Chạm để chọn nhanh.` };
 }

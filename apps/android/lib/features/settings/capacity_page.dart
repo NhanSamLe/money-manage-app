@@ -8,6 +8,8 @@ import '../../core/network/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/ui/header.dart';
 import '../../core/widgets.dart';
+import '../../core/money/money.dart';
+import '../../core/ui/text_format.dart';
 
 /// Settings → "Dung lượng & chi phí" (migration 022, D-028). Free tiers only: Supabase Free (500 MB database),
 /// Cloudflare R2 free (10 GB pictures); the only paid item is AI (DeepSeek), shown per feature.
@@ -117,23 +119,19 @@ String featureLabel(String f) => _featureNames[f] ?? f;
 
 String bytesLabel(int n) {
   if (n < 1024) return '$n B';
-  if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(0)} KB';
+  if (n < 1024 * 1024) return '${decimalVi(n / 1024, maxFrac: 0)} KB';
   if (n < 1024 * 1024 * 1024) {
-    return '${(n / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return '${decimalVi(n / (1024 * 1024))} MB';
   }
-  return '${(n / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  return '${decimalVi(n / (1024 * 1024 * 1024), maxFrac: 2)} GB';
 }
 
-/// micro-USD → "≈ 1.234đ ($0,05)" at a fixed reference rate (display only).
+/// micro-USD → "≈ 1.234 ₫ ($0,05)" at a fixed reference rate (display only).
 String aiCostLabel(int micro) {
   const vndPerUsd = 26000;
   final usd = micro / 1e6;
   final vnd = (usd * vndPerUsd).round();
-  final v = vnd.toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => '.',
-  );
-  return '≈ $vđ (\$${usd.toStringAsFixed(usd < 0.1 ? 3 : 2)})';
+  return '≈ ${formatVnd(vnd)} (\$${decimalVi(usd, maxFrac: usd < 0.1 ? 3 : 2)})';
 }
 
 class CapacityPage extends ConsumerStatefulWidget {
@@ -248,7 +246,7 @@ class _CapacityPageState extends ConsumerState<CapacityPage> {
               const SizedBox(width: 10),
               Expanded(child: title('Dữ liệu (miễn phí 500 MB)')),
               Text(
-                '${c.pct.toStringAsFixed(c.pct < 10 ? 1 : 0)}%',
+                percentVi(c.pct, maxFrac: c.pct < 10 ? 1 : 0),
                 style: TextStyle(fontWeight: FontWeight.w800, color: pal.ink),
               ),
             ],
@@ -257,7 +255,10 @@ class _CapacityPageState extends ConsumerState<CapacityPage> {
           bar(dbFrac),
           const SizedBox(height: 8),
           muted(
-            '${bytesLabel(c.dbBytes)} / ${bytesLabel(c.dbLimit)} · ${c.txCount} giao dịch',
+            facts([
+              '${bytesLabel(c.dbBytes)} / ${bytesLabel(c.dbLimit)}',
+              '${c.txCount} giao dịch',
+            ]),
           ),
           const SizedBox(height: 6),
           Text(
@@ -277,7 +278,7 @@ class _CapacityPageState extends ConsumerState<CapacityPage> {
           const SizedBox(height: 10),
           bar(r2Frac),
           const SizedBox(height: 8),
-          muted('${bytesLabel(c.r2Bytes)} · ${c.attachments} ảnh'),
+          muted(facts([bytesLabel(c.r2Bytes), '${c.attachments} ảnh'])),
         ]),
         card([
           Row(
@@ -298,7 +299,10 @@ class _CapacityPageState extends ConsumerState<CapacityPage> {
             ),
           ),
           muted(
-            '${c.aiCalls} lượt gọi${avg != null ? ' · trung bình ${aiCostLabel(avg)}/tháng' : ''}',
+            facts([
+              '${c.aiCalls} lượt gọi',
+              if (avg != null) 'Trung bình ${aiCostLabel(avg)}/tháng',
+            ]),
           ),
           if (c.aiByFeature.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -314,7 +318,8 @@ class _CapacityPageState extends ConsumerState<CapacityPage> {
                       ),
                     ),
                     Text(
-                      '${f.calls} lượt · ${aiCostLabel(f.micro)}',
+                      facts(['${f.calls} lượt', aiCostLabel(f.micro)]),
+                      textAlign: TextAlign.end,
                       style: TextStyle(color: pal.muted, fontSize: 12.5),
                     ),
                   ],

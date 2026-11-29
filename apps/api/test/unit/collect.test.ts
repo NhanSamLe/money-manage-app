@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Config } from "../../src/bootstrap/config";
+import { formatVnd } from "../../src/shared/money";
 import {
-  formatVnd,
   incomeProposalAmount,
   isIncomeTrigger,
   isQuiet,
@@ -68,8 +68,8 @@ const plan = (over: Partial<GoalPlan> = {}): GoalPlan => ({
 
 describe("formatting and clocks", () => {
   it("formats VND like the app", () => {
-    expect(formatVnd(535000)).toBe("535.000đ");
-    expect(formatVnd("1600000")).toBe("1.600.000đ");
+    expect(formatVnd(535000)).toBe("535.000 ₫");
+    expect(formatVnd("1600000")).toBe("1.600.000 ₫");
   });
   it("quiet hours are 23:00–06:59 Vietnam time; reminders only 08:00–20:59", () => {
     expect(isQuiet(DAY)).toBe(false);
@@ -92,7 +92,7 @@ describe("reminder messages", () => {
   it("first nudge is warm, names the thing and the memo code", () => {
     const m = reminderMessage(info());
     expect(m.tone).toBe("first");
-    expect(m.text).toBe('Hi Nam, mình gửi bạn tiền nhà 535.000đ nhé. Bạn chuyển giúp mình qua mã QR này (nội dung "MOMA 8F3A2B") là được nha. Cảm ơn bạn nhiều!');
+    expect(m.text).toBe('Hi Nam, mình gửi bạn tiền nhà 535.000 ₫ nhé. Bạn chuyển giúp mình qua mã QR này (nội dung "MOMA 8F3A2B") là được nha. Cảm ơn bạn nhiều!');
   });
   it("grows firmer with reminders / lateness but stays polite", () => {
     expect(toneFor({ remind_count: 1, overdue_days: 0 })).toBe("second");
@@ -105,14 +105,14 @@ describe("reminder messages", () => {
     expect(firm.text).toContain("Cảm ơn bạn");
   });
   it("without a short note it says 'khoản tiền'", () => {
-    expect(reminderMessage(info({ note: null })).text).toContain("khoản tiền 535.000đ");
-    expect(reminderMessage(info({ note: "ăn lẩu" })).text).toContain("khoản ăn lẩu 535.000đ");
+    expect(reminderMessage(info({ note: null })).text).toContain("khoản tiền 535.000 ₫");
+    expect(reminderMessage(info({ note: "ăn lẩu" })).text).toContain("khoản ăn lẩu 535.000 ₫");
   });
   it("push texts batch several people", () => {
-    expect(remindDuePush([{ alias: "Nam", remaining: 535000 }]).title).toBe("Nhắc Nam trả 535.000đ?");
-    expect(remindDuePush([{ alias: "Nam", remaining: 535000 }, { alias: "Lan", remaining: 200000 }]).body).toContain("Nam 535.000đ, Lan 200.000đ");
-    expect(settledPush([{ alias: "Nam", amount: 535000, note: "tiền nhà", direction: "RECEIVABLE" }]).title).toBe("Nam đã trả 535.000đ · tiền nhà");
-    expect(settledPush([{ alias: "Huy", amount: 300000, note: null, direction: "PAYABLE" }]).title).toBe("Đã trả Huy 300.000đ");
+    expect(remindDuePush([{ alias: "Nam", remaining: 535000 }]).title).toBe("Nhắc Nam trả 535.000 ₫?");
+    expect(remindDuePush([{ alias: "Nam", remaining: 535000 }, { alias: "Lan", remaining: 200000 }]).body).toContain("Nam 535.000 ₫, Lan 200.000 ₫");
+    expect(settledPush([{ alias: "Nam", amount: 535000, note: "tiền nhà", direction: "RECEIVABLE" }]).title).toBe("Nam đã trả 535.000 ₫ - tiền nhà");
+    expect(settledPush([{ alias: "Huy", amount: 300000, note: null, direction: "PAYABLE" }]).title).toBe("Đã trả Huy 300.000 ₫");
     expect(milestonePush("Laptop", 50, 12_500_000, 25_000_000).title).toBe("🎉 Mục tiêu Laptop đã đạt 50%");
     expect(milestonePush("Laptop", 100, 25_000_000, 25_000_000).title).toBe("🎉 Hoàn thành mục tiêu Laptop!");
   });
@@ -223,7 +223,7 @@ describe("collect hooks", () => {
     const { sent, f } = pushSpy();
     const cog = fakeCog({ tryTx: vi.fn(async () => ({ status: "AUTO" as const, settle_id: "s1", repay_tx_id: "rp1", debt_id: "d1" })) });
     expect(await collectAfterTx({ cfg, gw, cog, pushFetch: f }, OWNER, "tx1", "test", { now: DAY })).toBe("AUTO");
-    expect(sent).toEqual([{ title: "Nam đã trả 535.000đ · tiền nhà", body: expect.stringContaining("không tính là thu nhập"), route: "/tx/rp1" }]);
+    expect(sent).toEqual([{ title: "Nam đã trả 535.000 ₫ - tiền nhà", body: expect.stringContaining("không tính là thu nhập"), route: "/tx/rp1" }]);
 
     sent.length = 0;
     const night = fakeCog({
@@ -235,7 +235,7 @@ describe("collect hooks", () => {
     await runCollectSweep({ cfg, gw, cog: night, pushFetch: f }, NIGHT);
     expect(sent).toEqual([]); // still night
     await runCollectSweep({ cfg, gw, cog: night, pushFetch: f }, DAY);
-    expect(sent).toEqual([{ title: "Đã ghi 2 khoản trả nợ", body: expect.stringContaining("Nam 535.000đ, Lan 200.000đ"), route: "/planning?tab=0" }]);
+    expect(sent).toEqual([{ title: "Đã ghi 2 khoản trả nợ", body: expect.stringContaining("Nam 535.000 ₫, Lan 200.000 ₫"), route: "/planning?tab=0" }]);
     await runCollectSweep({ cfg, gw, cog: night, pushFetch: f }, DAY);
     expect(sent).toHaveLength(1); // claimed once
     vi.unstubAllGlobals();
@@ -248,7 +248,7 @@ describe("collect hooks", () => {
     });
     expect(await collectAfterTx({ cfg, gw, cog, pushFetch: f }, OWNER, "t", "test", { now: DAY })).toBe("GOAL");
     expect(cog.propose).toHaveBeenCalledWith(OWNER, { goal_id: "g1", account_id: "a1", amount: "2100000", reason: "INCOME", period: "t", source_tx: "t" });
-    expect(sent).toEqual([{ title: "Lương về 15.000.000đ 🎉", body: "Trích 2.100.000đ vào mục tiêu Laptop? Chạm để trích ngay.", route: "/planning?tab=1" }]);
+    expect(sent).toEqual([{ title: "Lương về 15.000.000 ₫ 🎉", body: "Trích 2.100.000 ₫ vào mục tiêu Laptop? Chạm để trích ngay.", route: "/planning?tab=1" }]);
     vi.unstubAllGlobals();
   });
 
@@ -263,7 +263,7 @@ describe("collect hooks", () => {
     await runCollectSweep({ cfg, gw, cog, pushFetch: f }, new Date("2026-11-20T00:30:00Z")); // 07:30
     expect(sent).toEqual([]);
     await runCollectSweep({ cfg, gw, cog, pushFetch: f }, DAY);
-    expect(sent.map((s) => s.title)).toEqual(["Nhắc nợ 2 người?", "Sắp đến hạn trả Huy 300.000đ"]);
+    expect(sent.map((s) => s.title)).toEqual(["Nhắc nợ 2 người?", "Sắp đến hạn trả Huy 300.000 ₫"]);
     expect(sent[1]!.route).toBe("/debts/remind/d3");
     await runCollectSweep({ cfg, gw, cog, pushFetch: f }, DAY);
     expect(sent).toHaveLength(2);

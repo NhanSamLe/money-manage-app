@@ -13,6 +13,7 @@ import '../../core/providers.dart';
 import '../../core/sheets.dart';
 import '../../core/widgets.dart';
 import 'budget_plan.dart';
+import '../../core/ui/text_format.dart';
 
 /// Opens the "Ngân sách đề xuất" sheet (one tap "Áp dụng", each limit adjustable with a slider).
 Future<void> showBudgetProposals(BuildContext context, ProposalSet set) =>
@@ -247,7 +248,7 @@ class _ProposalRow extends StatelessWidget {
             min: lo.toDouble(),
             max: hi.toDouble(),
             divisions: divisions,
-            label: shortMoney(value),
+            label: formatVnd(value),
             onChanged: (v) => onChanged((v / _step).round() * _step),
           ),
         ],
@@ -370,8 +371,10 @@ class _PaceRow extends StatelessWidget {
         : (item.spent / item.limit).clamp(0.0, 1.0).toDouble();
     final hint = switch (item.status) {
       'over' => 'Đã vượt ${money(item.spent - item.limit)}',
-      'fast' =>
-        'Nhanh hơn ${item.aheadPct}% · mỗi ngày nên ~${money(item.dailyAllowance)}',
+      'fast' => facts([
+        'Nhanh hơn ${item.aheadPct}%',
+        'Mỗi ngày nên ~${money(item.dailyAllowance)}',
+      ]),
       _ => 'Mỗi ngày ~${money(item.dailyAllowance)}',
     };
     return Padding(

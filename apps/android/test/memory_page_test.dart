@@ -134,8 +134,8 @@ void main() {
     expect(find.text('Ghi chú của bạn'), findsOneWidget);
     expect(find.text('Người quen'), findsNothing);
     expect(find.text('"nc đậu" nghĩa là "nước đậu"'), findsOneWidget);
-    expect(find.text('62% · Học từ cách bạn nói'), findsOneWidget);
-    expect(find.text('80% · Học từ lần bạn sửa'), findsOneWidget);
+    expect(find.text('62% - Học từ cách bạn nói'), findsOneWidget);
+    expect(find.text('80% - Học từ lần bạn sửa'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(4));
   });
 

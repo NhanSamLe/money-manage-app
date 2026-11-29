@@ -1,3 +1,4 @@
+import { formatVnd } from "../../shared/money";
 import { fold } from "./parse";
 import {
   GENERATED,
@@ -141,7 +142,7 @@ export interface AgendaInputs {
 
 const vnDate = (iso: string) => new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 10);
 const isBirthday = (t: string) => /sinh nhat|birthday/.test(fold(t));
-const money = (n: string) => `${Number(n).toLocaleString("vi-VN").replace(/,/g, ".")} ₫`;
+
 
 function categoryOf(e: { kind: string; source: string; title: string }): AgendaCategory {
   if (isBirthday(e.title)) return "BIRTHDAY";
@@ -190,12 +191,12 @@ export function buildAgenda(from: string, to: string, inp: AgendaInputs): Agenda
   }
   for (const x of inp.debts) {
     if (x.due_date < from || x.due_date > to) continue;
-    const t = x.direction === "RECEIVABLE" ? `${x.who} hẹn trả ${money(x.principal)}` : `Hạn trả ${x.who} ${money(x.principal)}`;
+    const t = x.direction === "RECEIVABLE" ? `${x.who} hẹn trả ${formatVnd(x.principal)}` : `Hạn trả ${x.who} ${formatVnd(x.principal)}`;
     items.push({ date: x.due_date, start: null, end: null, title: t, kind: "OTHER", category: "DEBT", important: true, source: "DEBT", ref: x.id, amount: x.principal });
   }
   for (const b of inp.bills) {
     if (b.due_date < from || b.due_date > to) continue;
-    items.push({ date: b.due_date, start: null, end: null, title: `${b.name} ${money(b.amount)}`, kind: "OTHER", category: "BILL", important: true, source: "BILL", ref: b.id, amount: b.amount });
+    items.push({ date: b.due_date, start: null, end: null, title: `${b.name} ${formatVnd(b.amount)}`, kind: "OTHER", category: "BILL", important: true, source: "BILL", ref: b.id, amount: b.amount });
   }
   return items.sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? "").localeCompare(b.start ?? "") || a.title.localeCompare(b.title));
 }

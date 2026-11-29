@@ -153,8 +153,8 @@ class _BalanceGapSheetState extends ConsumerState<BalanceGapSheet> {
           ),
           const SizedBox(height: 12),
           LabeledField(
-            label: 'Ghi chú',
-            hint: 'Không bắt buộc',
+            label: 'Ghi chú (không bắt buộc)',
+            hint: 'Nhập ghi chú',
             controller: _note,
           ),
         ] else if (_action == _GapAction.transfer)

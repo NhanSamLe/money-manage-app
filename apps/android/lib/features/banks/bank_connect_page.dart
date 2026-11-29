@@ -22,6 +22,7 @@ import '../accounts/sync/sync_sources.dart'
         notifySyncStateProvider,
         notifySyncStoreProvider;
 import 'masked_number.dart';
+import '../../core/ui/text_format.dart';
 
 class BankAccountInfo {
   BankAccountInfo(this.j);
@@ -86,7 +87,7 @@ class _BankConnectPageState extends ConsumerState<BankConnectPage> {
         for (final c in candidates)
           ChoiceOption(
             value: c.id,
-            label: c.last4 == null ? c.name : '${c.name} · •••• ${c.last4}',
+            label: c.last4 == null ? c.name : '${c.name} •••• ${c.last4}',
             leading: AccountBadge(
               institution: c.institution,
               kind: c.kind,
@@ -241,7 +242,10 @@ class _BankConnectPageState extends ConsumerState<BankConnectPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Đang offline · số dư ${updatedLabel(net.dataAt)}. Kết nối và đồng bộ cần mạng; MoMa tự làm mới khi có mạng.',
+                            facts([
+                              'Đang offline, số dư ${updatedLabel(net.dataAt)}.',
+                              'Kết nối và đồng bộ cần mạng; MoMa tự làm mới khi có mạng.',
+                            ]),
                             style: TextStyle(
                               color: pal.warnInk,
                               fontSize: 12.5,

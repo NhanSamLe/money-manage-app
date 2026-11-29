@@ -1,9 +1,7 @@
 // Debt collection + self-running goals (migration 019, D-025): pure helpers (no I/O) so the rules are unit-tested.
 
-export function formatVnd(n: number | string): string {
-  const v = Math.round(Number(n) || 0);
-  return `${v.toLocaleString("vi-VN").replace(/,/g, ".")}đ`;
-}
+import { formatVnd } from "../../shared/money";
+import { facts, inline } from "../../shared/text";
 
 /** Vietnam local clock (UTC+7). */
 export function vnParts(now: Date = new Date()): { date: string; month: string; hour: number; day: number; lastDay: number } {
@@ -111,14 +109,14 @@ export interface SettledItem {
 export function settledPush(items: SettledItem[]): PushText {
   if (items.length === 1) {
     const s = items[0]!;
-    const forWhat = s.note && s.note.trim().length <= 40 ? ` · ${s.note.trim()}` : "";
+    const forWhat = s.note && s.note.trim().length <= 40 ? s.note.trim() : null;
     return s.direction === "RECEIVABLE"
-      ? { title: `${s.alias} đã trả ${formatVnd(s.amount)}${forWhat}`, body: "Đã ghi vào khoản nợ, không tính là thu nhập. Chạm để xem hoặc hoàn tác." }
-      : { title: `Đã trả ${s.alias} ${formatVnd(s.amount)}${forWhat}`, body: "Đã gạch vào khoản bạn nợ, không tính là chi tiêu. Chạm để xem hoặc hoàn tác." };
+      ? { title: inline([`${s.alias} đã trả ${formatVnd(s.amount)}`, forWhat]), body: "Đã ghi vào khoản nợ, không tính là thu nhập. Chạm để xem hoặc hoàn tác." }
+      : { title: inline([`Đã trả ${s.alias} ${formatVnd(s.amount)}`, forWhat]), body: "Đã gạch vào khoản bạn nợ, không tính là chi tiêu. Chạm để xem hoặc hoàn tác." };
   }
   return {
     title: `Đã ghi ${items.length} khoản trả nợ`,
-    body: `${items.map((s) => `${s.alias} ${formatVnd(s.amount)}`).join(", ")} · Chạm để xem hoặc hoàn tác.`,
+    body: facts([items.map((s) => `${s.alias} ${formatVnd(s.amount)}`).join(", "), "Chạm để xem hoặc hoàn tác."]),
   };
 }
 
@@ -135,16 +133,16 @@ export function remindDuePush(items: { alias: string; remaining: number }[]): Pu
   }
   return {
     title: `Nhắc nợ ${items.length} người?`,
-    body: `${items.map((s) => `${s.alias} ${formatVnd(s.remaining)}`).join(", ")} · Tin nhắn và mã QR đã soạn sẵn.`,
+    body: facts([items.map((s) => `${s.alias} ${formatVnd(s.remaining)}`).join(", "), "Tin nhắn và mã QR đã soạn sẵn."]),
   };
 }
 
 export function payableDuePush(items: { alias: string; remaining: number; due_date: string | null }[]): PushText {
   if (items.length === 1) {
     const s = items[0]!;
-    return { title: `Sắp đến hạn trả ${s.alias} ${formatVnd(s.remaining)}`, body: `${s.due_date ? `Hạn ${shortDate(s.due_date)} · ` : ""}Chạm để trả ngay.` };
+    return { title: `Sắp đến hạn trả ${s.alias} ${formatVnd(s.remaining)}`, body: facts([s.due_date ? `Hạn ${shortDate(s.due_date)}` : null, "Chạm để trả ngay."]) };
   }
-  return { title: `${items.length} khoản sắp đến hạn trả`, body: `${items.map((s) => `${s.alias} ${formatVnd(s.remaining)}`).join(", ")} · Chạm để trả ngay.` };
+  return { title: `${items.length} khoản sắp đến hạn trả`, body: facts([items.map((s) => `${s.alias} ${formatVnd(s.remaining)}`).join(", "), "Chạm để trả ngay."]) };
 }
 
 // ---------------------------------------------------------------- goals

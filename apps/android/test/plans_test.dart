@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:moma/core/money/money.dart';
 import 'package:moma/app/theme/moma_theme.dart';
 import 'package:moma/core/providers.dart';
 import 'package:moma/features/plans/plan_pages.dart';
@@ -18,11 +19,11 @@ Map<String, dynamic> _estimate({int owner = 450000, int total = 1300000}) => {
   'breakdown': [
     {'key': 'food', 'label': 'Đồ ăn', 'amount': 550000},
     {'key': 'drinks', 'label': 'Bia, nước', 'amount': 450000},
-    {'key': 'rides', 'label': 'Grab đi-về ~2×70k', 'amount': 160000},
+    {'key': 'rides', 'label': 'Grab đi-về ~2×70.000 ₫', 'amount': 160000},
     {'key': 'misc', 'label': 'Phát sinh', 'amount': 140000},
   ],
   'assumptions': ['Chia đều 4 người (bạn tự trả Grab của mình).'],
-  'summary': 'Dự kiến ~1.300.000đ (bạn trả ~450.000đ sau khi chia)',
+  'summary': 'Dự kiến ~1.300.000 ₫ (bạn trả ~450.000 ₫ sau khi chia)',
   'basis': {'samples': 3},
 };
 
@@ -55,7 +56,7 @@ final _actual = {
   'owner': 461000,
   'buckets': {'food': 300000, 'rides': 161000, 'other': 0},
   'count': 3,
-  'comparison': {'summary': 'Thực tế 461.000đ, đúng dự toán (+2%).', 'pct': 2},
+  'comparison': {'summary': 'Thực tế 461.000 ₫, đúng dự toán (+2%).', 'pct': 2},
 };
 
 class _PlansApi extends FakeApi {
@@ -141,10 +142,10 @@ void main() {
       expect(projectLocal(p, broke).reachable, isFalse);
     });
 
-    test('short amounts', () {
-      expect(shortVnd(2500000000), '2,5 tỷ');
-      expect(shortVnd(1200000), '1,2tr');
-      expect(shortVnd(850000), '850k');
+    test('amounts are never abbreviated', () {
+      expect(formatVnd(2500000000), '2.500.000.000 ₫');
+      expect(formatVnd(1200000.4), '1.200.000 ₫');
+      expect(formatVnd(850000), '850.000 ₫');
     });
   });
 
@@ -162,7 +163,7 @@ void main() {
           'buckets': {'food': 0, 'rides': 70000, 'other': 0},
           'count': 1,
         },
-        'comparison': {'summary': 'Thực tế 70.000đ', 'pct': -84},
+        'comparison': {'summary': 'Thực tế 70.000 ₫', 'pct': -84},
       },
     });
     expect(live.actual!.rides, 70000);
@@ -214,15 +215,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sắp tới'), findsOneWidget);
     expect(find.text('Dự toán & thực tế'), findsOneWidget);
-    expect(find.text('~450k'), findsNWidgets(2));
-    expect(find.text('Thực tế 461k'), findsOneWidget);
+    expect(find.text('~450.000 ₫'), findsNWidgets(2));
+    expect(find.text('Thực tế 461.000 ₫'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Mua căn hộ'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('~T3/2035'), findsOneWidget);
-    expect(find.textContaining('tích lũy ~8tr/tháng'), findsOneWidget);
+    expect(find.textContaining('tích lũy ~8.000.000 ₫/tháng'), findsOneWidget);
   });
 
   testWidgets('event page: plan vs actual card and the estimate breakdown', (
@@ -248,9 +249,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Thực tế vs Dự toán'), findsOneWidget);
-    expect(find.text('Thực tế 461.000đ, đúng dự toán (+2%).'), findsOneWidget);
+    expect(find.text('Thực tế 461.000 ₫, đúng dự toán (+2%).'), findsOneWidget);
     expect(find.text('Đồ ăn'), findsOneWidget);
-    expect(find.text('Grab đi-về ~2×70k'), findsOneWidget);
+    expect(find.text('Grab đi-về ~2×70.000 ₫'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Cập nhật thực tế'),
       200,
@@ -343,7 +344,7 @@ void main() {
       expect(api.posts.first.$1, '/plans/events/estimate');
       expect((api.posts.first.$2 as Map)['title'], 'Nhậu với nhóm Nam');
       expect(find.text('Phần của bạn (dự kiến)'), findsOneWidget);
-      expect(find.textContaining('450.000'), findsOneWidget);
+      expect(find.text('~450.000 ₫'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Lưu kế hoạch'),
         200,

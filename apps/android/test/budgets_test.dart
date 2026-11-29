@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:moma/core/money/money.dart';
 import 'package:moma/app/theme/moma_theme.dart';
 import 'package:moma/core/network/api_client.dart';
 import 'package:moma/core/outbox.dart';
@@ -26,7 +27,7 @@ Map<String, dynamic> _proposals() => {
       'monthly_avg': 3100000,
       'current_limit': null,
       'reason': 'new',
-      'note': 'Trung bình khoảng 3.100.000đ/tháng · dựa trên 60 ngày gần nhất',
+      'note': 'Trung bình khoảng 3.100.000 ₫/tháng, dựa trên 60 ngày gần nhất',
     },
     {
       'category_id': _move,
@@ -46,7 +47,7 @@ Map<String, dynamic> _proposals() => {
     'monthly_avg': 4650000,
     'current_limit': null,
     'reason': 'new',
-    'note': 'Gồm 550.000đ chi cố định hằng tháng',
+    'note': 'Gồm 550.000 ₫ chi cố định hằng tháng',
   },
 };
 
@@ -107,7 +108,7 @@ class _BudgetApi extends FakeApi {
       };
     }
     if (path == '/ai/routine/record') {
-      return {'message': 'Đã ghi Bánh mì 20.000đ'};
+      return {'message': 'Đã ghi Bánh mì 20.000 ₫'};
     }
     return const {};
   }
@@ -139,8 +140,8 @@ void main() {
     expect(s.all, hasLength(3));
     expect(s.hasChanges, isTrue);
     expect(s.items[1].isChange, isFalse);
-    expect(shortMoney(3300000), '3,3tr');
-    expect(shortMoney(120000), '120k');
+    expect(formatVnd(3300000), '3.300.000 ₫');
+    expect(formatVnd(120000), '120.000 ₫');
   });
 
   testWidgets(
@@ -226,7 +227,7 @@ void main() {
         until: routineSlotEnd('breakfast', now).millisecondsSinceEpoch,
         now: now,
       );
-      expect(r!.options.single.chip, 'Bánh mì 20k');
+      expect(r!.options.single.chip, 'Bánh mì 20.000 ₫');
       expect(
         await storedQuickRoutine(
           slot: 'breakfast',
@@ -260,7 +261,7 @@ void main() {
         slot: 'breakfast',
         option: o,
       );
-      expect(msg, 'Đã ghi Bánh mì 20.000đ');
+      expect(msg, 'Đã ghi Bánh mì 20.000 ₫');
       expect(online.posts.single.$1, '/ai/routine/record');
       expect(store.saved, isEmpty);
 

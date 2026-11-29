@@ -59,25 +59,25 @@ class _WidgetSettingsPageState extends ConsumerState<WidgetSettingsPage> {
       'quick',
       Symbols.bolt_rounded,
       'Thao tác nhanh',
-      'Ghi chi, ghi thu, QR, Trợ lý AI · 2x1 đến 4x2',
+      'Ghi chi, ghi thu, QR, Trợ lý AI\nKích thước 2x1 đến 4x2',
     ),
     (
       'spend',
       Symbols.donut_large_rounded,
       'Chi tiêu hôm nay',
-      'Hôm nay, tháng này, ngân sách · 2x1 đến 4x2',
+      'Hôm nay, tháng này, ngân sách\nKích thước 2x1 đến 4x2',
     ),
     (
       'qr',
       Symbols.qr_code_2_rounded,
       'QR nhận tiền',
-      'Mã VietQR của tài khoản đã liên kết · 2x1 đến 4x2',
+      'Mã VietQR của tài khoản đã liên kết\nKích thước 2x1 đến 4x2',
     ),
     (
       'ai',
       Symbols.auto_awesome_rounded,
       'Trợ lý tài chính',
-      'Thanh hỏi nhanh Trợ lý AI · 2x1 đến 4x1',
+      'Thanh hỏi nhanh Trợ lý AI\nKích thước 2x1 đến 4x1',
     ),
   ];
 
@@ -199,7 +199,7 @@ class _WidgetSettingsPageState extends ConsumerState<WidgetSettingsPage> {
                 secondary: const Icon(Symbols.notifications_active_rounded),
                 title: const Text('Thanh ghi nhanh trên thông báo'),
                 subtitle: const Text(
-                  'Ghi chi, Ghi thu, Nhận tiền và món quen (vd Bánh mì 20k) ngay trên thanh thông báo, '
+                  'Ghi chi, Ghi thu, Nhận tiền và món quen (Bánh mì 20.000 ₫) ngay trên thanh thông báo, '
                   'kèm số còn tiêu được hôm nay. Màn hình khóa không hiện số tiền.',
                 ),
                 value: _quickBar ?? false,

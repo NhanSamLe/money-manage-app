@@ -134,10 +134,10 @@ void main() {
       await tester.tap(find.text('Kết nối với MoMa'));
       await tester.pumpAndSettle();
       expect(find.text('Gắn vào tài khoản đã có'), findsOneWidget);
-      expect(find.text('Vietcombank · •••• 6096'), findsOneWidget);
+      expect(find.text('Vietcombank •••• 6096'), findsOneWidget);
       expect(find.text('Tạo tài khoản mới'), findsOneWidget);
       expect(find.textContaining('Tiền mặt'), findsNothing); // not a candidate
-      await tester.tap(find.text('Vietcombank · •••• 6096'));
+      await tester.tap(find.text('Vietcombank •••• 6096'));
       await tester.pumpAndSettle();
       expect(api.bodies.single, {
         'external_id': 'ext-vcb',

@@ -2,6 +2,9 @@
 // Pure functions: the owner's own history in (money-out rows with their own share after splits, past event plans with
 // actuals), an estimate out (low / likely / high, breakdown, the owner's expected share, stated assumptions).
 
+
+import { formatVnd } from "../../shared/money";
+
 export type EventKind = "NHAU" | "AN_UONG" | "CAFE" | "TIEC" | "SINH_NHAT" | "DU_LICH" | "KHAC";
 export const EVENT_KINDS: EventKind[] = ["NHAU", "AN_UONG", "CAFE", "TIEC", "SINH_NHAT", "DU_LICH", "KHAC"];
 export type Transport = "GRAB" | "OWN" | "NONE";
@@ -148,23 +151,12 @@ export function quantile(xs: number[], q: number): number {
   const hi = Math.ceil(pos);
   return s[lo]! + (s[hi]! - s[lo]!) * (pos - lo);
 }
-/** Rounds to a "người thật" amount: 10k steps, 50k steps above 2tr. */
+/** Rounds to a "người thật" amount: steps of 10.000 ₫, 50.000 ₫ from 2.000.000 ₫. */
 export function roundVnd(n: number): number {
   if (!Number.isFinite(n) || n <= 0) return 0;
   const step = n >= 2_000_000 ? 50_000 : 10_000;
   return Math.max(step, Math.round(n / step) * step);
 }
-/** "850.000đ" / "1,2tr" style. */
-export function vnd(n: number): string {
-  return `${Math.round(n).toLocaleString("vi-VN").replace(/,/g, ".")}đ`;
-}
-export function shortVnd(n: number): string {
-  if (n >= 1_000_000_000) return `${trim(n / 1_000_000_000)} tỷ`;
-  if (n >= 1_000_000) return `${trim(n / 1_000_000)}tr`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
-  return `${Math.round(n)}đ`;
-}
-const trim = (x: number) => (Math.round(x * 10) / 10).toString().replace(".", ",");
 
 /** Hour of an ISO time in Vietnam. */
 export function vnHour(iso: string): number {
@@ -250,8 +242,8 @@ export function estimateEvent(input: EstimateInput, rows: SpendRow[], past: Past
   const prior = PRIOR_PER_HEAD[kind];
   const w = samples.length / (samples.length + 2);
   let perHead = samples.length ? w * median(samples) + (1 - w) * prior : prior;
-  if (!samples.length) assumptions.push(`Chưa có lịch sử tương tự: lấy mức phổ biến ~${shortVnd(prior)}/người${kind === "DU_LICH" ? "/ngày" : ""}.`);
-  else assumptions.push(`Dựa trên ${samples.length} lần tương tự của bạn (~${shortVnd(median(samples))}/người).`);
+  if (!samples.length) assumptions.push(`Chưa có lịch sử tương tự: lấy mức phổ biến ~${formatVnd(prior)}/người${kind === "DU_LICH" ? "/ngày" : ""}.`);
+  else assumptions.push(`Dựa trên ${samples.length} lần tương tự của bạn (~${formatVnd(median(samples))}/người).`);
 
   const items: EstimateItem[] = [];
   const add = (key: EstimateItem["key"], label: string, amount: number) => {
@@ -274,9 +266,9 @@ export function estimateEvent(input: EstimateInput, rows: SpendRow[], past: Past
       add("venue", "Địa điểm, trang trí", Math.max(1_000_000, 50_000 * headcount));
       if (has(title, ["tot nghiep", "ky yeu", "chup", "anh", "photo"])) {
         add("photo", "Chụp ảnh", 1_500_000);
-        assumptions.push("Có thuê chụp ảnh (~1,5tr).");
+        assumptions.push("Có thuê chụp ảnh (~1.500.000 ₫).");
       }
-      assumptions.push(`Bạn là người tổ chức nên trả toàn bộ; địa điểm/trang trí tối thiểu 1tr.`);
+      assumptions.push(`Bạn là người tổ chức nên trả toàn bộ; địa điểm/trang trí tối thiểu 1.000.000 ₫.`);
       break;
     }
     case "SINH_NHAT":
@@ -300,8 +292,8 @@ export function estimateEvent(input: EstimateInput, rows: SpendRow[], past: Past
     const surge = kind !== "DU_LICH" && (endHour >= 22 || endHour < 5);
     const total = each + each * (surge ? NIGHT_SURGE : 1);
     rides = { count: 2, each: roundVnd(each), surge };
-    add("rides", `Grab đi-về ~2×${shortVnd(each)}${surge ? " (về khuya giá cao hơn)" : ""}`, total);
-    if (!rideXs.length) assumptions.push(`Chưa thấy chuyến Grab/Be nào: ước ~${shortVnd(PRIOR_RIDE)}/chuyến.`);
+    add("rides", `Grab đi-về ~2×${formatVnd(each)}${surge ? " (về khuya giá cao hơn)" : ""}`, total);
+    if (!rideXs.length) assumptions.push(`Chưa thấy chuyến Grab/Be nào: ước ~${formatVnd(PRIOR_RIDE)}/chuyến.`);
   } else if (transport === "OWN") {
     assumptions.push("Bạn tự đi xe: không tính tiền Grab.");
   }
@@ -357,11 +349,11 @@ export function estimateEvent(input: EstimateInput, rows: SpendRow[], past: Past
   return est;
 }
 
-/** "Dự kiến ~850.000đ (bạn trả ~350.000đ sau khi chia): đồ ăn 330k, bia nước 270k, Grab đi-về ~2×90k, phát sinh 70k". */
+/** "Dự kiến ~850.000 ₫ (bạn trả ~350.000 ₫ sau khi chia): đồ ăn 330.000 ₫, bia nước 270.000 ₫, Grab đi-về ~2×90.000 ₫". */
 export function estimateSummary(e: Pick<Estimate, "total" | "owner" | "breakdown" | "owner_pays" | "headcount">): string {
-  const parts = e.breakdown.map((i) => `${i.label.charAt(0).toLowerCase()}${i.label.slice(1)} ${shortVnd(i.amount)}`.replace(/^grab/, "Grab"));
-  const share = !e.owner_pays && e.headcount > 1 && e.owner.likely !== e.total.likely ? ` (bạn trả ~${vnd(e.owner.likely)} sau khi chia)` : "";
-  return `Dự kiến ~${vnd(e.total.likely)}${share}: ${parts.join(", ")}`;
+  const parts = e.breakdown.map((i) => `${i.label.charAt(0).toLowerCase()}${i.label.slice(1)} ${formatVnd(i.amount)}`.replace(/^grab/, "Grab"));
+  const share = !e.owner_pays && e.headcount > 1 && e.owner.likely !== e.total.likely ? ` (bạn trả ~${formatVnd(e.owner.likely)} sau khi chia)` : "";
+  return `Dự kiến ~${formatVnd(e.total.likely)}${share}: ${parts.join(", ")}`;
 }
 
 // ---------------------------------------------------------------- plan vs actual
@@ -442,7 +434,7 @@ export function compareActual(est: Pick<Estimate, "owner" | "breakdown" | "owner
       driver = k;
     }
   }
-  const head = `Thực tế ${vnd(a.owner)}`;
+  const head = `Thực tế ${formatVnd(a.owner)}`;
   let summary: string;
   if (!a.count) summary = "Chưa thấy khoản chi nào trong thời gian sự kiện.";
   else if (Math.abs(pct) <= 10) summary = `${head}, đúng dự toán (${pct >= 0 ? "+" : ""}${pct}%).`;

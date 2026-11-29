@@ -2,6 +2,8 @@
 // limits per main category; pacing turns the month's budgets into "còn N ngày, mỗi ngày nên ~X" and a calm push only
 // when spending clearly runs ahead. Amounts are integer VND.
 
+import { formatVnd } from "../../shared/money";
+
 export const ROUND_STEP = 50_000;
 /** Below this monthly average a category gets no budget of its own (noise). */
 export const MIN_MONTHLY = 30_000;
@@ -100,10 +102,6 @@ export function prevMonth(month: string, n = 1): string {
   return d.toISOString().slice(0, 7);
 }
 
-export function vnd(n: number): string {
-  return `${Math.round(n).toLocaleString("vi-VN").replace(/,/g, ".")}đ`;
-}
-
 /** Top-level category of an expense category (budgets of a parent also count its children, like budget_spent). */
 export function mainCategory(id: string, byId: Map<string, CategoryRef>): string {
   let cur = byId.get(id);
@@ -189,10 +187,10 @@ export function proposeBudgets(input: {
       out.chronic.push(key);
       return { proposed: realistic, reason: "realistic", note: `Vượt ngân sách ${overs.length}/${past.length} tháng gần đây, đề xuất mức sát thực tế hơn` };
     }
-    if (!cur) return { proposed: raw, reason: "new", note: `Trung bình khoảng ${vnd(avg)}/tháng` };
+    if (!cur) return { proposed: raw, reason: "new", note: `Trung bình khoảng ${formatVnd(avg)}/tháng` };
     const diff = (raw - cur.limit) / cur.limit;
-    if (diff >= CHANGE_RATIO) return { proposed: raw, reason: "raise", note: `Bạn đang chi nhiều hơn mức ${vnd(cur.limit)}` };
-    if (diff <= -CHANGE_RATIO) return { proposed: raw, reason: "lower", note: `Bạn chi ít hơn mức ${vnd(cur.limit)}, có thể hạ xuống` };
+    if (diff >= CHANGE_RATIO) return { proposed: raw, reason: "raise", note: `Bạn đang chi nhiều hơn mức ${formatVnd(cur.limit)}` };
+    if (diff <= -CHANGE_RATIO) return { proposed: raw, reason: "lower", note: `Bạn chi ít hơn mức ${formatVnd(cur.limit)}, có thể hạ xuống` };
     return { proposed: cur.limit, reason: "keep", note: "Mức hiện tại vẫn hợp lý" };
   };
 
@@ -247,7 +245,7 @@ export function proposeBudgets(input: {
       current_limit: cur?.limit ?? null,
       current_version: cur?.version ?? null,
       reason: d.reason,
-      note: input.recurringMonthly > 0 ? `Gồm ${vnd(roundUpTo(input.recurringMonthly))} chi cố định hằng tháng` : d.note,
+      note: input.recurringMonthly > 0 ? `Gồm ${formatVnd(roundUpTo(input.recurringMonthly))} chi cố định hằng tháng` : d.note,
       excluded_outliers: 0,
     };
   }
@@ -370,7 +368,7 @@ export function pacePush(p: PacingResult, opts: { date: string; minutes: number;
   return {
     key: `pace:${opts.date}`,
     title: `${worst.name} đang chi nhanh hơn dự kiến`,
-    body: `Đã chi ${vnd(worst.spent)}, nhanh hơn kế hoạch ${worst.ahead_pct}%. Còn ${p.days_left} ngày, mỗi ngày nên khoảng ${vnd(worst.daily_allowance)}.`,
+    body: `Đã chi ${formatVnd(worst.spent)}, nhanh hơn kế hoạch ${worst.ahead_pct}%. Còn ${p.days_left} ngày, mỗi ngày nên khoảng ${formatVnd(worst.daily_allowance)}.`,
     data: { type: "budget_pace", category_id: worst.category_id, route: "/planning?tab=2" },
   };
 }
@@ -383,7 +381,7 @@ export function realisticPush(r: ProposalResult, opts: { minutes: number }): Pla
   return {
     key: `budget_fix:${r.month}`,
     title: `${p.name} thường vượt ngân sách`,
-    body: `Mấy tháng gần đây bạn hay chi quá ${vnd(p.current_limit!)}. Đặt mức thực tế ${vnd(p.proposed)} cho tháng này nhé?`,
+    body: `Mấy tháng gần đây bạn hay chi quá ${formatVnd(p.current_limit!)}. Đặt mức thực tế ${formatVnd(p.proposed)} cho tháng này nhé?`,
     data: { type: "budget_proposal", category_id: p.category_id, route: "/planning?tab=2&propose=1" },
   };
 }

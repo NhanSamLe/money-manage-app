@@ -107,7 +107,7 @@ void main() {
       expect(r.owner, 530000);
       expect(
         splitPreviewLine(['Nam', 'Lan'], r.shares, r.owner),
-        'Nam 535.000 · Lan 535.000 · Bạn 530.000',
+        'Nam 535.000 ₫, Lan 535.000 ₫, Bạn 530.000 ₫',
       );
     });
     test('owner not included never over-charges; fixed + percent', () {
@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const Key('rule-preview'))).data,
-        'Nam 535.000 · Lan 535.000 · Bạn 530.000',
+        'Nam 535.000 ₫, Lan 535.000 ₫, Bạn 530.000 ₫',
       );
       // Rounding 10.000 -> 540.000 each, owner 520.000.
       await tester.ensureVisible(find.text('10.000'));
@@ -166,7 +166,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const Key('rule-preview'))).data,
-        'Nam 540.000 · Lan 540.000 · Bạn 520.000',
+        'Nam 540.000 ₫, Lan 540.000 ₫, Bạn 520.000 ₫',
       );
       // Account and category are required: missing -> error, no command.
       await tester.ensureVisible(find.text('Lưu quy tắc'));
@@ -195,7 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chia 1.240.000 ₫?'), findsOneWidget);
     expect(
-      find.text('Nam 415.000 · Hùng 415.000 · Bạn 410.000'),
+      find.text('Nam 415.000 ₫, Hùng 415.000 ₫, Bạn 410.000 ₫'),
       findsOneWidget,
     );
     await tester.tap(find.text('Xác nhận'));
@@ -272,7 +272,7 @@ void main() {
       expect(api.posts.first.path, '/bills/analyze');
       expect(api.posts.first.body['text'], contains('LAU HOI AN'));
       expect(
-        find.text('Đã cập nhật: Ăn uống · Lẩu Hội An · Lẩu, 6 bia'),
+        find.text('Đã cập nhật: Ăn uống - Lẩu Hội An - Lẩu, 6 bia'),
         findsOneWidget,
       );
       expect(find.text('Hoàn tác'), findsOneWidget);
@@ -355,7 +355,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('upload'));
         await tester.pumpAndSettle();
-        expect(find.text('Theo hóa đơn: Ăn uống · Phở 24'), findsOneWidget);
+        expect(find.text('Theo hóa đơn: Ăn uống - Phở 24'), findsOneWidget);
         expect(find.textContaining('Chia 1.240.000'), findsNothing);
         await tester.tap(find.text('Cập nhật'));
         await tester.pumpAndSettle();

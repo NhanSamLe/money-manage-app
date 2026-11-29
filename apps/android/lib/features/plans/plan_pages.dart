@@ -13,6 +13,7 @@ import '../../core/ui/header.dart';
 import '../../core/widgets.dart';
 import 'plans_models.dart';
 import 'plans_view.dart';
+import '../../core/ui/text_format.dart';
 
 /// One event plan: estimate, then "Thực tế vs Dự toán" once money was spent (route /plans/event/:id).
 class EventPlanPage extends ConsumerStatefulWidget {
@@ -104,7 +105,7 @@ class _EventPlanPageState extends ConsumerState<EventPlanPage> {
                       '${p.headcount} người',
                       if (p.people.isNotEmpty) p.people.join(', '),
                       if ((p.place ?? '').isNotEmpty) p.place!,
-                    ].join(' · '),
+                    ].join('\n'),
                     style: TextStyle(color: pal.muted, fontSize: 13),
                   ),
                 ],
@@ -255,7 +256,7 @@ class PlanVsActualCard extends StatelessWidget {
               ])
                 if (v > 0)
                   Text(
-                    '$l ${shortVnd(v)}',
+                    '$l ${formatVnd(v)}',
                     style: TextStyle(color: pal.muted, fontSize: 12.5),
                   ),
               Text(
@@ -377,7 +378,7 @@ class _LifePlanPageState extends ConsumerState<LifePlanPage> {
                     ),
                   ),
                   Text(
-                    'Giá hiện tại ${shortVnd(p.price)}',
+                    'Giá hiện tại ${formatVnd(p.price)}',
                     style: TextStyle(color: pal.muted, fontSize: 13),
                   ),
                 ],
@@ -418,19 +419,19 @@ class _LifePlanPageState extends ConsumerState<LifePlanPage> {
               const SizedBox(height: 12),
               _Line(
                 'Tích lũy mỗi tháng',
-                '~${shortVnd(math.max(0, pr.monthlySaving))}',
+                '~${formatVnd(math.max(0, pr.monthlySaving))}',
               ),
-              _Line('Đang có cho kế hoạch', shortVnd(pr.savedNow)),
+              _Line('Đang có cho kế hoạch', formatVnd(pr.savedNow)),
               _Line(
                 p.downPct < 100
                     ? 'Cần trả trước (${p.downPct.round()}%)'
                     : 'Cần có',
-                shortVnd(pr.neededThen),
+                formatVnd(pr.neededThen),
               ),
               if (pr.loanAmount > 0)
                 _Line(
-                  'Vay ~${shortVnd(pr.loanAmount)}',
-                  'trả ~${shortVnd(pr.monthlyPayment)}/tháng',
+                  'Vay ~${formatVnd(pr.loanAmount)}',
+                  'trả ~${formatVnd(pr.monthlyPayment)}/tháng',
                 ),
               const SizedBox(height: 12),
               SizedBox(
@@ -463,7 +464,7 @@ class _LifePlanPageState extends ConsumerState<LifePlanPage> {
           min: 0,
           max: 10e6,
           divisions: 20,
-          display: (v) => '+${shortVnd(v)}',
+          display: (v) => '+${formatVnd(v)}',
           onChanged: (v) =>
               setState(() => _p = p.copyWith(extraSaving: v.round())),
         ),
@@ -473,7 +474,7 @@ class _LifePlanPageState extends ConsumerState<LifePlanPage> {
           min: 0,
           max: 15,
           divisions: 30,
-          display: (v) => '${v.toStringAsFixed(1)}%',
+          display: (v) => percentVi(v),
           onChanged: (v) => setState(() => _p = p.copyWith(incomeGrowthPct: v)),
         ),
         if (loanKind)
@@ -492,7 +493,7 @@ class _LifePlanPageState extends ConsumerState<LifePlanPage> {
           min: 0,
           max: 12,
           divisions: 24,
-          display: (v) => '${v.toStringAsFixed(1)}%',
+          display: (v) => percentVi(v),
           onChanged: (v) => setState(() => _p = p.copyWith(inflationPct: v)),
         ),
         if (plan.projection?.assumptions.isNotEmpty == true) ...[
@@ -532,9 +533,17 @@ class _Line extends StatelessWidget {
             style: TextStyle(color: context.pal.muted, fontSize: 13.5),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(fontWeight: FontWeight.w700, color: context.pal.ink),
+        const SizedBox(width: 8),
+        // Full amount, never abbreviated: a long value wraps instead.
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: context.pal.ink,
+            ),
+          ),
         ),
       ],
     ),

@@ -12,6 +12,7 @@ import '../../core/ui/labeled_field.dart';
 import '../../core/ui/select_field.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
+import '../../core/ui/text_format.dart';
 
 /// "Trợ lý đã học được gì": the assistant's explicit memory (GET/POST/DELETE /v1/ai/memory). The owner can see
 /// every entry with its confidence, remove what is wrong and add notes, shorthand or preferences by hand.
@@ -277,7 +278,7 @@ class _MemoryTile extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          '$pct% · ${memorySourceLabel(memory.source)}',
+                          inline(['$pct%', memorySourceLabel(memory.source)]),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, color: pal.muted),
@@ -366,7 +367,7 @@ class _AddMemorySheetState extends ConsumerState<_AddMemorySheet> {
             LabeledField(
               key: const ValueKey('memory-key'),
               label: 'Từ viết tắt',
-              hint: 'Ví dụ: nc đậu',
+              hint: 'Nhập từ viết tắt',
               controller: _key,
               required: true,
               maxLength: 40,

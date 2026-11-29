@@ -16,6 +16,7 @@ import '../../core/ui/labeled_field.dart';
 import '../../core/ui/moma_switch.dart';
 import '../../core/widgets.dart';
 import 'plans_models.dart';
+import '../../core/ui/text_format.dart';
 
 IconData eventKindIcon(String kind) => switch (kind) {
   'NHAU' => Symbols.sports_bar_rounded,
@@ -37,11 +38,19 @@ IconData lifeKindIcon(String kind) => switch (kind) {
 };
 
 String _two(int v) => v.toString().padLeft(2, '0');
-const _weekday = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const _weekday = [
+  'Thứ Hai',
+  'Thứ Ba',
+  'Thứ Tư',
+  'Thứ Năm',
+  'Thứ Sáu',
+  'Thứ Bảy',
+  'Chủ Nhật',
+];
 
-/// "T7 05/12 · 19:00".
+/// "Thứ Bảy, 05/12 lúc 19:00".
 String eventWhen(DateTime d) =>
-    '${_weekday[d.weekday - 1]} ${_two(d.day)}/${_two(d.month)} · ${_two(d.hour)}:${_two(d.minute)}';
+    '${_weekday[d.weekday - 1]}, ${_two(d.day)}/${_two(d.month)} lúc ${_two(d.hour)}:${_two(d.minute)}';
 
 /// Tab "Dự toán" in Kế hoạch: upcoming / past event plans with plan vs actual, and the big life plans.
 class PlansView extends ConsumerWidget {
@@ -162,7 +171,7 @@ class PlansView extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SectionTitle(
-                        'Kế hoạch lớn · tích lũy ~${shortVnd(d.baseline.saving < 0 ? 0 : d.baseline.saving)}/tháng',
+                        'Kế hoạch lớn, tích lũy ~${formatVnd(d.baseline.saving < 0 ? 0 : d.baseline.saving)}/tháng',
                       ),
                       for (final p in d.plans) LifePlanCard(plan: p),
                     ],
@@ -228,7 +237,10 @@ class EventPlanCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${eventWhen(plan.startsAt)} · ${plan.headcount} người',
+                      facts([
+                        eventWhen(plan.startsAt),
+                        '${plan.headcount} người',
+                      ]),
                       style: TextStyle(fontSize: 12.5, color: pal.muted),
                     ),
                   ],
@@ -238,7 +250,7 @@ class EventPlanCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '~${shortVnd(plan.estimate.owner.likely)}',
+                    '~${formatVnd(plan.estimate.owner.likely)}',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: pal.ink,
@@ -246,7 +258,7 @@ class EventPlanCard extends StatelessWidget {
                   ),
                   if (a != null)
                     Text(
-                      'Thực tế ${shortVnd(a.owner)}',
+                      'Thực tế ${formatVnd(a.owner)}',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -306,7 +318,11 @@ class LifePlanCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${shortVnd(plan.params.price)}${plan.params.downPct < 100 ? ' · trả trước ${plan.params.downPct.round()}%' : ''}',
+                      facts([
+                        formatVnd(plan.params.price),
+                        if (plan.params.downPct < 100)
+                          'Trả trước ${plan.params.downPct.round()}%',
+                      ]),
                       style: TextStyle(fontSize: 12.5, color: pal.muted),
                     ),
                   ],
@@ -369,8 +385,11 @@ class EstimateCard extends StatelessWidget {
             ),
           ),
           Text(
-            'khoảng ${shortVnd(e.owner.low)} – ${shortVnd(e.owner.high)}'
-            '${split ? ' · cả nhóm ~${shortVnd(e.total.likely)} chia ${e.headcount}' : ''}',
+            facts([
+              'Khoảng ${formatVnd(e.owner.low)} đến ${formatVnd(e.owner.high)}',
+              if (split)
+                'Cả nhóm ~${formatVnd(e.total.likely)} chia ${e.headcount}',
+            ]),
             style: TextStyle(color: pal.muted, fontSize: 12.5),
           ),
           const SizedBox(height: 14),
@@ -389,7 +408,7 @@ class EstimateCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        shortVnd(i.amount),
+                        formatVnd(i.amount),
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: pal.ink,
@@ -547,7 +566,7 @@ class _EventPlanSheetState extends ConsumerState<EventPlanSheet> {
         const SizedBox(height: 12),
         LabeledField(
           label: 'Sự kiện',
-          hint: 'vd Nhậu với nhóm Nam, Tiệc tốt nghiệp',
+          hint: 'Nhập tên sự kiện',
           controller: _title,
           onChanged: (_) => _changed(),
         ),
@@ -731,7 +750,7 @@ class _LifePlanSheetState extends ConsumerState<LifePlanSheet> {
         const SizedBox(height: 12),
         LabeledField(
           label: 'Bạn muốn',
-          hint: 'vd Mua căn hộ, Mua xe, Du lịch Nhật',
+          hint: 'Nhập điều bạn muốn',
           controller: _name,
         ),
         const SizedBox(height: 12),

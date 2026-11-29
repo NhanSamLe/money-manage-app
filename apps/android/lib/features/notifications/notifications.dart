@@ -23,6 +23,7 @@ import '../collect/collect.dart'
         goalProposalsProvider,
         openReminder,
         showCollectSuggestionsSheet;
+import '../../core/ui/text_format.dart';
 import '../splits/split_models.dart' show SplitApplication;
 import '../transfers/duplicates.dart'
     show
@@ -166,7 +167,7 @@ final noticesProvider = Provider.autoDispose<AsyncValue<List<Notice>>>((ref) {
               ? 'Khoản phải thu quá hạn'
               : 'Khoản phải trả quá hạn',
           text:
-              '$person ${d.direction == 'RECEIVABLE' ? 'còn nợ bạn' : 'bạn còn nợ'} ${formatVnd(d.remaining)}${d.dueDate == null ? '' : ', hạn ${d.dueDate}'}. '
+              '$person ${d.direction == 'RECEIVABLE' ? 'còn nợ bạn' : 'bạn còn nợ'} ${formatVnd(d.remaining)}${d.dueDate == null ? '' : ', hạn ${isoDateVi(d.dueDate)}'}. '
               '${d.direction == 'RECEIVABLE' ? 'Chạm để nhắc kèm mã QR.' : 'Chạm để trả ngay.'}',
           route: '/planning?tab=0',
           onOpen: (c) => openReminder(c, d.id),
@@ -213,7 +214,7 @@ final noticesProvider = Provider.autoDispose<AsyncValue<List<Notice>>>((ref) {
             color: const Color(0xFF2F80ED),
             title: 'Đến hạn: ${r.name}',
             text:
-                '${formatVnd(r.amount)} đến hạn ngày ${o.dueDate}. Bấm để xác nhận.',
+                '${formatVnd(r.amount)} đến hạn ngày ${isoDateVi(o.dueDate)}. Bấm để xác nhận.',
             route: '/planning?tab=3',
           ),
         );

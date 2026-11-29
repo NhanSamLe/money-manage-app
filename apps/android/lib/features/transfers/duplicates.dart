@@ -8,6 +8,7 @@ import '../../core/money/money.dart';
 import '../../core/providers.dart';
 import '../../core/widgets.dart';
 import 'transfers_data.dart';
+import '../../core/ui/text_format.dart';
 
 /// One payment seen twice (server: migration 018), e.g. the VCB debit and the MoMo "thanh toán thành công" for the
 /// same purchase, or a notification the app posted again. [keep] stays, [dup] is merged into it.
@@ -58,7 +59,7 @@ String _hm(DateTime t) =>
 String legName(TransferLeg l) =>
     l.accountName.isNotEmpty ? l.accountName : l.institution;
 
-/// "Có thể trùng: VCB -45.000đ và MoMo -45.000đ (12:03)".
+/// "Có thể trùng: VCB -45.000 ₫ và MoMo -45.000 ₫ (12:03)".
 String samePaymentTitle(SamePayment s) {
   final k = s.keep!, d = s.dup!;
   if (s.sameAccount) {
@@ -230,9 +231,7 @@ class DuplicateTile extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '$role · ${legName(l)} · ${_hm(l.effectiveAt)}${l.content.isEmpty ? '' : '\n${l.content}'}',
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              facts([role, legName(l), _hm(l.effectiveAt), l.content]),
               style: TextStyle(fontSize: 12.5, color: pal.muted, height: 1.35),
             ),
           ),
@@ -283,8 +282,8 @@ class DuplicateTile extends StatelessWidget {
   }
 }
 
-/// Transaction detail: "Đã gộp khoản trùng từ MoMo · Tách ra" on the kept transaction, "Đã gộp vào giao dịch ở
-/// VCB · Mở" on the merged-away copy. Nothing while loading, on error or when there was no merge.
+/// Transaction detail: "Đã gộp khoản trùng từ MoMo - Tách ra" on the kept transaction, "Đã gộp vào giao dịch ở
+/// VCB - Mở" on the merged-away copy. Nothing while loading, on error or when there was no merge.
 class DuplicateSection extends ConsumerStatefulWidget {
   const DuplicateSection({super.key, required this.txId});
   final String txId;

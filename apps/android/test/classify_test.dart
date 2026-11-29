@@ -165,7 +165,7 @@ void main() {
   );
 
   testWidgets(
-    'tx detail: unclassified money gets one-tap chips; AI-classified shows "AI đã phân loại · Sửa"',
+    'tx detail: unclassified money gets one-tap chips; AI-classified shows "AI đã phân loại - Sửa"',
     (tester) async {
       final api = _Api();
       final unknown = MomaTx.fromJson({
@@ -230,7 +230,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('AI đã phân loại (theo tên cửa hàng) · Sửa'),
+        find.text('AI đã phân loại (theo tên cửa hàng) - Sửa'),
         findsOneWidget,
       );
       expect(find.text('Khoản chi này là gì?'), findsNothing);

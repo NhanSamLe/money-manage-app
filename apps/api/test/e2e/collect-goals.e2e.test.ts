@@ -107,7 +107,7 @@ describe("debt collection", () => {
     namDebt = d.id;
     const rem = (await call("GET", `/v1/debts/${d.id}/reminder`)).json.data;
     expect(rem.memo).toMatch(/^MOMA [A-Z0-9]{6}$/);
-    expect(rem.message).toContain("535.000đ");
+    expect(rem.message).toContain("535.000 ₫");
     expect(rem.message).toContain(rem.memo);
     expect(rem.tone).toBe("first");
     const before = await balance();
@@ -235,7 +235,7 @@ describe("debt collection", () => {
     const d = await debt("Đỗ Thu Trang", "RECEIVABLE", 150_000, { due_date: dateAgo(1), note: "tiền vé xem phim" });
     const due = (await call("GET", "/v1/debts/reminders")).json.data as any[];
     const r = due.find((x) => x.debt_id === d.id);
-    expect(r.message).toContain("150.000đ");
+    expect(r.message).toContain("150.000 ₫");
     expect(r.message).toContain("tiền vé xem phim");
     expect(r.tone).toBe("second"); // already overdue
     expect((await call("POST", `/v1/debts/${d.id}/reminded`)).json.data.remind_count).toBe(1);

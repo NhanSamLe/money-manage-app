@@ -452,7 +452,7 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
         const SizedBox(height: 12),
         LabeledField(
           label: 'Ngân hàng hoặc ví',
-          hint: 'Ví dụ: Vietcombank, MoMo',
+          hint: 'Nhập tên ngân hàng hoặc ví',
           controller: _institution,
           errorText: _institutionError,
           suffix: IconButton(
@@ -467,8 +467,8 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
         ),
         const SizedBox(height: 12),
         LabeledField(
-          label: '4 số cuối tài khoản',
-          hint: 'Không bắt buộc',
+          label: '4 số cuối tài khoản (không bắt buộc)',
+          hint: 'Nhập 4 số cuối tài khoản',
           controller: _last4,
           keyboardType: TextInputType.number,
           maxLength: 4,

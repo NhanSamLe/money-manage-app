@@ -69,9 +69,9 @@ describe("routine learning", () => {
     expect(missedDaily(HISTORY, yesterday, NOW_MORNING)).toEqual([]);
   });
 
-  it("button text stays short", () => {
-    expect(optionText({ label: "Bánh mì", amount: 20000 })).toBe("Bánh mì 20k");
-    expect(optionText({ label: "Cà phê sữa đá Highlands", amount: 45000 }).length).toBeLessThanOrEqual(22);
+  it("button text uses the full VND format, never abbreviated", () => {
+    expect(optionText({ label: "Bánh mì", amount: 20000 })).toBe("Bánh mì 20.000 ₫");
+    expect(optionText({ label: "Cà phê sữa đá Highlands", amount: 45000 })).toBe("Cà phê sữa đá Highlands 45.000 ₫");
   });
 });
 
@@ -93,8 +93,8 @@ describe("meal push becomes one-tap", () => {
     if (meal.type !== "meal") return;
     const p = await personalizeMealPush(fakeGw(HISTORY), U(900), meal, NOW_MORNING);
     expect(p.title).toBe("Sáng nay bạn ăn gì?");
-    expect(p.body).toContain("Bánh mì 20.000đ");
-    expect(p.buttons.map((b) => b.text)).toEqual(["Bánh mì 20k", "Cà phê sữa 25k", "Hôm nay không"]);
+    expect(p.body).toContain("Bánh mì 20.000 ₫");
+    expect(p.buttons.map((b) => b.text)).toEqual(["Bánh mì 20.000 ₫", "Cà phê sữa 25.000 ₫", "Hôm nay không"]);
     expect(p.buttons[0]!.id).toBe("rt_breakfast_banh-mi");
     expect((p.data.routine as any).options).toHaveLength(2);
   });
@@ -140,7 +140,7 @@ describe("routine endpoints", () => {
 
       const post = () => app.request("/v1/ai/routine/record", { method: "POST", headers, body: JSON.stringify({ slot: "breakfast", keys: ["banh-mi"] }) }, {} as never);
       const r = (await (await post()).json()) as any;
-      expect(r.data.message).toBe("Đã ghi Bánh mì 20.000đ");
+      expect(r.data.message).toBe("Đã ghi Bánh mì 20.000 ₫");
       expect(r.data.recorded[0].undo).toEqual({ ops: [{ op: "REVERSE_TX", tx_id: U(777) }] });
       const cmd = (gw.executeCommand.mock.calls[0] as unknown[])[3] as any;
       expect(cmd.payload).toEqual(expect.objectContaining({ kind: "EXPENSE", account_id: CASH, amount: "20000", category_id: FOOD, note: "Bánh mì", source: "AI" }));

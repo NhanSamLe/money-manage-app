@@ -20,6 +20,8 @@ import '../widgets/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../app/theme/palette.dart';
+import '../../core/money/money.dart';
+import '../../core/ui/text_format.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -120,7 +122,7 @@ class _OutboxBanner extends ConsumerWidget {
           box.syncing ? Symbols.sync_rounded : Symbols.cloud_off_rounded,
           color: box.failed > 0 ? MomaColors.expense : context.pal.warnInk,
         ),
-        title: Text(parts.join(' · ')),
+        title: Text(parts.join('\n')),
         trailing: TextButton(
           onPressed: box.syncing
               ? null
@@ -152,7 +154,11 @@ class _OutboxSheet extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(
-              '${c.type} · ${c.payload['amount'] ?? ''}',
+              inline([
+                c.type,
+                if (num.tryParse('${c.payload['amount']}') case final a?)
+                  formatVnd(a),
+              ]),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(c.error ?? 'Đang chờ mạng'),

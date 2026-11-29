@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:moma/core/money/money.dart';
 import 'package:moma/core/providers.dart';
 import 'package:moma/features/assistant/assistant_page.dart';
 import 'package:moma/features/assistant/routine_chips.dart';
@@ -72,7 +73,7 @@ class _ScriptApi extends FakeApi {
     posts.add((path, b));
     if (path == '/ai/routine/record') {
       return {
-        'message': 'Đã ghi Bánh mì 20.000đ',
+        'message': 'Đã ghi Bánh mì 20.000 ₫',
         'recorded': [
           {
             'tx_id': 'tx-r',
@@ -136,7 +137,7 @@ Future<void> _say(WidgetTester tester, String text) async {
 }
 
 const _choices = {
-  'reply': 'Mình đọc được hóa đơn lẩu 849.000đ.',
+  'reply': 'Mình đọc được hóa đơn lẩu 849.000 ₫.',
   'actions': [
     {
       'id': 's1',
@@ -249,9 +250,9 @@ void main() {
 
       expect(find.text('Chia hóa đơn 849.000 ₫ cho ~3 người?'), findsOneWidget);
       expect(find.textContaining('3 khách'), findsOneWidget);
-      await tester.tap(find.text('Xem các món (2) · chia theo món'));
+      await tester.tap(find.text('Xem các món (2) để chia theo món'));
       await tester.pumpAndSettle();
-      expect(find.text('6 × Bia Tiger · 150000đ'), findsOneWidget);
+      expect(find.text('6 × Bia Tiger - 150.000 ₫'), findsOneWidget);
 
       await tester.tap(find.text('Chia 3 với Nam, Lan'));
       await tester.pumpAndSettle();
@@ -312,16 +313,16 @@ void main() {
       );
       await _open(tester, api);
       expect(find.text('Sáng nay bạn ăn gì?'), findsOneWidget);
-      expect(find.text('Bánh mì 20k'), findsOneWidget);
-      expect(find.text('Cà phê sữa 25k'), findsOneWidget);
-      await tester.tap(find.text('Bánh mì 20k'));
+      expect(find.text('Bánh mì 20.000 ₫'), findsOneWidget);
+      expect(find.text('Cà phê sữa 25.000 ₫'), findsOneWidget);
+      await tester.tap(find.text('Bánh mì 20.000 ₫'));
       await tester.pumpAndSettle();
       expect(api.posts.first.$1, '/ai/routine/record');
       expect(api.posts.first.$2, {
         'slot': 'breakfast',
         'keys': ['banh mi'],
       });
-      expect(find.text('Đã ghi Bánh mì 20.000đ'), findsOneWidget);
+      expect(find.text('Đã ghi Bánh mì 20.000 ₫'), findsOneWidget);
       expect(find.text('Sáng nay bạn ăn gì?'), findsNothing);
       await tester.tap(find.text('Hoàn tác'));
       await tester.pumpAndSettle();
@@ -336,7 +337,7 @@ void main() {
     await _open(tester, _ScriptApi([]));
     expect(find.byType(RoutineChips), findsOneWidget);
     expect(find.textContaining('bạn ăn gì'), findsNothing);
-    expect(shortVnd(20000), '20k');
-    expect(shortVnd(1600000), '1,6tr');
+    expect(formatVnd(20000), '20.000 ₫');
+    expect(formatVnd(1600000), '1.600.000 ₫');
   });
 }

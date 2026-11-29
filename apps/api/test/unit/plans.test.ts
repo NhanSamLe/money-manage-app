@@ -59,7 +59,7 @@ describe("estimate", () => {
     expect(e.owner.likely).toBe(450_000);
     expect(e.owner.low).toBeLessThan(e.owner.likely);
     expect(e.owner.high).toBeGreaterThan(e.owner.likely);
-    expect(e.summary).toContain("Dự kiến ~1.300.000đ (bạn trả ~450.000đ sau khi chia)");
+    expect(e.summary).toContain("Dự kiến ~1.300.000 ₫ (bạn trả ~450.000 ₫ sau khi chia)");
     expect(e.assumptions.join(" ")).toContain("Chưa có lịch sử");
   });
 
@@ -128,7 +128,7 @@ describe("plan vs actual", () => {
     const est = estimateEvent({ title: "Nhậu", starts_at: S, ends_at: E, headcount: 4 }, []);
     const ok = compareActual(est, collectActual(plan, rows));
     expect(ok.pct).toBe(2);
-    expect(ok.summary).toBe("Thực tế 461.000đ, đúng dự toán (+2%).");
+    expect(ok.summary).toBe("Thực tế 461.000 ₫, đúng dự toán (+2%).");
     const over = compareActual(est, { total: 0, owner: 600_000, buckets: { food: 440_000, rides: 160_000, other: 0 }, tx_ids: ["x"], count: 1 });
     expect(over.pct).toBe(33);
     expect(over.driver).toBe("food");
@@ -165,7 +165,7 @@ describe("life plan projection", () => {
     expect(p.reach_month).toBe("2029-03");
     expect(p.loan_amount).toBe(700_000_000);
     expect(p.monthly_payment).toBe(roundVnd(loanPayment(700_000_000, 9, 20)));
-    expect(p.what_if.find((w) => w.label.includes("2tr"))?.reach_month).toBe("2028-09"); // 10tr/month → 22 months
+    expect(p.what_if.find((w) => w.label.includes("2.000.000 ₫"))?.reach_month).toBe("2028-09"); // 10tr/month → 22 months
     expect(p.summary).toContain("~T3/2029");
     expect(p.summary).toContain("T9/2028");
     expect(p.timeline[0]).toEqual({ month: "2026-11", saved: 80_000_000, needed: 300_000_000 });
@@ -332,7 +332,7 @@ describe("plan routes", () => {
     const closed = (await (await app.request(`/v1/plans/events/${id}/close`, { method: "POST", headers }, env)).json()) as any;
     expect(closed.data.state).toBe("DONE");
     expect(closed.data.actual.owner).toBe(300_000);
-    expect(closed.data.actual.comparison.summary).toContain("Thực tế 300.000đ");
+    expect(closed.data.actual.comparison.summary).toContain("Thực tế 300.000 ₫");
 
     expect((await app.request("/v1/plans/events", { method: "POST", headers, body: JSON.stringify({ title: "" }) }, env)).status).toBe(400);
     expect((await app.request("/v1/plans/events/not-a-uuid", { headers }, env)).status).toBe(400);
@@ -371,7 +371,7 @@ describe("plan cron", () => {
     const { sent, pushFetch } = pushes();
     const now = new Date("2026-12-04T13:00:00Z"); // 20:00 VN the day before
     expect((await runPlanSweep({ cfg, gw, pg, pushFetch }, now))!.reminded).toBe(1);
-    expect(sent[0]).toEqual({ title: "Ngày mai: Nhậu với Nam", body: "Dự kiến ~900k (bạn ~350k) · VCB còn 2,1tr, đủ" });
+    expect(sent[0]).toEqual({ title: "Ngày mai: Nhậu với Nam", body: "Dự kiến ~900.000 ₫ (bạn ~350.000 ₫)\nVCB còn 2.100.000 ₫, đủ" });
     expect((await runPlanSweep({ cfg, gw, pg, pushFetch }, new Date("2026-12-04T14:00:00Z")))!.reminded).toBe(0);
   });
 
@@ -391,13 +391,13 @@ describe("plan cron", () => {
     await plan(pg);
     const { sent, pushFetch } = pushes();
     expect((await runPlanSweep({ cfg, gw, pg, pushFetch }, new Date("2026-12-05T14:00:00Z")))!.alerted).toBe(1); // 21:00 VN, 300k ≥ 85 % of 350k
-    expect(sent.at(-1)!.body).toBe("Đã chi 300k/350k dự toán");
+    expect(sent.at(-1)!.body).toBe("Đã chi 300.000 ₫ / 350.000 ₫ dự toán");
     const r = await runPlanSweep({ cfg, gw, pg, pushFetch }, new Date("2026-12-06T01:00:00Z")); // 08:00 VN next day
     expect(r!.closed).toBe(1);
     const p = pg.events.get("66666666-6666-4666-8666-666666666666")!;
     expect(p.state).toBe("DONE");
     expect(p.actual!.owner).toBe(420_000);
-    expect(sent.at(-1)).toEqual({ title: "Thực tế vs Dự toán: Nhậu với Nam", body: "Thực tế 420.000đ, vượt 20% so với dự toán, chủ yếu do ăn uống." });
+    expect(sent.at(-1)).toEqual({ title: "Thực tế vs Dự toán: Nhậu với Nam", body: "Thực tế 420.000 ₫, vượt 20% so với dự toán, chủ yếu do ăn uống." });
   });
 
   it("monthly life-plan line on the 1st from 09:00, once", async () => {
@@ -407,7 +407,7 @@ describe("plan cron", () => {
     const now = new Date("2027-01-01T02:30:00Z"); // 09:30 VN
     expect((await runPlanSweep({ cfg, gw, pg, pushFetch }, now))!.monthly).toBe(true);
     expect(sent[0]!.title).toBe("Tiến độ kế hoạch lớn");
-    expect(sent[0]!.body).toMatch(/^Căn hộ: dự kiến ~T\d+\/20\d\d \(tích lũy ~8tr\/tháng\)$/);
+    expect(sent[0]!.body).toMatch(/^Căn hộ: dự kiến ~T\d+\/20\d\d\nTích lũy ~8\.000\.000 ₫\/tháng$/);
     expect((await runPlanSweep({ cfg, gw, pg, pushFetch }, new Date("2027-01-01T03:00:00Z")))!.monthly).toBe(false);
   });
 });
@@ -424,9 +424,9 @@ describe("assistant enrichment", () => {
       ],
     };
     await enrichPlanActions({ cfg, gw, pg }, OWNER, result, new Date("2026-11-29T03:00:00Z"));
-    expect(result.actions[0]!.lines![0]).toMatch(/^Dự kiến ~[\d.]+đ \(bạn trả ~[\d.]+đ sau khi chia\)/);
+    expect(result.actions[0]!.lines![0]).toMatch(/^Dự kiến ~[\d.]+ ₫ \(bạn trả ~[\d.]+ ₫ sau khi chia\)/);
     expect(result.actions[0]!.lines![1]).toMatch(/^Khoảng /);
-    expect(result.actions[1]!.lines![0]).toContain("Mua xe 600tr");
+    expect(result.actions[1]!.lines![0]).toContain("Mua xe 600.000.000 ₫");
     expect((result.actions[2] as any).data.life[0]).toMatchObject({ name: "Căn hộ" });
     expect((result.actions[2] as any).data.monthly_saving).toBe(8_000_000);
   });

@@ -2,7 +2,9 @@ import type { Context } from "hono";
 import type { BankEvent } from "../modules/bank/sepay";
 import type { ClassifyResult } from "../modules/ai/classify";
 import { DomainError } from "../shared/errors";
-import { bankEventPush, formatVnd, sendPush, type PushMessage } from "../modules/push/onesignal";
+import { bankEventPush, sendPush, type PushMessage } from "../modules/push/onesignal";
+import { formatVnd } from "../shared/money";
+import { inline } from "../shared/text";
 import { classifyAfterIngest, type ClassifyDeps } from "./routes-classify";
 import { collectAfterCommand, collectAfterTx, collectCandidate, type CollectDeps, type CollectPush } from "./routes-collect";
 import { splitAfterTx, splitCandidate, type SplitDeps } from "./routes-splits";
@@ -15,7 +17,7 @@ import { pairableCommand, tgOf, type TransferDeps } from "./routes-transfers";
 //   3. recurring rule + split (an automatic split also waits for the pairing window)
 //   4. classification (bank events here; commands through classifyAfterCommand)
 // and the owner gets at most ONE push for it, sent after the steps, with the final result: "Nam trả nợ 535.000 ₫",
-// "Đã ghi tiền nhà …", "Chuyển giữa tài khoản của bạn", else the plain "Tiền ra -45.000 đ". Every step is best effort.
+// "Đã ghi tiền nhà …", "Chuyển giữa tài khoản của bạn", else the plain "Tiền ra -45.000 ₫". Every step is best effort.
 
 export type ResolverDeps = TransferDeps & CollectDeps & SplitDeps & ClassifyDeps;
 
@@ -60,7 +62,7 @@ export function transferPush(owner: string, ev: Pick<BankEvent, "amount" | "bank
   return {
     ownerId: owner,
     title: "Chuyển giữa tài khoản của bạn",
-    body: `${formatVnd(ev.amount)} ₫ - ${bank}`,
+    body: inline([formatVnd(Math.abs(ev.amount)), bank]),
     data: { type: "bank_tx", amount: String(ev.amount), route: transferTxId ? `/tx/${transferTxId}` : "/home", ...(transferTxId ? { tx_id: transferTxId } : {}) },
     androidGroup: "moma_bank",
   };

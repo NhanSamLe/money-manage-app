@@ -270,7 +270,7 @@ describe("agent turn (HTTP, model faked)", () => {
 
   it("bill photo for a group: no full record yet, asks to split with the learned group pre-selected", async () => {
     const mg = fakeMg([{ id: "m1", kind: "HABIT", key: "chia bill lan nam", value: { names: ["Nam", "Lan"] }, weight: 0.9, hits: 3 } as unknown as MemoryEntry]);
-    const { app } = makeApp([{ reply: "Mình đọc được hóa đơn lẩu 849.000đ.", steps: [{ do: "EXPENSE", amount: "849000", account: U(2), category: U(10), note: "Lẩu Thái Tomyum" }] }], { mg, txs: [] });
+    const { app } = makeApp([{ reply: "Mình đọc được hóa đơn lẩu 849.000 ₫.", steps: [{ do: "EXPENSE", amount: "849000", account: U(2), category: U(10), note: "Lẩu Thái Tomyum" }] }], { mg, txs: [] });
     const data = await agent(app, { text: HOTPOT });
     expect(data.actions).toHaveLength(1);
     const q = data.actions[0];

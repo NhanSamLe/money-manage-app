@@ -380,7 +380,7 @@ void main() {
         dataAt: DateTime.now().copyWith(hour: 8, minute: 15),
       );
       await tester.pump();
-      expect(find.text('Đang offline · cập nhật lúc 08:15'), findsOneWidget);
+      expect(find.text('Đang offline, cập nhật lúc 08:15'), findsOneWidget);
       NetStatus.online();
       await tester.pump();
       expect(find.textContaining('Đang offline'), findsNothing);

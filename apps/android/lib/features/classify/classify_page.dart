@@ -13,6 +13,7 @@ import '../../core/sheets.dart';
 import '../../core/ui/category_style.dart';
 import '../../core/widgets.dart';
 import '../planning/debt_from_tx.dart';
+import '../../core/ui/text_format.dart';
 
 // "Chọn loại nhanh" (D-020): money the classifier could not place with confidence. The system already knows the
 // account, amount, time and description; the owner only picks the category (one tap) and may add a note.
@@ -484,7 +485,7 @@ class _Card extends StatelessWidget {
     final raw = [
       tx.merchant,
       tx.note,
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    ].whereType<String>().where((s) => s.isNotEmpty).join('\n');
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
       decoration: BoxDecoration(
@@ -505,7 +506,7 @@ class _Card extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '$where · ${_when(tx.at)}',
+            facts([where, _when(tx.at)]),
             textAlign: TextAlign.center,
             style: TextStyle(color: pal.muted, fontSize: 13.5),
           ),

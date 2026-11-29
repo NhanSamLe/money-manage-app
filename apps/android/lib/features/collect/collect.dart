@@ -21,6 +21,7 @@ import '../../core/widgets.dart';
 import '../banks/bank_connect_page.dart' show bankAccountsProvider;
 import '../banks/qr_share.dart' show renderReceiveCard, vietQrAccountNumber;
 import '../goals/goal_insights.dart' show goalsBoardProvider;
+import '../../core/ui/text_format.dart';
 
 // Debt collection + self-running goals (API migration 019, D-025): polite reminders with a QR of the exact amount,
 // one-tap confirmation of repayments MoMa recognised, "Trả ngay" for what the owner owes, and goal proposals.
@@ -228,8 +229,8 @@ class GoalProposal {
   final int target;
   String get title => 'Trích ${formatVnd(amount)} vào "$goalName"?';
   String get why => reason == 'MONTH_END'
-      ? 'Tháng này bạn chi ít hơn dự kiến · từ $accountName'
-      : 'Tiền lớn vừa về · từ $accountName';
+      ? 'Tháng này bạn chi ít hơn dự kiến, trích từ $accountName'
+      : 'Tiền lớn vừa về, trích từ $accountName';
 }
 
 final goalProposalsProvider = FutureProvider.autoDispose<List<GoalProposal>>((
@@ -272,7 +273,7 @@ class GoalPlanItem {
   final bool? onTrack;
   final int pct;
 
-  /// "Cần 2.100.000đ/tháng · Dự kiến xong 05/2027 · Đúng tiến độ".
+  /// One fact per line: "Cần 2.100.000 ₫/tháng", "Dự kiến xong 05/2027", "Đúng tiến độ".
   String get line => [
     if (requiredMonthly != null && requiredMonthly! > 0)
       'Cần ${formatVnd(requiredMonthly!)}/tháng',
@@ -280,7 +281,7 @@ class GoalPlanItem {
       'Dự kiến xong ${eta!.month.toString().padLeft(2, '0')}/${eta!.year}',
     if (onTrack == true) 'Đúng tiến độ',
     if (onTrack == false) 'Đang chậm',
-  ].join(' · ');
+  ].join('\n');
 }
 
 final goalPlanProvider = FutureProvider.autoDispose<List<GoalPlanItem>>((
@@ -482,7 +483,7 @@ class _ReminderPanelState extends ConsumerState<ReminderPanel> {
     final stage = switch (r.remindCount) {
       0 =>
         r.overdueDays > 0
-            ? 'Đã quá hạn ${r.overdueDays} ngày · lần nhắc đầu'
+            ? 'Đã quá hạn ${r.overdueDays} ngày\nLần nhắc đầu'
             : 'Lần nhắc đầu',
       1 => 'Nhắc lại lần 2',
       _ => 'Nhắc lại lần ${r.remindCount + 1}',
@@ -695,7 +696,7 @@ class _PayablePanelState extends ConsumerState<_PayablePanel> {
         ),
         if (r.dueDate != null)
           Text(
-            'Hạn ${r.dueDate}',
+            'Hạn ${isoDateVi(r.dueDate)}',
             style: TextStyle(
               color: r.overdueDays > 0 ? MomaColors.expense : pal.muted,
             ),
@@ -704,10 +705,7 @@ class _PayablePanelState extends ConsumerState<_PayablePanel> {
         if (b != null && !_editing) ...[
           _copyRow('Số tài khoản', b.accountNumber),
           _copyRow('Số tiền', '${r.remaining}'),
-          Text(
-            '${b.bank}${b.holder == null ? '' : ' · ${b.holder}'}',
-            style: TextStyle(color: pal.muted),
-          ),
+          Text(facts([b.bank, b.holder]), style: TextStyle(color: pal.muted)),
           if (qr != null) ...[
             const SizedBox(height: 12),
             Center(
@@ -764,7 +762,7 @@ class _PayablePanelState extends ConsumerState<_PayablePanel> {
           const SizedBox(height: 10),
           LabeledField(
             label: 'Tên chủ tài khoản (không bắt buộc)',
-            hint: 'VD: LE VAN HUNG',
+            hint: 'Nhập tên chủ tài khoản',
             controller: _holder,
           ),
           if (_error != null)
@@ -801,7 +799,7 @@ class _PayablePanelState extends ConsumerState<_PayablePanel> {
 
 // ---------------------------------------------------------------- settlements
 
-/// Transaction detail: "Đã ghi là Nam trả nợ 535.000đ · Hoàn tác".
+/// Transaction detail: "Đã ghi là Nam trả nợ 535.000 ₫ - Hoàn tác".
 class TxSettlementSection extends ConsumerWidget {
   const TxSettlementSection({super.key, required this.txId});
   final String txId;
@@ -833,7 +831,14 @@ class TxSettlementSection extends ConsumerWidget {
                   style: TextStyle(fontWeight: FontWeight.w800, color: pal.ink),
                 ),
                 Text(
-                  '${s.receivable ? 'Không tính là thu nhập' : 'Không tính là chi tiêu'}${s.remaining > 0 ? ' · còn nợ ${formatVnd(s.remaining)}' : ' · đã trả đủ'}',
+                  facts([
+                    s.receivable
+                        ? 'Không tính là thu nhập'
+                        : 'Không tính là chi tiêu',
+                    s.remaining > 0
+                        ? 'Còn nợ ${formatVnd(s.remaining)}'
+                        : 'Đã trả đủ',
+                  ]),
                   style: TextStyle(color: pal.muted, fontSize: 13),
                 ),
               ],
@@ -945,9 +950,7 @@ class _SuggestionsSheetState extends ConsumerState<_SuggestionsSheet> {
                       if (s.accountName != null) s.accountName!,
                       if (s.at != null) dateLabel(s.at!),
                       if ((s.moneyNote ?? '').isNotEmpty) s.moneyNote!,
-                    ].join(' · '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    ].join('\n'),
                     style: TextStyle(color: pal.muted, fontSize: 13),
                   ),
                   const SizedBox(height: 8),
@@ -983,7 +986,7 @@ class _SuggestionsSheetState extends ConsumerState<_SuggestionsSheet> {
 
 // ---------------------------------------------------------------- goals
 
-/// "Tiết kiệm" tab: one-tap proposals ("Trích 2.100.000đ vào Laptop?") and each goal's plan.
+/// "Tiết kiệm" tab: one-tap proposals ("Trích 2.100.000 ₫ vào Laptop?") and each goal's plan.
 class GoalAutoSection extends ConsumerStatefulWidget {
   const GoalAutoSection({super.key});
   @override

@@ -1,4 +1,6 @@
 import { DomainError } from "../../shared/errors";
+import { formatVnd } from "../../shared/money";
+import { facts } from "../../shared/text";
 
 // Bill splitting + recurring-rule matching (migration 016, D-022). Pure functions only: the share math used by every
 // path (automatic recurring match, bill photo, the assistant, the app's preview mirrors it), the matcher that decides
@@ -276,27 +278,21 @@ export function sharesForRule(rule: SplitRule, total: number): SplitResult {
 
 // ---------------------------------------------------------------- texts
 
-/** 1600000 -> "1.600.000đ" */
-export function vnd(n: number | string): string {
-  const v = Math.round(Number(n));
-  return `${String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}đ`;
-}
-
 export function sharesLine(shares: { name: string; amount: number | string }[]): string {
-  return shares.map((s) => `${s.name} nợ ${vnd(s.amount)}`).join(", ");
+  return shares.map((s) => `${s.name} nợ ${formatVnd(s.amount)}`).join(", ");
 }
 
 export function appliedPush(name: string, total: number | string, shares: { name: string; amount: number | string }[]) {
   return {
-    title: `Đã ghi ${name} ${vnd(total)}`,
-    body: shares.length ? `${sharesLine(shares)} · Chạm để xem hoặc hoàn tác` : "Đã khớp khoản định kỳ · Chạm để xem hoặc hoàn tác",
+    title: `Đã ghi ${name} ${formatVnd(total)}`,
+    body: facts([shares.length ? sharesLine(shares) : "Đã khớp khoản định kỳ", "Chạm để xem hoặc hoàn tác"]),
   };
 }
 
 export function proposedPush(name: string, total: number | string, shares: { name: string; amount: number | string }[]) {
   return {
-    title: `Có phải ${name}? ${vnd(total)}`,
-    body: shares.length ? `Chia: ${shares.map((s) => `${s.name} ${vnd(s.amount)}`).join(", ")} · Chạm để xác nhận` : "Chạm để xác nhận",
+    title: `Có phải ${name}? ${formatVnd(total)}`,
+    body: facts([shares.length ? `Chia: ${shares.map((s) => `${s.name} ${formatVnd(s.amount)}`).join(", ")}` : null, "Chạm để xác nhận"]),
   };
 }
 

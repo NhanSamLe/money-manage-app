@@ -1,5 +1,5 @@
 import type { ReminderSettings } from "./settings";
-import { formatVnd } from "../push/onesignal";
+import { formatVnd } from "../../shared/money";
 
 // Pure scheduling decisions for the 15-minute cron. No I/O: given the local clock, settings, today's status and the
 // keys already claimed, returns the pushes that are due. The runner claims each key (pf_push_log_claim) before sending,
@@ -177,7 +177,7 @@ export function decidePushes(input: {
           key: k100,
           type: "budget",
           title: `Vượt ngân sách ${name}`,
-          body: `Đã chi ${formatVnd(spent)} đ / ${formatVnd(limit)} đ (${pct}%) trong tháng ${m}/${y}.`,
+          body: `Đã chi ${formatVnd(spent)} / ${formatVnd(limit)} (${pct}%) trong tháng ${m}/${y}.`,
           data: { type: "budget", budget_id: b.id, threshold: 100, route: "/planning?tab=2" },
           alsoClaim: [k80],
         });
@@ -186,7 +186,7 @@ export function decidePushes(input: {
           key: k80,
           type: "budget",
           title: `Sắp hết ngân sách ${name}`,
-          body: `Đã dùng ${pct}% ngân sách tháng ${m}/${y}, còn ${formatVnd(limit - spent)} đ.`,
+          body: `Đã dùng ${pct}% ngân sách tháng ${m}/${y}, còn ${formatVnd(limit - spent)}.`,
           data: { type: "budget", budget_id: b.id, threshold: 80, route: "/planning?tab=2" },
           alsoClaim: [],
         });

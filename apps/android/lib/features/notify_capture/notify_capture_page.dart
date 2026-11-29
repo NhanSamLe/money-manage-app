@@ -25,6 +25,7 @@ import 'capture_engine.dart';
 import 'capture_state.dart';
 import 'notify_capture_service.dart';
 import 'parser.dart';
+import '../../core/ui/text_format.dart';
 
 export 'capture_state.dart' show autoRecordNotifications;
 
@@ -621,7 +622,7 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
                 for (final a in accs)
                   DropdownMenuItem(
                     value: a.id,
-                    child: Text('${a.name} · ${accountKindLabel(a.kind)}'),
+                    child: Text(inline([a.name, accountKindLabel(a.kind)])),
                   ),
                 DropdownMenuItem(
                   value: _newAccount,

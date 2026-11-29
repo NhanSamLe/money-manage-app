@@ -3,7 +3,8 @@ import { DEFAULT_ONESIGNAL_APP_ID, loadConfig, type Config, type Env } from "../
 import { buildApp } from "../../src/entrypoints/http";
 import type { SessionVerifier } from "../../src/modules/auth/verify-session";
 import type { FinanceGateway } from "../../src/modules/ledger/ports";
-import { ONESIGNAL_URL, bankEventPush, formatVnd, sendPush } from "../../src/modules/push/onesignal";
+import { ONESIGNAL_URL, bankEventPush, sendPush } from "../../src/modules/push/onesignal";
+import { formatVnd } from "../../src/shared/money";
 
 const OWNER = "6b1c0d2e-1111-4222-8333-444455556666";
 
@@ -86,23 +87,23 @@ describe("sendPush", () => {
 
 describe("bank event message", () => {
   it("formats VND with dots", () => {
-    expect(formatVnd(0)).toBe("0");
-    expect(formatVnd(999)).toBe("999");
-    expect(formatVnd(1000)).toBe("1.000");
-    expect(formatVnd(1500000)).toBe("1.500.000");
-    expect(formatVnd(1234567890)).toBe("1.234.567.890");
+    expect(formatVnd(0)).toBe("0 ₫");
+    expect(formatVnd(999)).toBe("999 ₫");
+    expect(formatVnd(1000)).toBe("1.000 ₫");
+    expect(formatVnd(1500000)).toBe("1.500.000 ₫");
+    expect(formatVnd(1234567890)).toBe("1.234.567.890 ₫");
   });
-  it("money in / money out titles and bank • content body", () => {
+  it("money in / money out titles and bank and content on separate lines", () => {
     const a = bankEventPush(OWNER, { direction: "in", amount: 1500000, bankName: "Vietcombank", content: "LUONG T11" }, "tx-1");
-    expect(a).toMatchObject({ ownerId: OWNER, title: "Tiền vào +1.500.000 đ", body: "Vietcombank • LUONG T11", androidGroup: "moma_bank" });
+    expect(a).toMatchObject({ ownerId: OWNER, title: "Tiền vào +1.500.000 ₫", body: "Vietcombank\nLUONG T11", androidGroup: "moma_bank" });
     expect(a.data).toEqual({ type: "bank_tx", direction: "in", amount: "1500000", tx_id: "tx-1", route: "/tx/tx-1" });
     const b = bankEventPush(OWNER, { direction: "out", amount: 200000, bankName: "MBBank", content: "GRAB" });
-    expect(b.title).toBe("Tiền ra -200.000 đ");
-    expect(b.body).toBe("MBBank • GRAB");
+    expect(b.title).toBe("Tiền ra -200.000 ₫");
+    expect(b.body).toBe("MBBank\nGRAB");
   });
   it("truncates content to 80 characters", () => {
     const m = bankEventPush(OWNER, { direction: "out", amount: 1, bankName: "VCB", content: "x".repeat(200) });
-    const content = m.body.slice("VCB • ".length);
+    const content = m.body.slice("VCB\n".length);
     expect(content.length).toBe(80);
     expect(content.endsWith("…")).toBe(true);
   });
@@ -145,8 +146,8 @@ describe("SePay webhook -> push (gateway faked)", () => {
     expect(push.calls).toHaveLength(1);
     const body = JSON.parse(String(push.calls[0]!.init.body));
     expect(body.include_aliases).toEqual({ external_id: [OWNER] });
-    expect(body.headings.vi).toBe("Tiền vào +1.500.000 đ");
-    expect(body.contents.vi).toBe("Vietcombank • LUONG");
+    expect(body.headings.vi).toBe("Tiền vào +1.500.000 ₫");
+    expect(body.contents.vi).toBe("Vietcombank\nLUONG");
     expect(body.data.tx_id).toBe("tx-9");
   });
 

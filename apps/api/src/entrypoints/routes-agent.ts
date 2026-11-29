@@ -32,6 +32,8 @@ const RoutineRecord = z.object({
 import { canonicalJson, sha256Hex } from "../shared/canonical";
 import { DomainError } from "../shared/errors";
 import { currentVnDate, monthRangeUtc } from "../shared/report-period";
+import { formatVnd } from "../shared/money";
+import { facts } from "../shared/text";
 import { afterAgentTurn, agentMemory, background, mgOf, type MemoryDeps } from "./routes-memory";
 import { classifyInput, loadContext as loadClassifyContext } from "./routes-classify";
 import { enrichPlanActions } from "./routes-plans";
@@ -103,7 +105,7 @@ export function splitLearnings(text: string, plan: Record<string, unknown>[], pr
     out.push({ kind: "HABIT", key: groupKey(names), value: { text: `Hay chia hóa đơn với ${names.join(", ")}`, names }, source: "pattern" });
     const r = s.rounding === null || s.rounding === undefined ? NaN : Number(s.rounding);
     if ([0, 1000, 5000, 10000].includes(r) && /(lam tron|làm tròn|chan|chẵn|le|lẻ|chinh xac|chính xác)/i.test(text)) {
-      out.push({ kind: "PREFERENCE", key: ROUNDING_KEY, value: { text: r ? `Chia hóa đơn làm tròn lên ${r.toLocaleString("vi-VN")}đ` : "Chia hóa đơn chính xác từng đồng", rounding: r }, source: "user" });
+      out.push({ kind: "PREFERENCE", key: ROUNDING_KEY, value: { text: r ? `Chia hóa đơn làm tròn lên ${formatVnd(r)}` : "Chia hóa đơn chính xác từng đồng", rounding: r }, source: "user" });
     }
   }
   const pending = previous?.steps.find((s) => s.do === "SPLIT_PENDING");
@@ -512,7 +514,6 @@ export async function undoCommand(gw: FinanceGateway, owner: string, op: UndoOp,
 
 // ---------------------------------------------------------------- routines ("Sáng nay bạn ăn gì?")
 const SLOTS = ["breakfast", "lunch", "dinner"] as const;
-const vnd = (n: number) => `${n.toLocaleString("vi-VN").replace(/,/g, ".")}đ`;
 
 /** Recent expenses for routine learning (up to 300, ~1 month for most owners). */
 async function routineTxs(gw: FinanceGateway, owner: string, now: Date): Promise<RoutineTx[]> {
@@ -550,7 +551,7 @@ export async function personalizeMealPush<P extends { meal: string; title: strin
     return {
       ...p,
       title: r.question,
-      body: `${r.options.map((o) => `${o.label} ${vnd(o.amount)}`).join(" · ")} — chạm để chọn`,
+      body: facts([r.options.map((o) => optionText(o)).join(", "), "Chạm để chọn"]),
       data: { ...p.data, route: `/ai?routine=${p.meal}`, routine: { slot: p.meal, date, options: r.options.map((o) => ({ key: o.key, label: o.label, amount: o.amount })) } },
       buttons: [...r.options.slice(0, 2).map((o) => ({ id: `rt_${p.meal}_${o.key.replace(/\s+/g, "-")}`, text: optionText(o) })), { id: `skip_${p.meal}`, text: "Hôm nay không" }],
     };
@@ -572,7 +573,7 @@ export async function routineMissedPush(gw: FinanceGateway, owner: string, now: 
   return {
     key: `routine_missed:${yesterday}`,
     title: `Hôm qua bạn chưa ghi ${names.join(", ")}?`,
-    body: `${missed.map((m) => `${m.label} ${vnd(m.amount)}`).join(" · ")} — như mọi ngày. Chạm "Ghi" để thêm.`,
+    body: facts([`${missed.map((m) => optionText(m)).join(", ")} như mọi ngày`, `Chạm "Ghi" để thêm.`]),
     data: { type: "reminder", kind: "routine_missed", date: yesterday, route: `/ai?missed=${yesterday}`, routine: { slot: "missed", date: yesterday, options: missed.map((o) => ({ key: o.key, label: o.label, amount: o.amount })) } },
     buttons: [{ id: `rtm_${yesterday}`, text: missed.length > 1 ? `Ghi cả ${missed.length}` : "Ghi" }, { id: "rtm_no", text: "Không" }],
   };
@@ -639,7 +640,7 @@ export function registerAgentRoutes(app: Hono<any>, getDeps: (env: any) => Agent
       const res = await d.gw.executeCommand(ctx, commandId, hash, command);
       recorded.push({ tx_id: String(res.tx_id ?? ""), label: o.label, amount: o.amount, command_id: commandId, undo: { ops: [{ op: "REVERSE_TX", tx_id: String(res.tx_id ?? "") }] } });
     }
-    return ok(c, { recorded, message: `Đã ghi ${recorded.map((r) => `${r.label} ${vnd(r.amount)}`).join(", ")}` });
+    return ok(c, { recorded, message: `Đã ghi ${recorded.map((r) => optionText(r)).join(", ")}` });
   });
 
   // "Hoàn tác" of an agent step: resolves current versions and runs the reverse commands (idempotent per step).

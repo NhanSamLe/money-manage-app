@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/moma_theme.dart';
 import '../../app/theme/palette.dart';
+import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/widgets.dart';
+import '../../core/ui/text_format.dart';
 
-/// One learned answer for a part of the day ("Bánh mì" 20.000đ, paid in cash).
+/// One learned answer for a part of the day ("Bánh mì" 20.000 ₫, paid in cash).
 class RoutineOption {
   const RoutineOption({
     required this.key,
@@ -25,17 +27,8 @@ class RoutineOption {
   final String label;
   final int amount;
 
-  /// "Bánh mì 20k".
-  String get chip => '$label ${shortVnd(amount)}';
-}
-
-String shortVnd(int n) {
-  if (n >= 1000000) {
-    final v = (n / 100000).round() / 10;
-    return '${v.toString().replaceAll('.0', '').replaceAll('.', ',')}tr';
-  }
-  if (n >= 1000) return '${(n / 1000).round()}k';
-  return '$nđ';
+  /// "Bánh mì 20.000 ₫".
+  String get chip => '$label ${formatVnd(amount)}';
 }
 
 class Routine {
@@ -223,7 +216,7 @@ class _RoutineChipsState extends ConsumerState<RoutineChips> {
   }
 }
 
-/// A one-tap question from the assistant ("Chia hóa đơn 849.000đ cho ~3 người?"): the reason in one line, the
+/// A one-tap question from the assistant ("Chia hóa đơn 849.000 ₫ cho ~3 người?"): the reason in one line, the
 /// answers as chips, and the bill's items when it has them.
 class ChoicesCard extends StatefulWidget {
   const ChoicesCard({super.key, required this.json, required this.onChoose});
@@ -306,7 +299,7 @@ class _ChoicesCardState extends State<ChoicesCard> {
                 child: Text(
                   _items
                       ? 'Ẩn các món'
-                      : 'Xem các món (${items.length}) · chia theo món',
+                      : 'Xem các món (${items.length}) để chia theo món',
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -318,7 +311,11 @@ class _ChoicesCardState extends State<ChoicesCard> {
             if (_items) ...[
               for (final i in items)
                 Text(
-                  '${i['qty']} × ${i['name']}${i['amount'] == null ? '' : ' · ${i['amount']}đ'}',
+                  inline([
+                    '${i['qty']} × ${i['name']}',
+                    if (i['amount'] != null)
+                      formatVnd(num.tryParse('${i['amount']}') ?? 0),
+                  ]),
                   style: TextStyle(fontSize: 12.5, color: pal.muted),
                 ),
               const SizedBox(height: 4),

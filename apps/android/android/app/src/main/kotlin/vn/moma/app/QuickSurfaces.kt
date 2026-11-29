@@ -80,20 +80,11 @@ object QuickBar {
                 val o = arr.getJSONObject(i)
                 val key = o.optString("key")
                 val amount = o.optLong("amount")
-                if (key.isEmpty() || amount <= 0) null else Triple(slot, key, "${o.optString("label")} ${short(amount)}")
+                if (key.isEmpty() || amount <= 0) null else Triple(slot, key, "${o.optString("label")} ${MomaWidgets.vnd(amount)}")
             }
         } catch (_: Exception) {
             emptyList()
         }
-    }
-
-    fun short(v: Long): String = when {
-        v >= 1_000_000 -> {
-            val t = Math.round(v / 100_000.0) / 10.0
-            (if (t == Math.floor(t)) t.toLong().toString() else t.toString()).replace('.', ',') + "tr"
-        }
-        v >= 1_000 -> "${Math.round(v / 1000.0)}k"
-        else -> "${v}đ"
     }
 
     fun build(ctx: Context): Notification {

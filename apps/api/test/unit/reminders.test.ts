@@ -116,7 +116,7 @@ describe("decidePushes", () => {
     expect(p).toHaveLength(2);
     expect(p[0]).toMatchObject({ key: "budget:b1:80:2026-11", title: "Sắp hết ngân sách Ăn uống" });
     expect(p[1]).toMatchObject({ key: "budget:b2:100:2026-11", title: "Vượt ngân sách Tổng chi tiêu", alsoClaim: ["budget:b2:80:2026-11"] });
-    expect((p[1] as { body: string }).body).toBe("Đã chi 5.200.000 đ / 5.000.000 đ (104%) trong tháng 11/2026.");
+    expect((p[1] as { body: string }).body).toBe("Đã chi 5.200.000 ₫ / 5.000.000 ₫ (104%) trong tháng 11/2026.");
     expect(decidePushes({ now: at("2026-11-28T23:30"), settings, status: status(), budgets }).filter((x) => x.type === "budget")).toEqual([]);
     const off = resolveSettings(null, { budget_alerts: { enabled: false }, meals: { breakfast: { enabled: false } } });
     expect(decidePushes({ now: at("2026-11-28T10:00"), settings: off, status: status(), budgets })).toEqual([]);

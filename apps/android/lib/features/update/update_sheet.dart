@@ -9,6 +9,7 @@ import '../../core/ui/actions.dart';
 import '../../core/widgets.dart';
 import 'update_check.dart';
 import 'update_service.dart';
+import '../../core/ui/text_format.dart';
 
 bool _sheetOpen = false;
 
@@ -205,7 +206,7 @@ class _UpdateSheetState extends State<_UpdateSheet>
                       ),
                       if (r.apkSize > 0)
                         Text(
-                          'Dung lượng khoảng ${(r.apkSize / (1024 * 1024)).toStringAsFixed(1)} MB',
+                          'Dung lượng khoảng ${decimalVi(r.apkSize / (1024 * 1024))} MB',
                           style: TextStyle(color: pal.muted, fontSize: 13),
                         ),
                     ],
@@ -245,7 +246,7 @@ class _UpdateSheetState extends State<_UpdateSheet>
               Text(
                 _progress == null
                     ? 'Đang tải bản cập nhật...'
-                    : 'Đang tải ${(_progress! * 100).clamp(0, 100).toStringAsFixed(0)}%',
+                    : 'Đang tải ${percentVi((_progress! * 100).clamp(0, 100), maxFrac: 0)}',
                 style: TextStyle(color: pal.muted, fontSize: 13.5),
               ),
               const SizedBox(height: 16),

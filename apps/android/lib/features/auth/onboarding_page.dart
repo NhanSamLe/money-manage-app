@@ -445,6 +445,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         icon: Symbols.edit_note_rounded,
         color: Color(0xFF1B8A5A),
         title: 'Nhập tay hoặc gõ câu tự nhiên',
+        // ui-guard-allow: example of what the owner types (the parser accepts it)
         text: 'Bấm nút + rồi gõ "ăn trưa 65k". Nhanh và chính xác nhất.',
         ready: true,
       ),

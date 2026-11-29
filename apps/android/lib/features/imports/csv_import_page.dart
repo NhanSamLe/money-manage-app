@@ -21,6 +21,8 @@ import '../../app/theme/palette.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/ui/text_format.dart';
+
 class _Line {
   _Line(this.row, this.kind, this.categoryId, this.categoryName);
   final StatementRow row;
@@ -259,7 +261,10 @@ class _CsvImportPageState extends ConsumerState<CsvImportPage> {
                       : l.row.description,
                 ),
                 subtitle: Text(
-                  '${dateLabel(l.row.date)} · ${l.categoryName ?? 'Chưa phân loại'}',
+                  facts([
+                    dateLabel(l.row.date),
+                    l.categoryName ?? 'Chưa phân loại',
+                  ]),
                 ),
                 secondary: Text(
                   '${l.row.isCredit ? '+' : '-'}${formatVnd(l.row.amount.abs())}',

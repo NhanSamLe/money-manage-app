@@ -13,7 +13,7 @@ export const HEALTH_NOTE = "Tham khảo, không thay thế tư vấn y tế.";
 export interface MarketMove {
   symbol: string;
   label: string;
-  /** Latest value, already formatted for people (e.g. "136,0 triệu/lượng"). */
+  /** Latest value, already formatted for people (e.g. "136.000.000 ₫/lượng"). */
   now: string;
   /** Day-over-day change in percent. */
   pct: number;

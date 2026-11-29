@@ -203,7 +203,7 @@ describe("apply, suggest, learn, notify", () => {
       { id: "a", kind: "UNKNOWN_DEBIT", amount: "200000", effective_at: "2026-11-28T05:30:00Z", account_name: "VCB", institution: "Vietcombank" },
       { id: "b", kind: "UNKNOWN_DEBIT", amount: "50000", effective_at: "2026-11-28T05:20:00Z", account_name: "VCB", institution: "Vietcombank" },
     ];
-    expect(unclearMessage([items[0]!]).title).toBe("Khoản -200.000đ ở Vietcombank lúc 12:30 chưa rõ loại");
+    expect(unclearMessage([items[0]!]).title).toBe("Khoản -200.000 ₫ ở Vietcombank lúc 12:30 chưa rõ loại");
     expect(unclearMessage(items).title).toBe("2 khoản chưa rõ loại");
     const cg = cgFake([], items);
     const claims = new Set<string>();

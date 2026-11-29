@@ -20,6 +20,8 @@ import '../../app/theme/palette.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/ui/text_format.dart';
+
 /// "Tiết kiệm" tab: overview, status filter and one card per goal. Tapping a card opens the
 /// existing save/withdraw sheet.
 class GoalsView extends ConsumerStatefulWidget {
@@ -299,7 +301,7 @@ class _GoalMoveSheetState extends ConsumerState<_GoalMoveSheet> {
                 child: Text(
                   _release
                       ? a.name
-                      : '${a.name} · khả dụng ${formatVnd(a.available)}',
+                      : inline([a.name, 'khả dụng ${formatVnd(a.available)}']),
                 ),
               ),
           ],

@@ -453,8 +453,8 @@ class _ShareCaptureOverlayState extends ConsumerState<ShareCaptureOverlay> {
           ),
           const SizedBox(height: 12),
           LabeledField(
-            label: 'Ghi chú',
-            hint: 'Không bắt buộc',
+            label: 'Ghi chú (không bắt buộc)',
+            hint: 'Nhập ghi chú',
             controller: _note,
           ),
           if (_error != null)

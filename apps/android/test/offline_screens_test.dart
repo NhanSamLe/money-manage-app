@@ -154,7 +154,7 @@ void main() {
       expect(find.text('Vietcombank'), findsOneWidget);
       expect(find.byKey(const ValueKey('bank-offline-hint')), findsOneWidget);
       expect(
-        find.textContaining('Đang offline · số dư cập nhật lúc'),
+        find.textContaining('Đang offline, số dư cập nhật lúc'),
         findsOneWidget,
       );
       expect(find.text('Không tải được dữ liệu'), findsNothing);

@@ -1,9 +1,11 @@
-// Life-plan projections ("mua căn hộ 2,5 tỷ, trả trước 30%": when can I afford it?) — pure math (D-027).
+// Life-plan projections ("mua căn hộ 2.500.000.000 ₫, trả trước 30%": when can I afford it?) — pure math (D-027).
 // Inputs: the owner's real monthly income / expense (robust medians, so one-off months don't skew it), what they have
 // now, and the plan's assumptions. Market assumptions (price inflation, CPI, deposit / loan rates) come from a
 // provider so a live market-data module can replace the defaults later.
 
-import { roundVnd, shortVnd } from "./estimate";
+import { formatVnd } from "../../shared/money";
+import { decimalVi } from "../../shared/text";
+import { roundVnd } from "./estimate";
 
 export type LifeKind = "HOUSE" | "CAR" | "TRAVEL" | "WEDDING" | "EDUCATION" | "OTHER";
 export const LIFE_KINDS: LifeKind[] = ["HOUSE", "CAR", "TRAVEL", "WEDDING", "EDUCATION", "OTHER"];
@@ -200,8 +202,8 @@ export function projectPlan(input: LifePlanInput, b: Baseline, now: Date = new D
   const loan = Math.max(0, sim.priceThen - sim.neededThen);
   const payment = loanPayment(loan, p.loan_rate_pct, p.loan_years);
   const variants: { label: string; patch: Partial<SimParams> }[] = [
-    { label: "Tiết kiệm thêm 1tr/tháng", patch: { extra_saving: p.extra_saving + 1_000_000 } },
-    { label: "Tiết kiệm thêm 2tr/tháng", patch: { extra_saving: p.extra_saving + 2_000_000 } },
+    { label: "Tiết kiệm thêm 1.000.000 ₫/tháng", patch: { extra_saving: p.extra_saving + 1_000_000 } },
+    { label: "Tiết kiệm thêm 2.000.000 ₫/tháng", patch: { extra_saving: p.extra_saving + 2_000_000 } },
     { label: "Thu nhập tăng 7%/năm", patch: { income_growth_pct: 7 } },
   ];
   if (kind === "HOUSE" || kind === "CAR") variants.push({ label: "Trả trước 20% (vay nhiều hơn)", patch: { down_pct: 20 } });
@@ -213,31 +215,31 @@ export function projectPlan(input: LifePlanInput, b: Baseline, now: Date = new D
     });
 
   const assumptions = [
-    `Tích lũy hiện tại ~${shortVnd(Math.max(0, b.monthly_saving))}/tháng (trung vị ${b.months_used} tháng gần nhất: thu ${shortVnd(b.monthly_income)}, chi ${shortVnd(b.monthly_expense)}).`,
-    `Giá ${input.name.toLowerCase()} tăng ${p.inflation_pct}%/năm; chi tiêu tăng theo lạm phát ${mk.cpiPct()}%/năm; tiền để dành sinh lãi ${mk.depositRatePct()}%/năm.`,
+    `Tích lũy hiện tại ~${formatVnd(Math.max(0, b.monthly_saving))}/tháng (trung vị ${b.months_used} tháng gần nhất: thu ${formatVnd(b.monthly_income)}, chi ${formatVnd(b.monthly_expense)}).`,
+    `Giá ${input.name.toLowerCase()} tăng ${decimalVi(p.inflation_pct)}%/năm; chi tiêu tăng theo lạm phát ${decimalVi(mk.cpiPct())}%/năm; tiền để dành sinh lãi ${decimalVi(mk.depositRatePct())}%/năm.`,
     input.income_growth_pct === null || input.income_growth_pct === undefined
-      ? `Thu nhập tăng theo lạm phát ${p.income_growth_pct}%/năm (bạn chỉnh được).`
+      ? `Thu nhập tăng theo lạm phát ${decimalVi(p.income_growth_pct)}%/năm (bạn chỉnh được).`
       : p.income_growth_pct
-        ? `Thu nhập tăng ${p.income_growth_pct}%/năm.`
+        ? `Thu nhập tăng ${decimalVi(p.income_growth_pct)}%/năm.`
         : "Thu nhập giữ nguyên.",
-    down < 100 ? `Trả trước ${down}%, vay ${100 - down}% trong ${p.loan_years} năm, lãi ${p.loan_rate_pct}%/năm.` : "Trả đủ 100%, không vay.",
+    down < 100 ? `Trả trước ${down}%, vay ${100 - down}% trong ${p.loan_years} năm, lãi ${decimalVi(p.loan_rate_pct)}%/năm.` : "Trả đủ 100%, không vay.",
     `Nguồn giả định: ${mk.source}.`,
   ];
   const monthlyNow = Math.round(b.monthly_saving + p.extra_saving);
-  const head = `Với tốc độ tích lũy ~${shortVnd(Math.max(0, monthlyNow))}/tháng`;
-  const target = down < 100 ? `${input.name} ${shortVnd(p.price)} (trả trước ${down}% ≈ ${shortVnd(sim.neededThen)})` : `${input.name} ${shortVnd(p.price)}`;
+  const head = `Với tốc độ tích lũy ~${formatVnd(Math.max(0, monthlyNow))}/tháng`;
+  const target = down < 100 ? `${input.name} ${formatVnd(p.price)} (trả trước ${down}% ≈ ${formatVnd(sim.neededThen)})` : `${input.name} ${formatVnd(p.price)}`;
   let summary: string;
   if (sim.months === null) {
     summary = monthlyNow <= 0
-      ? `Hiện chi tiêu đang bằng hoặc hơn thu nhập nên chưa tích lũy được cho ${input.name.toLowerCase()}. Bắt đầu để dành ~1–2tr/tháng là có lộ trình.`
+      ? `Hiện chi tiêu đang bằng hoặc hơn thu nhập nên chưa tích lũy được cho ${input.name.toLowerCase()}. Bắt đầu để dành khoảng 1.000.000 ₫ đến 2.000.000 ₫ mỗi tháng là có lộ trình.`
       : `${head}, ${target} khó đạt trong 50 năm tới — cần tăng tiết kiệm hoặc giảm mục tiêu.`;
   } else if (sim.months === 0) {
     summary = `Bạn đã đủ tiền cho ${target} ngay bây giờ.`;
   } else {
     summary = `${head}, ${target} dự kiến đạt vào ~${monthLabel(reach)}.`;
-    const best = what_if.find((w) => w.label.startsWith("Tiết kiệm thêm 2tr") && w.reach_month);
-    if (best && best.reach_month !== reach) summary += ` Nếu tiết kiệm thêm 2tr/tháng → ${monthLabel(best.reach_month)}.`;
-    if (payment > 0) summary += ` Khoản vay ~${shortVnd(loan)}, trả ~${shortVnd(payment)}/tháng.`;
+    const best = what_if.find((w) => w.label.startsWith("Tiết kiệm thêm 2.000.000 ₫") && w.reach_month);
+    if (best && best.reach_month !== reach) summary += ` Nếu tiết kiệm thêm 2.000.000 ₫/tháng → ${monthLabel(best.reach_month)}.`;
+    if (payment > 0) summary += ` Khoản vay ~${formatVnd(loan)}, trả ~${formatVnd(payment)}/tháng.`;
   }
   return {
     reachable: sim.months !== null,

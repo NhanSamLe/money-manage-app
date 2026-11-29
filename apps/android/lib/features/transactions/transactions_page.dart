@@ -175,7 +175,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                         onChanged: _onSearch,
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Symbols.search_rounded),
-                          hintText: 'Tìm giao dịch',
+                          hintText: 'Nhập từ khóa tìm giao dịch',
                           suffixIcon: _search.text.isEmpty
                               ? null
                               : IconButton(
@@ -943,7 +943,7 @@ class TxTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    parts.join(' • '),
+                    parts.join(' - '),
                     style: TextStyle(color: context.pal.muted, fontSize: 13),
                   ),
                 ],

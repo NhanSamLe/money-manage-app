@@ -214,8 +214,8 @@ void main() {
       await tester.pumpWidget(_host(_NewsApi(), const MarketStrip()));
       await tester.pumpAndSettle();
       expect(find.text('136 triệu/lượng'), findsOneWidget);
-      expect(find.text('+1.49%'), findsOneWidget);
-      expect(find.text('-0.80% · 1 nguồn'), findsOneWidget);
+      expect(find.text('+1,49%'), findsOneWidget);
+      expect(find.text('-0,8%\n1 nguồn'), findsOneWidget);
       expect(
         find.text('44,6'),
         findsNothing,

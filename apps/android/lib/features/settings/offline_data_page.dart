@@ -9,6 +9,7 @@ import '../../core/ui/header.dart';
 import '../../core/ui/offline.dart';
 import '../../core/widgets.dart';
 import '../transactions/tx_attachments.dart';
+import '../../core/ui/text_format.dart';
 
 /// What the offline copy holds right now (Settings → "Dữ liệu ngoại tuyến").
 class OfflineInfo {
@@ -40,8 +41,8 @@ final offlineCacheProvider = Provider<OfflineCache>(
 
 String formatBytes(int n) {
   if (n < 1024) return '$n B';
-  if (n < 1024 * 1024) return '${(n / 1024).toStringAsFixed(0)} KB';
-  return '${(n / (1024 * 1024)).toStringAsFixed(1)} MB';
+  if (n < 1024 * 1024) return '${decimalVi(n / 1024, maxFrac: 0)} KB';
+  return '${decimalVi(n / (1024 * 1024))} MB';
 }
 
 class OfflineDataPage extends ConsumerStatefulWidget {
@@ -160,7 +161,10 @@ class _OfflineDataPageState extends ConsumerState<OfflineDataPage> {
                   row(
                     Symbols.sync_rounded,
                     'Đang chờ đồng bộ',
-                    '${box.waiting} giao dịch · ${uploads.length} ảnh',
+                    facts([
+                      '${box.waiting} giao dịch',
+                      '${uploads.length} ảnh',
+                    ]),
                   ),
                 ],
               ),

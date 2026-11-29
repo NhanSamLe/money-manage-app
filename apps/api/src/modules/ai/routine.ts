@@ -1,8 +1,9 @@
+import { formatVnd } from "../../shared/money";
 import { normalizeKey } from "./memory";
 
-// Daily routines learned from the ledger: what the owner usually buys in each part of the day (bánh mì 20.000đ ·
-// tiền mặt in the morning, cơm trưa 40.000đ...), so a reminder can offer one-tap answers ("Sáng nay bạn ăn gì?
-// [Bánh mì 20k] [Cà phê 25k]") and the evening/morning nudge can spot daily items that were not recorded
+// Daily routines learned from the ledger: what the owner usually buys in each part of the day (bánh mì 20.000 ₫,
+// tiền mặt in the morning, cơm trưa 40.000 ₫...), so a reminder can offer one-tap answers ("Sáng nay bạn ăn gì?
+// [Bánh mì 20.000 ₫] [Cà phê 25.000 ₫]") and the evening/morning nudge can spot daily items that were not recorded
 // ("Hôm qua bạn chưa ghi gửi xe, cà phê như mọi ngày?"). Deterministic; no model call.
 
 export type Slot = "breakfast" | "lunch" | "dinner";
@@ -130,18 +131,9 @@ export function routineOptions(txs: RoutineTx[], slot: Slot, now: Date, opts: { 
     .slice(0, limit);
 }
 
-/** "Bánh mì 20k" (button text: short). */
-export function shortMoney(n: number): string {
-  if (n >= 1_000_000) return `${Math.round(n / 100_000) / 10}tr`.replace(".", ",");
-  if (n >= 1000) return `${Math.round(n / 1000)}k`;
-  return `${n}đ`;
-}
-
-export function optionText(o: Pick<RoutineOption, "label" | "amount">, max = 22): string {
-  const money = shortMoney(o.amount);
-  const room = Math.max(4, max - money.length - 1);
-  const label = o.label.length > room ? `${o.label.slice(0, room - 1)}…` : o.label;
-  return `${label} ${money}`;
+/** "Bánh mì 20.000 ₫" (button text). Never abbreviated or truncated: the OS wraps or clips the button itself. */
+export function optionText(o: Pick<RoutineOption, "label" | "amount">): string {
+  return `${o.label} ${formatVnd(o.amount)}`;
 }
 
 /** Was something already recorded in this slot today (any source: bank, notification, manual)? */

@@ -47,7 +47,7 @@ Map<String, dynamic> _reminder({
   'note': 'tiền nhà',
   'memo': 'MOMA 8F3A2B',
   'memo_code': '8F3A2B',
-  'message': 'Hi Nam, mình gửi bạn tiền nhà 535.000đ nhé.',
+  'message': 'Hi Nam, mình gửi bạn tiền nhà 535.000 ₫ nhé.',
   'tone': 'first',
   'remind_count': count,
   'overdue_days': 0,
@@ -85,7 +85,7 @@ void main() {
       );
       expect(
         field.controller!.text,
-        'Hi Nam, mình gửi bạn tiền nhà 535.000đ nhé.',
+        'Hi Nam, mình gửi bạn tiền nhà 535.000 ₫ nhé.',
       );
       expect(find.textContaining('MOMA 8F3A2B'), findsOneWidget);
       expect(find.textContaining('Chưa có mã QR'), findsOneWidget);
@@ -154,7 +154,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('190312345678'), findsOneWidget);
       expect(
-        find.textContaining('Techcombank · NGUYEN VAN NAM'),
+        find.textContaining('Techcombank\nNGUYEN VAN NAM'),
         findsOneWidget,
       );
       expect(find.textContaining('Quét QR'), findsOneWidget);

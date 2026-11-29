@@ -10,8 +10,6 @@ import {
   compareActual,
   estimateEvent,
   inferKind,
-  shortVnd,
-  vnd,
   type Estimate,
   type EventKind,
   type PastEvent,
@@ -34,6 +32,8 @@ import {
 } from "../modules/plans/project";
 import { sendPush } from "../modules/push/onesignal";
 import { DomainError } from "../shared/errors";
+import { formatVnd } from "../shared/money";
+import { facts } from "../shared/text";
 
 // Kế hoạch & Dự toán (migration 021, D-027): event estimates + plan vs actual, life-plan projections, the cron step
 // (day-before reminder, in-event alert, close + "Thực tế vs Dự toán", monthly life-plan line) and the helpers the
@@ -352,16 +352,16 @@ export function bestAccount(raw: unknown): { name: string; balance: number } | n
   return best;
 }
 
-/** "Mai đi nhậu với Nam: dự kiến ~850k (bạn ~350k) · VCB còn 2,1tr, đủ". */
+/** Title "Ngày mai: Nhậu với Nam", body one fact per line: "Dự kiến ~850.000 ₫ (bạn ~350.000 ₫)" / "VCB còn 2.100.000 ₫, đủ". */
 export function reminderText(p: EventPlanJson, acc: { name: string; balance: number } | null, now: Date) {
   const est = p.estimate as Partial<Estimate>;
   const ownerLikely = Number(est.owner?.likely ?? p.budget ?? 0);
   const total = Number(est.total?.likely ?? ownerLikely);
   const day = vnToday(new Date(Date.parse(p.starts_at))) === vnToday(now) ? "Hôm nay" : "Ngày mai";
-  const share = total !== ownerLikely ? ` (bạn ~${shortVnd(ownerLikely)})` : "";
-  let money = "";
-  if (acc) money = acc.balance >= ownerLikely ? ` · ${acc.name} còn ${shortVnd(acc.balance)}, đủ` : ` · ${acc.name} chỉ còn ${shortVnd(acc.balance)}, nên chuẩn bị thêm`;
-  return { title: `${day}: ${p.title}`, body: `Dự kiến ~${shortVnd(total)}${share}${money}` };
+  const share = total !== ownerLikely ? ` (bạn ~${formatVnd(ownerLikely)})` : "";
+  let money: string | null = null;
+  if (acc) money = acc.balance >= ownerLikely ? `${acc.name} còn ${formatVnd(acc.balance)}, đủ` : `${acc.name} chỉ còn ${formatVnd(acc.balance)}, nên chuẩn bị thêm`;
+  return { title: `${day}: ${p.title}`, body: facts([`Dự kiến ~${formatVnd(total)}${share}`, money]) };
 }
 
 /** Day-before reminder, in-event alert, close after the event + "Thực tế vs Dự toán", monthly life-plan line. */
@@ -395,7 +395,7 @@ export async function runPlanSweep(d: PlanDeps, now: Date = new Date()): Promise
           const live = await liveActual(d, owner, p, now);
           const budget = Number(p.budget);
           if (live.actual.owner >= budget * 0.85 && (await pg.eventMark(owner, p.id, "ALERTED"))) {
-            await push(d, owner, p.title, `Đã chi ${shortVnd(live.actual.owner)}/${shortVnd(budget)} dự toán`, `/plans/event/${p.id}`);
+            await push(d, owner, p.title, `Đã chi ${formatVnd(live.actual.owner)} / ${formatVnd(budget)} dự toán`, `/plans/event/${p.id}`);
             out.alerted++;
           }
         }
@@ -414,7 +414,7 @@ export async function runPlanSweep(d: PlanDeps, now: Date = new Date()): Promise
             const pr = projectFor(p, base, d, now);
             return `${p.name}: ${pr.reachable ? `dự kiến ~${monthLabel(pr.reach_month)}` : "chưa đủ tích lũy"}`;
           });
-          await push(d, owner, "Tiến độ kế hoạch lớn", `${lines.join(" · ")} (tích lũy ~${shortVnd(Math.max(0, base.baseline.monthly_saving))}/tháng)`, "/plans");
+          await push(d, owner, "Tiến độ kế hoạch lớn", facts([...lines, `Tích lũy ~${formatVnd(Math.max(0, base.baseline.monthly_saving))}/tháng`]), "/plans");
           out.monthly = true;
         }
       } catch (e) {
@@ -431,7 +431,7 @@ export async function runPlanSweep(d: PlanDeps, now: Date = new Date()): Promise
 // ---------------------------------------------------------------- assistant
 /** Lines of the chat card for an event estimate. */
 export function estimateLines(e: Estimate): string[] {
-  const lines = [e.summary, `Khoảng ${shortVnd(e.owner.low)}–${shortVnd(e.owner.high)} cho phần của bạn`];
+  const lines = [e.summary, `Khoảng ${formatVnd(e.owner.low)} đến ${formatVnd(e.owner.high)} cho phần của bạn`];
   if (e.assumptions.length) lines.push(`Giả định: ${e.assumptions.slice(0, 2).join(" ")}`);
   return lines;
 }
@@ -483,5 +483,4 @@ export async function enrichPlanActions(d: PlanDeps, owner: string, result: { ac
   }
 }
 
-/** "~850.000đ" helper re-exported for the assistant prompt/tests. */
-export { vnd };
+

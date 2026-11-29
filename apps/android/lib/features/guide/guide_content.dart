@@ -15,10 +15,12 @@ class _Topic {
 const _topics = <_Topic>[
   _Topic(Symbols.add_circle_rounded, Color(0xFF1B8A5A), 'Ghi một giao dịch', [
     'Bấm nút + ở Trang chủ hoặc Giao dịch.',
+    // ui-guard-allow: example of what the owner types (the parser accepts it)
     'Gõ câu tự nhiên như "ăn trưa 65k" hoặc "nhận lương 15tr", MoMa tự điền số tiền và danh mục.',
     'Chọn tài khoản, kiểm tra lại rồi bấm Lưu. Sai thì mở giao dịch để sửa hoặc hủy, sổ cái luôn giữ lịch sử.',
   ]),
   _Topic(Symbols.auto_awesome_rounded, Color(0xFF8B5CF6), 'Trợ lý AI', [
+    // ui-guard-allow: example of what the owner types (the parser accepts it)
     'Mở tab Trợ lý AI và nhắn như nhắn tin: "Hôm nay ăn tối 200k bằng tiền mặt".',
     'Trợ lý chỉ đề xuất. Bạn bấm Xác nhận ghi thì giao dịch mới được lưu.',
     'Hỏi "tháng này tiêu bao nhiêu" để xem nhanh thu chi, số liệu do hệ thống tính.',

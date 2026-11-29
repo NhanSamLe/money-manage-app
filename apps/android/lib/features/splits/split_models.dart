@@ -209,7 +209,7 @@ class RecurringRule {
   }
 }
 
-/// "Có vẻ bạn trả 1.600.000đ vào ngày 6 hằng tháng — tạo quy tắc?"
+/// "Có vẻ bạn trả 1.600.000 ₫ vào ngày 6 hằng tháng — tạo quy tắc?"
 class RuleSuggestion {
   const RuleSuggestion({
     required this.accountId,
@@ -288,14 +288,13 @@ int roundUpTo(double x, int step) =>
   return (shares: out, owner: total - sum);
 }
 
-/// "Nam 535.000 · Lan 535.000 · Bạn 530.000"
+/// "Nam 535.000 ₫, Lan 535.000 ₫, Bạn 530.000 ₫"
 String splitPreviewLine(List<String> names, List<int> amounts, int owner) {
-  String n(int v) =>
-      formatVnd(v).replaceAll(' ₫', '').replaceAll('₫', '').trim();
   return [
-    for (var i = 0; i < names.length; i++) '${names[i]} ${n(amounts[i])}',
-    if (owner > 0) 'Bạn ${n(owner)}',
-  ].join(' · ');
+    for (var i = 0; i < names.length; i++)
+      '${names[i]} ${formatVnd(amounts[i])}',
+    if (owner > 0) 'Bạn ${formatVnd(owner)}',
+  ].join(', ');
 }
 
 /// Who usually shares bills with the owner: the people of the most recent applied split (most frequent first).

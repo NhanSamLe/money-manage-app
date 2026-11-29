@@ -1,7 +1,10 @@
 /// Integer VND only. Wire format is a decimal string; never use double for money.
 int parseVnd(String wire) => int.parse(wire);
 
-String formatVnd(int v) {
+/// The one VND formatter of the app (owner's UI rule): "1.020.000 ₫", "-65.000 ₫". Never "20k", "1,5tr" or "đ";
+/// a tight spot wraps or uses a smaller font instead. Doubles (estimates, projections) are rounded to whole đồng.
+String formatVnd(num value) {
+  final v = value is int ? value : (value.isFinite ? value.round() : 0);
   final neg = v < 0;
   final digits = (neg ? -v : v).toString();
   final buf = StringBuffer();

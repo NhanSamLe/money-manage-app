@@ -129,7 +129,7 @@ class SpendWidgetProvider : MomaWidgetBase() {
             } else {
                 val kind = WidgetStore.str(ctx, "last_kind")
                 val amount = WidgetStore.num(ctx, "last_amount")
-                views.setTextViewText(R.id.s_last, "$title · ${WidgetStore.str(ctx, "last_time")}")
+                views.setTextViewText(R.id.s_last, "$title - ${WidgetStore.str(ctx, "last_time")}")
                 val sign = when (kind) {
                     "in" -> "+"
                     "out" -> "−"
@@ -169,7 +169,7 @@ class QrWidgetProvider : MomaWidgetBase() {
             views.setTextViewText(
                 R.id.r_caption,
                 when {
-                    bmp != null -> "$bank · $masked"
+                    bmp != null -> "$bank - $masked"
                     state == "unlinked" -> ctx.getString(R.string.wg_qr_unlinked)
                     else -> ctx.getString(R.string.wg_open_to_update)
                 },
@@ -185,14 +185,14 @@ class QrWidgetProvider : MomaWidgetBase() {
         views.setOnClickPendingIntent(R.id.widget_root, MomaWidgets.qrOverlay(ctx))
         when (layout) {
             R.layout.wg_qr_square -> {
-                views.setTextViewText(R.id.r_caption, "$bank · $masked")
+                views.setTextViewText(R.id.r_caption, "$bank - $masked")
                 views.setTextViewText(R.id.r_bank, bank)
                 views.setTextViewText(R.id.r_masked, masked)
                 views.setTextViewText(R.id.r_holder, holder)
             }
             R.layout.wg_qr_big -> {
                 views.setTextViewText(R.id.r_bank, bank)
-                views.setTextViewText(R.id.r_masked, if (holder.isEmpty()) masked else "$masked · $holder")
+                views.setTextViewText(R.id.r_masked, if (holder.isEmpty()) masked else "$masked - $holder")
             }
             R.layout.wg_qr_wide -> {
                 views.setTextViewText(R.id.r_bank, bank)

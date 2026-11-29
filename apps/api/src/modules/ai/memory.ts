@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatVnd } from "../push/onesignal";
+import { formatVnd } from "../../shared/money";
 
 // The assistant's explicit memory (migration 009). Pure functions only: key normalisation, the prompt section read
 // before acting, validation of what the model asks to remember, and the deterministic nightly reflection.
@@ -173,7 +173,6 @@ const DAYPART_LABEL = { morning: "buổi sáng", noon: "buổi trưa", afternoon
 const WEEKDAY_LABEL = ["", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
 
 export const round1000 = (n: number) => Math.round(n / 1000) * 1000;
-const vnd = (n: number) => `${formatVnd(n)} ₫`;
 
 /** HABIT and PREFERENCE entries from the last days of spending. Thresholds keep one-offs out. */
 export function reflectionEntries(s: ReflectStats): { habits: MemoryItem[]; preferences: MemoryItem[] } {
@@ -184,7 +183,7 @@ export function reflectionEntries(s: ReflectStats): { habits: MemoryItem[]; pref
     if (m.days < minMealDays || !(Number(m.median) > 0)) continue;
     const amount = round1000(Number(m.median));
     const label = MEAL_LABEL[m.meal];
-    const parts = [`${label} thường khoảng ${vnd(amount)}`];
+    const parts = [`${label} thường khoảng ${formatVnd(amount)}`];
     if (m.category) parts.push(`danh mục ${clean(m.category, 40)}`);
     if (m.account) parts.push(`trả bằng ${clean(m.account, 40)}`);
     habits.push({
@@ -197,7 +196,7 @@ export function reflectionEntries(s: ReflectStats): { habits: MemoryItem[]; pref
     habits.push({
       key: `hay chi ${k.key}`.slice(0, 80),
       value: {
-        text: `Hay chi "${clean(k.phrase, 40)}" (${k.count} lần trong ${days} ngày)${amount > 0 ? `, thường khoảng ${vnd(amount)}` : ""}${k.category ? `, danh mục ${clean(k.category, 40)}` : ""}`,
+        text: `Hay chi "${clean(k.phrase, 40)}" (${k.count} lần trong ${days} ngày)${amount > 0 ? `, thường khoảng ${formatVnd(amount)}` : ""}${k.category ? `, danh mục ${clean(k.category, 40)}` : ""}`,
         phrase: clean(k.phrase, 60), count: k.count, category_id: k.category_id,
       },
     });
@@ -207,7 +206,7 @@ export function reflectionEntries(s: ReflectStats): { habits: MemoryItem[]; pref
     habits.push({
       key: "ngay chi nhieu",
       value: {
-        text: `Thường chi nhiều hơn vào ${heavy.days.map((d) => WEEKDAY_LABEL[d]).join(", ")} (khoảng ${vnd(heavy.avg)}/ngày, trung bình ${vnd(heavy.mean)}/ngày)`,
+        text: `Thường chi nhiều hơn vào ${heavy.days.map((d) => WEEKDAY_LABEL[d]).join(", ")} (khoảng ${formatVnd(heavy.avg)}/ngày, trung bình ${formatVnd(heavy.mean)}/ngày)`,
         weekdays: heavy.days,
       },
     });

@@ -7,6 +7,7 @@ import '../../app/theme/moma_theme.dart';
 import '../../app/theme/palette.dart';
 import '../../core/widgets.dart';
 import 'news_data.dart';
+import '../../core/ui/text_format.dart';
 
 /// Opens an article. Until the app has a link opener, the default copies the link.
 typedef OpenLink = Future<void> Function(BuildContext context, String url);
@@ -221,7 +222,7 @@ class _NewsTileState extends ConsumerState<NewsTile> {
       i.source,
       i.topicLabel,
       if (i.verified && i.also > 0) '${i.also + 1} nguồn',
-    ].where((s) => s.isNotEmpty).join(' · ');
+    ].where((s) => s.isNotEmpty).join(' - ');
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -362,7 +363,10 @@ class _MarketChip extends StatelessWidget {
           ),
           if (ch != null)
             Text(
-              '$sign${ch.toStringAsFixed(2)}%${i.verified ? '' : ' · 1 nguồn'}',
+              facts([
+                '$sign${percentVi(ch, maxFrac: 2)}',
+                if (!i.verified) '1 nguồn',
+              ]),
               style: TextStyle(fontSize: 12, color: color),
             ),
         ],

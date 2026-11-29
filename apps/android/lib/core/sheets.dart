@@ -197,7 +197,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: 'Tìm kiếm',
+                      hintText: 'Nhập từ khóa',
                       prefixIcon: const Icon(Symbols.search_rounded),
                       filled: true,
                       fillColor: pal.surfaceAlt,

@@ -66,7 +66,7 @@ Future<void> runBillAnalysis(
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Đã cập nhật: ${parts.join(' · ')}'),
+          content: Text('Đã cập nhật: ${parts.join(' - ')}'),
           action: SnackBarAction(
             label: 'Hoàn tác',
             onPressed: () => _undoBillUpdate(ref, tx.id, upd),
@@ -241,7 +241,7 @@ class _BillSuggestionCardState extends ConsumerState<_BillSuggestionCard> {
     final parts = [?cat, ?(s['merchant'] as String?), ?(s['note'] as String?)];
     return _Box(
       icon: Symbols.receipt_long_rounded,
-      title: 'Theo hóa đơn: ${parts.join(' · ')}',
+      title: 'Theo hóa đơn: ${parts.join(' - ')}',
       children: [
         _muted(context, 'Đúng thì chạm "Cập nhật", MoMa sẽ nhớ cho lần sau.'),
         const SizedBox(height: 8),
@@ -404,7 +404,7 @@ class _AppliedCardState extends ConsumerState<_AppliedCard> {
             [
               for (final x in s.shares) '${x.name} nợ ${formatVnd(x.amount)}',
               if (s.ownerAmount > 0) 'Bạn ${formatVnd(s.ownerAmount)}',
-            ].join(' · '),
+            ].join('\n'),
           ),
         if (s.canUndo)
           Align(
@@ -424,7 +424,7 @@ class _AppliedCardState extends ConsumerState<_AppliedCard> {
   }
 }
 
-/// "Chia 1.240.000đ? [Xác nhận] [Sửa] [Không chia]" — also shown in the bell. Empty proposals (a group bill without
+/// "Chia 1.240.000 ₫? [Xác nhận] [Sửa] [Không chia]" — also shown in the bell. Empty proposals (a group bill without
 /// names) offer the usual group and "Chọn người…".
 class ProposalCard extends ConsumerStatefulWidget {
   const ProposalCard({super.key, required this.split, this.tx});

@@ -26,6 +26,7 @@ import '../../core/ui/moma_switch.dart';
 import '../classify/classify_page.dart' show suggestCategory;
 import '../../core/quick_defaults.dart';
 import '../../app/theme/palette.dart';
+import '../../core/ui/text_format.dart';
 
 enum _Kind { expense, income, transfer }
 
@@ -246,6 +247,7 @@ class _QuickEntryPageState extends ConsumerState<QuickEntryPage> {
           ?.id;
       if (q.note.isNotEmpty) _note.text = q.note;
       _error = q.amount == null
+          // ui-guard-allow: example of what the owner types (the parser accepts it)
           ? 'Chưa thấy số tiền rõ ràng (vd 65k, 1,5tr). Hãy nhập số tiền bên dưới.'
           : null;
     });
@@ -317,7 +319,7 @@ class _QuickEntryPageState extends ConsumerState<QuickEntryPage> {
                   color: context.pal.accentInk,
                 ),
                 decoration: const InputDecoration(
-                  hintText: '0 ₫',
+                  hintText: 'Nhập số tiền',
                   suffixText: '₫',
                 ),
               ),
@@ -334,7 +336,7 @@ class _QuickEntryPageState extends ConsumerState<QuickEntryPage> {
                   for (final a in accs)
                     DropdownMenuItem(
                       value: a.id,
-                      child: Text('${a.name} · ${accountKindLabel(a.kind)}'),
+                      child: Text(inline([a.name, accountKindLabel(a.kind)])),
                     ),
                 ],
                 onChanged: (v) => setState(() => _accountId = v),

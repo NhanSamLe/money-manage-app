@@ -21,6 +21,8 @@ import '../splits/split_models.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/ui/text_format.dart';
+
 class RecurringView extends ConsumerWidget {
   const RecurringView({super.key});
 
@@ -147,8 +149,10 @@ class _RecurringCard extends ConsumerWidget {
             ),
             if (split != null && split.participants.isNotEmpty)
               Text(
-                'Chia với ${split.participants.map((p) => p.name).join(', ')} · '
-                '${split.autoApply ? 'tự ghi nợ' : 'hỏi trước khi ghi'}',
+                facts([
+                  'Chia với ${split.participants.map((p) => p.name).join(', ')}',
+                  split.autoApply ? 'Tự ghi nợ' : 'Hỏi trước khi ghi',
+                ]),
                 style: TextStyle(color: context.pal.muted, fontSize: 13),
               ),
             if (last != null)
@@ -179,7 +183,7 @@ class _RecurringCard extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: const Icon(Symbols.schedule_rounded),
-                title: Text('Đến hạn ${o.dueDate}'),
+                title: Text('Đến hạn ${isoDateVi(o.dueDate)}'),
                 trailing: TextButton(
                   onPressed: () => showFormSheet<void>(
                     context,
@@ -250,7 +254,7 @@ class _ConfirmOccurrenceSheetState
         ),
         const SizedBox(height: 8),
         Text(
-          'Ghi giao dịch ${formatVnd(it.amount)} cho kỳ ${widget.occurrence.dueDate}?',
+          'Ghi giao dịch ${formatVnd(it.amount)} cho kỳ ${isoDateVi(widget.occurrence.dueDate)}?',
         ),
         FormError(_run.error),
         const SizedBox(height: 16),

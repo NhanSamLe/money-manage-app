@@ -1,4 +1,6 @@
 import { DEFAULT_ONESIGNAL_APP_ID, type Config } from "../../bootstrap/config";
+import { formatSignedVnd } from "../../shared/money";
+import { facts } from "../../shared/text";
 
 export const ONESIGNAL_URL = "https://api.onesignal.com/notifications?c=push";
 const TIMEOUT_MS = 5_000;
@@ -152,24 +154,18 @@ async function saveToInbox(
   }
 }
 
-/** 1500000 -> "1.500.000" (Vietnamese thousands separator). */
-export function formatVnd(amount: number): string {
-  const n = Math.round(Math.abs(amount));
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
-
-/** Notification for one applied bank event: "Tiền vào +1.500.000 đ" / "Tiền ra -200.000 đ". */
+/** Notification for one applied bank event: "Tiền vào +1.500.000 ₫" / "Tiền ra -200.000 ₫". */
 export function bankEventPush(
   ownerId: string,
   ev: { direction: "in" | "out"; amount: number; bankName: string; content: string },
   txId?: string,
 ): PushMessage {
   const isIn = ev.direction === "in";
-  const title = `${isIn ? "Tiền vào +" : "Tiền ra -"}${formatVnd(ev.amount)} đ`;
+  const title = `${isIn ? "Tiền vào " : "Tiền ra "}${formatSignedVnd(Math.abs(ev.amount), isIn ? "+" : "-")}`;
   const content = ev.content.trim();
   const short = content.length > 80 ? `${content.slice(0, 79)}…` : content;
   const bank = ev.bankName.trim() || "Ngân hàng";
-  const body = short ? `${bank} • ${short}` : bank;
+  const body = facts([bank, short]);
   return {
     ownerId,
     title,

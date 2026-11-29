@@ -253,7 +253,7 @@ class _FormState extends ConsumerState<_Form> {
             LabeledSwitch(
               label: 'Nhắc khi chi nhanh hơn dự kiến',
               help:
-                  'Tối đa 1 lần mỗi ngày, ban ngày: "Còn 12 ngày, mỗi ngày nên khoảng 120.000đ". '
+                  'Tối đa 1 lần mỗi ngày, ban ngày: "Còn 12 ngày, mỗi ngày nên khoảng 120.000 ₫". '
                   'Danh mục tháng nào cũng vượt sẽ được đề xuất mức thực tế thay vì nhắc mãi.',
               value: _s.budgetPacing,
               onChanged: (v) => _changed(() => _s.budgetPacing = v),

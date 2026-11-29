@@ -13,6 +13,7 @@ import '../../core/ui/select_field.dart';
 import '../../core/widgets.dart';
 import 'insights_data.dart';
 import 'staged_status.dart';
+import '../../core/ui/text_format.dart';
 
 String _d2(int v) => v.toString().padLeft(2, '0');
 
@@ -267,7 +268,7 @@ class InsightView extends StatelessWidget {
               if (_range(insight).isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
-                  '${insight.period.label} · ${_range(insight)}',
+                  facts([insight.period.label, _range(insight)]),
                   style: TextStyle(fontSize: 12.5, color: pal.muted),
                 ),
               ],

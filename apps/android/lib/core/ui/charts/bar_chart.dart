@@ -3,25 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-/// Compact money label for chart axes: 1.500.000 -> "1,5tr", 250.000 -> "250k".
-String compactVnd(num v) {
-  final a = v.abs();
-  String trim(double x) {
-    final s = x.toStringAsFixed(x >= 10 ? 0 : 1);
-    return (s.endsWith('.0') ? s.substring(0, s.length - 2) : s).replaceAll(
-      '.',
-      ',',
-    );
-  }
+import '../../money/money.dart';
 
-  if (a == 0) return '0';
-  if (a >= 1e9) return '${trim(a / 1e9)} tỷ';
-  if (a >= 1e6) return '${trim(a / 1e6)}tr';
-  if (a >= 1e3) return '${trim(a / 1e3)}k';
-  return a.round().toString();
-}
-
-/// Vertical bar chart with a y axis (compact VND), sparse x labels and tap-to-inspect tooltip.
+/// Vertical bar chart with a y axis (full VND, never abbreviated: the axis widens to fit), sparse x labels and
+/// tap-to-inspect tooltip.
 class MoneyBarChart extends StatefulWidget {
   const MoneyBarChart({
     super.key,
@@ -74,6 +59,10 @@ class _MoneyBarChartState extends State<MoneyBarChart> {
             d.localPosition,
             size,
             widget.values.length,
+            _BarPainter.axisWidth(
+              widget.values,
+              MediaQuery.textScalerOf(context),
+            ),
           );
           setState(() => _selected = (i == null || i == _selected) ? null : i);
         },
@@ -121,17 +110,32 @@ class _BarPainter extends CustomPainter {
   final Color tipText;
   final TextScaler textScaler;
 
-  static const _axisW = 36.0;
   static const _bottomH = 20.0;
   static const _topPad = 30.0; // room for the tooltip above the tallest bar
   static const _ticks = 4;
+  static const _axisFont = 10.0;
 
-  static Rect _plot(Size s) =>
-      Rect.fromLTRB(_axisW, _topPad, s.width - 2, s.height - _bottomH);
+  /// Width of the y axis: the widest tick label ("1.500.000 ₫") plus padding.
+  static double axisWidth(List<int> values, TextScaler scaler) {
+    final top = niceMax(values.fold<int>(0, math.max).toDouble());
+    final tp = TextPainter(
+      text: TextSpan(
+        text: formatVnd(top),
+        style: const TextStyle(fontSize: _axisFont),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler.clamp(maxScaleFactor: 1.2),
+      maxLines: 1,
+    )..layout();
+    return tp.width + 10;
+  }
 
-  static int? indexAt(Offset p, Size s, int n) {
+  static Rect _plot(Size s, double axisW) =>
+      Rect.fromLTRB(axisW, _topPad, s.width - 2, s.height - _bottomH);
+
+  static int? indexAt(Offset p, Size s, int n, double axisW) {
     if (n == 0) return null;
-    final r = _plot(s);
+    final r = _plot(s, axisW);
     if (p.dx < r.left || p.dx > r.right) return null;
     final i = ((p.dx - r.left) / (r.width / n)).floor();
     return i.clamp(0, n - 1);
@@ -168,7 +172,8 @@ class _BarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    final r = _plot(s);
+    final axisW = axisWidth(values, textScaler);
+    final r = _plot(s, axisW);
     final maxV = values.fold<int>(0, math.max).toDouble();
     final top = niceMax(maxV);
 
@@ -178,8 +183,8 @@ class _BarPainter extends CustomPainter {
     for (var t = 0; t <= _ticks; t++) {
       final y = r.bottom - r.height * t / _ticks;
       canvas.drawLine(Offset(r.left, y), Offset(r.right, y), gridPaint);
-      final tp = _text(compactVnd(top * t / _ticks), label, 10);
-      tp.paint(canvas, Offset(_axisW - 6 - tp.width, y - tp.height / 2));
+      final tp = _text(formatVnd(top * t / _ticks), label, _axisFont);
+      tp.paint(canvas, Offset(axisW - 6 - tp.width, y - tp.height / 2));
     }
 
     final n = values.length;

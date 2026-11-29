@@ -123,7 +123,7 @@ describe("proposal math", () => {
     expect(r.chronic).toEqual([FOOD]);
     const push = realisticPush(r, { minutes: 10 * 60 });
     expect(push).toMatchObject({ key: "budget_fix:2026-12" });
-    expect(push!.body).toContain("3.500.000đ");
+    expect(push!.body).toContain("3.500.000 ₫");
     expect(realisticPush(r, { minutes: 22 * 60 })).toBeNull(); // evening: no
   });
 

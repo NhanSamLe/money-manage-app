@@ -22,6 +22,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/brands/person_avatar.dart';
 import '../collect/collect.dart' show openReminder;
 import 'debt_from_tx.dart';
+import '../../core/ui/text_format.dart';
 
 class DebtsView extends ConsumerStatefulWidget {
   const DebtsView({super.key});
@@ -156,9 +157,9 @@ class _DebtCard extends StatelessWidget {
                     : (debt.isReceivable ? 'Nợ khó đòi' : 'Được bỏ qua nợ'))
               : [
                   'Gốc ${formatVnd(debt.principal)}',
-                  if (debt.dueDate != null) 'Hạn ${debt.dueDate}',
+                  if (debt.dueDate != null) 'Hạn ${isoDateVi(debt.dueDate)}',
                   if (debt.overdue) 'QUÁ HẠN',
-                ].join(' · '),
+                ].join('\n'),
           style: TextStyle(color: debt.overdue ? MomaColors.expense : null),
         ),
         trailing: Text(
@@ -297,7 +298,10 @@ class _DebtDetailSheetState extends ConsumerState<DebtDetailSheet> {
                         ?.copyWith(fontWeight: FontWeight.w800, color: pal.ink),
                   ),
                   Text(
-                    '${d.isReceivable ? 'Cho vay' : 'Đi vay'} · ${_stateLabel(d)}',
+                    facts([
+                      d.isReceivable ? 'Cho vay' : 'Đi vay',
+                      _stateLabel(d),
+                    ]),
                     style: TextStyle(color: pal.muted),
                   ),
                 ],
@@ -329,9 +333,9 @@ class _DebtDetailSheetState extends ConsumerState<DebtDetailSheet> {
               Text(
                 [
                   'Gốc ${formatVnd(d.principal)}',
-                  if (d.dueDate != null) 'Hạn ${d.dueDate}',
+                  if (d.dueDate != null) 'Hạn ${isoDateVi(d.dueDate)}',
                   if (d.overdue) 'QUÁ HẠN',
-                ].join(' · '),
+                ].join('\n'),
                 style: TextStyle(
                   color: d.overdue ? MomaColors.expense : pal.muted,
                 ),
@@ -432,7 +436,7 @@ class _DebtDetailSheetState extends ConsumerState<DebtDetailSheet> {
                   if (p.effectiveAt != null) dateLabel(p.effectiveAt!),
                   ?accountName(p.accountId),
                   if (p.reversed) 'Đã hoàn tác',
-                ].join(' · '),
+                ].join('\n'),
                 style: TextStyle(color: pal.muted),
               ),
               trailing: p.reversed
@@ -710,7 +714,7 @@ class _DebtActionSheetState extends ConsumerState<_DebtActionSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${d.contactAlias} · còn ${formatVnd(d.remaining)}',
+          facts([d.contactAlias, 'Còn ${formatVnd(d.remaining)}']),
           style: Theme.of(context).textTheme.titleMedium
               ?.copyWith(fontWeight: FontWeight.w800),
         ),

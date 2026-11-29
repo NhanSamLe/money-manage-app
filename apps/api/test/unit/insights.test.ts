@@ -92,14 +92,14 @@ describe("text", () => {
 
   it("rule-based fallback is deterministic Vietnamese with 2-4 suggestions incl. the limit", () => {
     const t = ruleText(b, n, "2026-11-28", [{ category_id: null, category_name: "Tổng chi tiêu", limit_amount: "4000000", spent: "3500000" }]);
-    expect(t.title).toBe("Tuần này: đã chi 1.200.000 đ");
+    expect(t.title).toBe("Tuần này: đã chi 1.200.000 ₫");
     expect(t.summary).toBe(
-      "Bạn đã chi 1.200.000 đ và thu 300.000 đ trong tuần này. Chi tiêu tăng 20% so với cùng kỳ tuần trước. Nếu giữ nhịp này, cả kỳ sẽ chi khoảng 1.400.000 đ.",
+      "Bạn đã chi 1.200.000 ₫ và thu 300.000 ₫ trong tuần này. Chi tiêu tăng 20% so với cùng kỳ tuần trước. Nếu giữ nhịp này, cả kỳ sẽ chi khoảng 1.400.000 ₫.",
     );
-    expect(t.highlights[0]).toBe("Chi nhiều nhất: Ăn uống 800.000 đ (67%).");
-    expect(t.highlights).toContain("Ăn uống tăng 60% (500.000 đ lên 800.000 đ).");
-    expect(t.highlights).toContain("Chi vượt thu 900.000 đ.");
-    expect(t.suggestions[0]).toBe("Tuần sau nên giữ chi tiêu dưới 1.100.000 đ.");
+    expect(t.highlights[0]).toBe("Chi nhiều nhất: Ăn uống 800.000 ₫ (67%).");
+    expect(t.highlights).toContain("Ăn uống tăng 60% (500.000 ₫ lên 800.000 ₫).");
+    expect(t.highlights).toContain("Chi vượt thu 900.000 ₫.");
+    expect(t.suggestions[0]).toBe("Tuần sau nên giữ chi tiêu dưới 1.100.000 ₫.");
     expect(t.suggestions.length).toBeGreaterThanOrEqual(2);
     expect(t.suggestions.length).toBeLessThanOrEqual(4);
     expect(JSON.stringify(t)).not.toMatch(/\p{Extended_Pictographic}/u);
@@ -114,9 +114,9 @@ describe("text", () => {
 
   it("AI wording is validated, cleaned of emoji and always carries the computed limit", () => {
     const t = parseAiText({ title: "Tuần ổn 👍", summary: "Chi tăng nhẹ.", highlights: ["Ăn uống tăng"], suggestions: ["Nấu ăn ở nhà 2 bữa"] }, n, "Tuần sau");
-    expect(t).toEqual({ title: "Tuần ổn", summary: "Chi tăng nhẹ.", highlights: ["Ăn uống tăng"], suggestions: ["Tuần sau nên giữ chi tiêu dưới 1.100.000 đ.", "Nấu ăn ở nhà 2 bữa"] });
+    expect(t).toEqual({ title: "Tuần ổn", summary: "Chi tăng nhẹ.", highlights: ["Ăn uống tăng"], suggestions: ["Tuần sau nên giữ chi tiêu dưới 1.100.000 ₫.", "Nấu ăn ở nhà 2 bữa"] });
     expect(parseAiText({ title: "x" }, n, "Tuần sau")).toBeNull();
-    const kept = ensureLimitSuggestion({ title: "a", summary: "b", highlights: ["c"], suggestions: ["Giữ dưới 1.100.000 đ"] }, n, "Tuần sau");
-    expect(kept.suggestions).toEqual(["Giữ dưới 1.100.000 đ"]);
+    const kept = ensureLimitSuggestion({ title: "a", summary: "b", highlights: ["c"], suggestions: ["Giữ dưới 1.100.000 ₫"] }, n, "Tuần sau");
+    expect(kept.suggestions).toEqual(["Giữ dưới 1.100.000 ₫"]);
   });
 });

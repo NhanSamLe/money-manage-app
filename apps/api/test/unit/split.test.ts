@@ -17,7 +17,6 @@ import {
   occurrenceWindow,
   proposedPush,
   roundUp,
-  vnd,
   type SplitContext,
   type SplitRule,
 } from "../../src/modules/split/split";
@@ -155,7 +154,7 @@ describe("matchRule", () => {
   });
   it("plain recurring item (no window settings): needs ±1% and the account or its name", () => {
     const netflix = rule({ name: "Netflix", amount: "70000", window_start: null, window_end: null, payee_keywords: [], participants: [], occurrences: [{ id: OCC, due_date: "2026-12-06" }] });
-    // A 65.000đ coffee must not become "Có phải Netflix?".
+    // A 65.000 ₫ coffee must not become "Có phải Netflix?".
     expect(matchRule(ctx({ amount: "65000", note: "CAFE HIGHLANDS" }, [netflix]))).toBeNull();
     expect(matchRule(ctx({ amount: "70000", account_id: MOMO, note: "CAFE" }, [netflix]))).toBeNull();
     expect(matchRule(ctx({ amount: "70000", note: "x" }, [netflix]))!.decision).toBe("AUTO");
@@ -174,10 +173,10 @@ describe("matchRule", () => {
 
 describe("texts and names", () => {
   it("push texts", () => {
-    expect(vnd(1600000)).toBe("1.600.000đ");
+
     expect(appliedPush("tiền nhà", 1600000, [{ name: "Nam", amount: "535000" }, { name: "Lan", amount: 535000 }])).toEqual({
-      title: "Đã ghi tiền nhà 1.600.000đ",
-      body: "Nam nợ 535.000đ, Lan nợ 535.000đ · Chạm để xem hoặc hoàn tác",
+      title: "Đã ghi tiền nhà 1.600.000 ₫",
+      body: "Nam nợ 535.000 ₫, Lan nợ 535.000 ₫\nChạm để xem hoặc hoàn tác",
     });
     expect(proposedPush("tiền nhà", 1600000, []).body).toBe("Chạm để xác nhận");
     expect(missedPush("tiền nhà", "2026-12-05", 5, 10)).toEqual({
@@ -311,8 +310,8 @@ describe("splitAfterTx", () => {
       { contact_id: NAM, name: "Nam", amount: "535000" },
       { contact_id: LAN, name: "Lan", amount: "535000" },
     ]);
-    expect(pushes[0].headings.vi ?? pushes[0].headings.en).toBe("Đã ghi Tiền nhà 1.600.000đ");
-    expect(pushes[0].contents.vi ?? pushes[0].contents.en).toBe("Nam nợ 535.000đ, Lan nợ 535.000đ · Chạm để xem hoặc hoàn tác");
+    expect(pushes[0].headings.vi ?? pushes[0].headings.en).toBe("Đã ghi Tiền nhà 1.600.000 ₫");
+    expect(pushes[0].contents.vi ?? pushes[0].contents.en).toBe("Nam nợ 535.000 ₫, Lan nợ 535.000 ₫\nChạm để xem hoặc hoàn tác");
     expect(pushes[0].data.route).toBe(`/tx/${TX}`);
   });
   it("PROPOSE: stores a proposal with the computed shares", async () => {
@@ -365,7 +364,7 @@ describe("splitAfterTx", () => {
     const got: unknown[] = [];
     expect(await splitAfterTx({ cfg, gw: gw(), sg: fakeSg(ctx()), pushFetch }, OWNER, TX, "test", { onPush: (p) => got.push(p) })).toBe("APPLIED");
     expect(pushes).toEqual([]);
-    expect(got).toEqual([{ title: "Đã ghi Tiền nhà 1.600.000đ", body: "Nam nợ 535.000đ, Lan nợ 535.000đ · Chạm để xem hoặc hoàn tác", route: `/tx/${TX}`, type: "split" }]);
+    expect(got).toEqual([{ title: "Đã ghi Tiền nhà 1.600.000 ₫", body: "Nam nợ 535.000 ₫, Lan nợ 535.000 ₫\nChạm để xem hoặc hoàn tác", route: `/tx/${TX}`, type: "split" }]);
   });
   it("splitCandidate: committed TX_CREATE money-out only", () => {
     expect(splitCandidate({ command_type: "TX_CREATE", payload: { kind: "EXPENSE" } }, { status: "COMMITTED", tx_id: TX })).toBe(TX);

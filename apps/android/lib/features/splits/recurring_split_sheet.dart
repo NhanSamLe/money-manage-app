@@ -29,7 +29,7 @@ DateTime nextWindowStart(int start, int end, [DateTime? now]) {
   return n.day <= end ? at(n.year, n.month) : at(n.year, n.month + 1);
 }
 
-/// "Tiền nhà 1.600.000đ, ngày 5–10, chia 3 với Nam và Lan": MoMa recognises the payment by itself (amount, days,
+/// "Tiền nhà 1.600.000 ₫, ngày 5–10, chia 3 với Nam và Lan": MoMa recognises the payment by itself (amount, days,
 /// account, words in the bank content), sets the category and records who owes what. RECURRING_SPLIT_UPSERT.
 class RecurringSplitSheet extends ConsumerStatefulWidget {
   const RecurringSplitSheet({super.key, this.rule, this.suggestion});
@@ -188,7 +188,7 @@ class _RecurringSplitSheetState extends ConsumerState<RecurringSplitSheet> {
         const SizedBox(height: 12),
         LabeledField(
           label: 'Tên',
-          hint: 'Vd: Tiền nhà, Tiền điện',
+          hint: 'Nhập tên khoản định kỳ',
           controller: _name,
         ),
         const SizedBox(height: 12),
@@ -319,7 +319,7 @@ class _RecurringSplitSheetState extends ConsumerState<RecurringSplitSheet> {
         const SizedBox(height: 12),
         LabeledField(
           label: 'Chữ thường có trong nội dung chuyển khoản (không bắt buộc)',
-          hint: 'Vd: CO HOA, TIEN NHA',
+          hint: 'Nhập chữ có trong nội dung chuyển khoản',
           controller: _keywords,
         ),
         Row(

@@ -172,7 +172,7 @@ class MomaTx {
   bool get isExpense => kind == 'EXPENSE' || kind == 'UNKNOWN_DEBIT';
   bool get isUnknown => kind == 'UNKNOWN_DEBIT' || kind == 'UNKNOWN_CREDIT';
 
-  /// The category was set by the classifier and the owner has not changed it ("AI đã phân loại · Sửa").
+  /// The category was set by the classifier and the owner has not changed it ("AI đã phân loại - Sửa").
   bool get aiApplied => ai?.status == 'APPLIED';
 
   /// The classifier was not sure: the owner should pick (one tap).

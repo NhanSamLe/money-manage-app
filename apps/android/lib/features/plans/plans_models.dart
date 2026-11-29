@@ -492,18 +492,6 @@ Projection projectLocal(LifeParams p, PlanBaseline b, [DateTime? now]) {
   );
 }
 
-/// "1,2tr" / "2,5 tỷ" / "850k".
-String shortVnd(num n) {
-  String t(double x) => ((x * 10).round() / 10)
-      .toString()
-      .replaceAll('.0', '')
-      .replaceAll('.', ',');
-  if (n >= 1e9) return '${t(n / 1e9)} tỷ';
-  if (n >= 1e6) return '${t(n / 1e6)}tr';
-  if (n >= 1e3) return '${(n / 1e3).round()}k';
-  return '${n.round()}đ';
-}
-
 // ---------------------------------------------------------------- providers
 final eventPlansProvider = FutureProvider.autoDispose<List<EventPlan>>((
   ref,

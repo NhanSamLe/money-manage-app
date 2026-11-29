@@ -1044,8 +1044,10 @@ class _Welcome extends ConsumerWidget {
   final void Function(String) onPick;
 
   static const _chips = [
+    // ui-guard-allow: example of what the owner types (the parser accepts it)
     (Symbols.restaurant_rounded, 'Hôm nay ăn tối 200k'),
     (Symbols.payments_rounded, 'Nhận lương 15 triệu'),
+    // ui-guard-allow: example of what the owner types (the parser accepts it)
     (Symbols.handshake_rounded, 'Nam mượn tôi 500k'),
   ];
 

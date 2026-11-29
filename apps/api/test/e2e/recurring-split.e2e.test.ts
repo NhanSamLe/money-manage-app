@@ -171,7 +171,7 @@ describe("recurring rule with a split", () => {
     expect(occ).toEqual([{ state: "MATCHED" }]);
     // The inbox got the summary.
     const inbox = (await call("GET", "/v1/notifications")).json.data.items as any[];
-    expect(inbox.some((n) => n.title === "Đã ghi Tiền nhà 1.600.000đ" && n.body.startsWith("Nam nợ 535.000đ, Lan nợ 535.000đ"))).toBe(true);
+    expect(inbox.some((n) => n.title === "Đã ghi Tiền nhà 1.600.000 ₫" && n.body.startsWith("Nam nợ 535.000 ₫, Lan nợ 535.000 ₫"))).toBe(true);
   });
 
   it("a split bill cannot be cancelled or re-categorized underneath its debts", async () => {

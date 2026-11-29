@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../../core/money/money.dart';
 import '../../core/network/api_client.dart';
 import '../../core/outbox.dart';
 
@@ -41,18 +42,8 @@ class QuickRoutineOption {
     'category_id': categoryId,
   };
 
-  /// "Bánh mì 20k".
-  String get chip => '$label ${_short(amount)}';
-}
-
-String _short(int n) {
-  if (n >= 1000000) {
-    final v = (n / 100000).round() / 10;
-    final s = v == v.roundToDouble() ? v.toInt().toString() : '$v';
-    return '${s.replaceAll('.', ',')}tr';
-  }
-  if (n >= 1000) return '${(n / 1000).round()}k';
-  return '$nđ';
+  /// "Bánh mì 20.000 ₫".
+  String get chip => '$label ${formatVnd(amount)}';
 }
 
 class QuickRoutine {

@@ -309,7 +309,7 @@ class _TxDetailPageState extends ConsumerState<TxDetailPage> {
                   onTap: _busy ? null : () => _pickCategory(tx),
                   child: _Badge(
                     text:
-                        'AI đã phân loại${tx.ai!.methodLabel.isEmpty ? '' : ' (${tx.ai!.methodLabel})'} · Sửa',
+                        'AI đã phân loại${tx.ai!.methodLabel.isEmpty ? '' : ' (${tx.ai!.methodLabel})'} - Sửa',
                     color: const Color(0xFF8B5CF6),
                   ),
                 ),
@@ -406,7 +406,7 @@ class _TxDetailPageState extends ConsumerState<TxDetailPage> {
         if (isTransfer && !tx.isVoid) TransferPairSection(txId: tx.id),
         // Money MoMa booked as a repayment (or the repayment it became): who paid, Hoàn tác.
         TxSettlementSection(txId: tx.id),
-        // One payment seen twice and merged (migration 018): "Đã gộp khoản trùng từ MoMo · Tách ra".
+        // One payment seen twice and merged (migration 018): "Đã gộp khoản trùng từ MoMo - Tách ra".
         if (!isTransfer) DuplicateSection(txId: tx.id),
         // Receipts / transfer screenshots kept as evidence (also allowed on cancelled rows, to view old proof).
         // Each new picture is read at once: category / note / amount check / split proposal (bill analysis).

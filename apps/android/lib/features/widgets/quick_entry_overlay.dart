@@ -523,7 +523,7 @@ class _QuickEntryOverlayState extends ConsumerState<QuickEntryOverlay> {
             color: _income ? MomaColors.income : scheme.onSurface,
           ),
           decoration: const InputDecoration(
-            hintText: '0',
+            hintText: 'Nhập số tiền',
             suffixText: '₫',
             border: InputBorder.none,
             filled: false,
@@ -583,7 +583,7 @@ class _QuickEntryOverlayState extends ConsumerState<QuickEntryOverlay> {
           controller: _note,
           maxLength: 100,
           decoration: const InputDecoration(
-            hintText: 'Ghi chú (không bắt buộc)',
+            hintText: 'Nhập ghi chú',
             isDense: true,
             counterText: '',
           ),

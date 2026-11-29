@@ -106,8 +106,8 @@ void main() {
     await tester.pumpWidget(_host(api, const DuplicateSuggestionsSheet()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Có thể trùng: VCB'), findsOneWidget);
-    expect(find.textContaining('Giữ · VCB'), findsOneWidget);
-    expect(find.textContaining('Gộp vào · MoMo'), findsOneWidget);
+    expect(find.textContaining('Giữ\nVCB'), findsOneWidget);
+    expect(find.textContaining('Gộp vào\nMoMo'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Gộp'));
     await tester.pumpAndSettle();
     expect(api.posts['/duplicates/s1/decide'], {'accept': true});

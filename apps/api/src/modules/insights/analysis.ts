@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { formatVnd } from "../push/onesignal";
+import { formatVnd } from "../../shared/money";
+import { decimalVi } from "../../shared/text";
 import { addDays, dayDiff, daysInMonth, weekStart, type Period } from "../reminders/schedule";
 
 // Spending insights. Every number is computed here from ledger aggregates (pf_period_stats / pf_read_budgets);
@@ -198,7 +199,6 @@ export interface InsightText {
 }
 
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-const money = (s: string | number) => `${formatVnd(Number(s))} đ`;
 
 export function periodLabel(b: Bounds, today: string): { label: string; prev: string; next: string } {
   if (b.period === "DAY") return { label: b.start === today ? "hôm nay" : `ngày ${dm(b.start)}`, prev: "hôm trước", next: "Ngày mai" };
@@ -209,7 +209,7 @@ export function periodLabel(b: Bounds, today: string): { label: string; prev: st
 }
 
 export function limitSuggestion(n: InsightNumbers, next: string): string | null {
-  return n.suggested_limit ? `${next} nên giữ chi tiêu dưới ${money(n.suggested_limit)}.` : null;
+  return n.suggested_limit ? `${next} nên giữ chi tiêu dưới ${formatVnd(n.suggested_limit)}.` : null;
 }
 
 /** Deterministic Vietnamese text from the numbers only (used when AI is off, over budget or fails). */
@@ -218,29 +218,29 @@ export function ruleText(b: Bounds, n: InsightNumbers, today: string, budgets: B
   const expense = Number(n.expense);
   const income = Number(n.income);
   const cap = label.charAt(0).toUpperCase() + label.slice(1);
-  const title = expense > 0 ? `${cap}: đã chi ${money(expense)}` : `${cap}: chưa có khoản chi nào`;
+  const title = expense > 0 ? `${cap}: đã chi ${formatVnd(expense)}` : `${cap}: chưa có khoản chi nào`;
   const sentences: string[] = [];
-  sentences.push(`Bạn đã chi ${money(expense)} và thu ${money(income)} trong ${label}.`);
+  sentences.push(`Bạn đã chi ${formatVnd(expense)} và thu ${formatVnd(income)} trong ${label}.`);
   if (n.change_pct !== null) {
     const dir = n.change_pct > 0 ? "tăng" : n.change_pct < 0 ? "giảm" : "không đổi";
-    sentences.push(n.change_pct === 0 ? `Chi tiêu không đổi so với ${prev}.` : `Chi tiêu ${dir} ${Math.abs(n.change_pct)}% so với ${prev}.`);
+    sentences.push(n.change_pct === 0 ? `Chi tiêu không đổi so với ${prev}.` : `Chi tiêu ${dir} ${decimalVi(Math.abs(n.change_pct))}% so với ${prev}.`);
   } else if (expense > 0) {
     sentences.push(`Chưa có dữ liệu ${prev} để so sánh.`);
   }
   if (b.inProgress && n.forecast_expense && b.period !== "DAY") {
-    sentences.push(`Nếu giữ nhịp này, cả kỳ sẽ chi khoảng ${money(n.forecast_expense)}.`);
+    sentences.push(`Nếu giữ nhịp này, cả kỳ sẽ chi khoảng ${formatVnd(n.forecast_expense)}.`);
   }
 
   const highlights: string[] = [];
   const top = n.by_category.find((c) => Number(c.amount) > 0);
-  if (top && expense > 0) highlights.push(`Chi nhiều nhất: ${top.name} ${money(top.amount)} (${Math.round((Number(top.amount) / expense) * 100)}%).`);
+  if (top && expense > 0) highlights.push(`Chi nhiều nhất: ${top.name} ${formatVnd(top.amount)} (${Math.round((Number(top.amount) / expense) * 100)}%).`);
   const rising = n.by_category
     .filter((c) => c.change_pct !== null && c.change_pct >= 20 && Number(c.amount) - Number(c.prev_amount) >= 50_000)
     .sort((a, z) => Number(z.amount) - Number(z.prev_amount) - (Number(a.amount) - Number(a.prev_amount)))[0];
-  if (rising) highlights.push(`${rising.name} tăng ${rising.change_pct}% (${money(rising.prev_amount)} lên ${money(rising.amount)}).`);
+  if (rising) highlights.push(`${rising.name} tăng ${decimalVi(rising.change_pct ?? 0)}% (${formatVnd(rising.prev_amount)} lên ${formatVnd(rising.amount)}).`);
   const net = Number(n.net);
-  if (income > 0 || expense > 0) highlights.push(net >= 0 ? `Dòng tiền dương ${money(net)}.` : `Chi vượt thu ${money(-net)}.`);
-  if (b.period !== "DAY" && expense > 0) highlights.push(`Trung bình mỗi ngày chi ${money(n.daily_avg)}.`);
+  if (income > 0 || expense > 0) highlights.push(net >= 0 ? `Dòng tiền dương ${formatVnd(net)}.` : `Chi vượt thu ${formatVnd(-net)}.`);
+  if (b.period !== "DAY" && expense > 0) highlights.push(`Trung bình mỗi ngày chi ${formatVnd(n.daily_avg)}.`);
   const tight = budgets
     .map((x) => ({ x, pct: Number(x.limit_amount) + Number(x.carried ?? 0) > 0 ? Number(x.spent) / (Number(x.limit_amount) + Number(x.carried ?? 0)) : 0 }))
     .filter((y) => y.pct >= 0.8)
@@ -274,19 +274,19 @@ export function buildInsightMessages(b: Bounds, n: InsightNumbers, today: string
     compare_with: prev,
     next_period: next,
     in_progress: b.inProgress,
-    income_text: money(n.income),
-    expense_text: money(n.expense),
-    net_text: Number(n.net) >= 0 ? money(n.net) : `-${money(-Number(n.net))}`,
-    prev_expense_text: money(n.prev_expense),
+    income_text: formatVnd(n.income),
+    expense_text: formatVnd(n.expense),
+    net_text: Number(n.net) >= 0 ? formatVnd(n.net) : `-${formatVnd(-Number(n.net))}`,
+    prev_expense_text: formatVnd(n.prev_expense),
     change_pct: n.change_pct,
-    daily_avg_text: money(n.daily_avg),
-    forecast_expense_text: n.forecast_expense ? money(n.forecast_expense) : null,
-    suggested_limit_text: n.suggested_limit ? money(n.suggested_limit) : null,
-    categories: n.by_category.slice(0, 8).map((c) => ({ name: c.name, amount_text: money(c.amount), prev_amount_text: money(c.prev_amount), change_pct: c.change_pct })),
+    daily_avg_text: formatVnd(n.daily_avg),
+    forecast_expense_text: n.forecast_expense ? formatVnd(n.forecast_expense) : null,
+    suggested_limit_text: n.suggested_limit ? formatVnd(n.suggested_limit) : null,
+    categories: n.by_category.slice(0, 8).map((c) => ({ name: c.name, amount_text: formatVnd(c.amount), prev_amount_text: formatVnd(c.prev_amount), change_pct: c.change_pct })),
     budgets: budgets.slice(0, 8).map((x) => ({
       name: x.category_name ?? "Tổng chi tiêu",
-      limit_text: money(Number(x.limit_amount) + Number(x.carried ?? 0)),
-      spent_text: money(x.spent),
+      limit_text: formatVnd(Number(x.limit_amount) + Number(x.carried ?? 0)),
+      spent_text: formatVnd(x.spent),
       used_pct: Number(x.limit_amount) + Number(x.carried ?? 0) > 0 ? Math.floor((Number(x.spent) / (Number(x.limit_amount) + Number(x.carried ?? 0))) * 100) : null,
     })),
   };
@@ -324,6 +324,6 @@ export function parseAiText(raw: unknown, n: InsightNumbers, next: string): Insi
 export function ensureLimitSuggestion(t: InsightText, n: InsightNumbers, next: string): InsightText {
   const lim = limitSuggestion(n, next);
   if (!lim || !n.suggested_limit) return t;
-  if (t.suggestions.some((s) => s.includes(formatVnd(Number(n.suggested_limit))))) return t;
+  if (t.suggestions.some((s) => s.includes(formatVnd(Number(n.suggested_limit)).replace(/ ₫$/, "")))) return t;
   return { ...t, suggestions: [lim, ...t.suggestions].slice(0, 4) };
 }

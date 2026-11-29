@@ -40,7 +40,7 @@
     <string name="wg_updating">Đang cập nhật…</string>
 
     <string name="wg_qr_title">Nhận tiền</string>
-    <string name="wg_qr_title_vietqr">Nhận tiền · VietQR</string>
+    <string name="wg_qr_title_vietqr">Nhận tiền qua VietQR</string>
     <string name="wg_vietqr">VietQR</string>
     <string name="wg_qr_tap_hint">Chạm để phóng to mã</string>
     <string name="wg_qr_unlinked">Chưa liên kết ngân hàng</string>
@@ -62,13 +62,13 @@
     <string name="wg_sample_left">1.750.000 ₫</string>
     <string name="wg_sample_left_sub">Còn 3 ngày trong tháng</string>
     <string name="wg_sample_updated">Cập nhật 14:05</string>
-    <string name="wg_sample_last">Cà phê · 14:05</string>
+    <string name="wg_sample_last">Cà phê - 14:05</string>
     <string name="wg_sample_last_amount">−45.000 ₫</string>
     <string name="wg_sample_bank">MB Bank</string>
     <string name="wg_sample_masked">•••• 6789</string>
     <string name="wg_sample_holder">NGUYEN VAN A</string>
-    <string name="wg_sample_bank_line">MB Bank · •••• 6789</string>
-    <string name="wg_sample_masked_holder">•••• 6789 · NGUYEN VAN A</string>
+    <string name="wg_sample_bank_line">MB Bank - •••• 6789</string>
+    <string name="wg_sample_masked_holder">•••• 6789 - NGUYEN VAN A</string>
     <string name="wg_copy_number_btn">Sao chép STK</string>
     <string name="wg_copy_payload_btn">Sao chép nội dung mã</string>
     <string name="wg_copied_number">Đã sao chép số tài khoản</string>
@@ -86,7 +86,7 @@
     <string name="tile_quick_entry_sub">MoMa</string>
     <string name="quickbar_channel">Thanh ghi nhanh</string>
     <string name="quickbar_channel_desc">Thông báo cố định với nút Ghi chi, Ghi thu, Nhận tiền và món quen.</string>
-    <string name="quickbar_title_idle">MoMa · Ghi nhanh</string>
+    <string name="quickbar_title_idle">MoMa - Ghi nhanh</string>
     <string name="quickbar_text_idle">Chạm để ghi một khoản chi</string>
     <string name="quickbar_expense">Ghi chi</string>
     <string name="quickbar_income">Ghi thu</string>

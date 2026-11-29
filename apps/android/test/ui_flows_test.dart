@@ -190,7 +190,7 @@ void main() {
 
       await tester.tap(find.byType(PickField<String>).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Vietcombank · Ngân hàng').last);
+      await tester.tap(find.text('Vietcombank - Ngân hàng').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lưu giao dịch'));
       await tester.pumpAndSettle();
@@ -237,7 +237,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(PickField<String>).first);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Vietcombank · Ngân hàng').last);
+        await tester.tap(find.text('Vietcombank - Ngân hàng').last);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Lưu giao dịch'));
         await tester.pumpAndSettle();

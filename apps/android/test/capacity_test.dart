@@ -75,10 +75,10 @@ Widget _host(FakeApi api) => ProviderScope(
 
 void main() {
   test('cost label: micro-USD to VND (reference rate) and USD', () {
-    expect(aiCostLabel(182000), '≈ 4.732đ (\$0.18)');
-    expect(aiCostLabel(5000), '≈ 130đ (\$0.005)');
+    expect(aiCostLabel(182000), '≈ 4.732 ₫ (\$0,18)');
+    expect(aiCostLabel(5000), '≈ 130 ₫ (\$0,005)');
     expect(featureLabel('classify'), 'Tự phân loại');
-    expect(bytesLabel(42 * 1024 * 1024), '42.0 MB');
+    expect(bytesLabel(42 * 1024 * 1024), '42 MB');
   });
 
   testWidgets(
@@ -94,7 +94,7 @@ void main() {
       expect(find.byKey(const Key('ai-cost')), findsOneWidget);
       expect(find.text('Trợ lý (chat)'), findsOneWidget);
       expect(find.text('Tự phân loại'), findsOneWidget);
-      expect(find.textContaining('trung bình'), findsOneWidget);
+      expect(find.textContaining('Trung bình'), findsOneWidget);
       // well under 60%: no "khi gần đầy" card
       expect(find.text('Khi gần đầy'), findsNothing);
 

@@ -1,6 +1,7 @@
 // Market knowledge P1 (D-030): daily rows for gold, world gold, FX, VN indices and the watchlist; figures cross-checked
 // between two independent sources; indicators computed in code (moving averages, % changes, volatility, 52-week
 // distance, SJC premium over world gold). The AI never invents numbers: it may only describe these.
+import { formatVnd } from "../../shared/money";
 import type { Bar, FxQuote, GoldSource } from "../news/parse";
 import { DEFAULT_MARKET, type MarketAssumptions } from "../plans/project";
 
@@ -185,9 +186,9 @@ export const SYMBOL_LABEL: Record<string, string> = {
 };
 
 export function formatValue(symbol: string, v: number): string {
-  if (symbol.startsWith("GOLD_")) return `${(v / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} triệu/lượng`;
-  if (symbol === "XAU") return `${v.toLocaleString("en-US", { maximumFractionDigits: 0 })} USD/oz`;
-  if (symbol.endsWith("VND")) return `${Math.round(v).toLocaleString("vi-VN")} đ`;
+  if (symbol.startsWith("GOLD_")) return `${formatVnd(v)}/lượng`;
+  if (symbol === "XAU") return `${v.toLocaleString("vi-VN", { maximumFractionDigits: 0 })} USD/oz`;
+  if (symbol.endsWith("VND")) return formatVnd(v);
   return v.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 }
 

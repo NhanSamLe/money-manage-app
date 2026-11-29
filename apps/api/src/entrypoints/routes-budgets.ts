@@ -10,7 +10,6 @@ import {
   realisticPush,
   recurringMonthly,
   addDays,
-  vnd,
   type BudgetNow,
   type CategoryRef,
   type HistoryRow,
@@ -26,6 +25,7 @@ import { localClock } from "../modules/reminders/schedule";
 import { resolveSettings } from "../modules/reminders/settings";
 import { canonicalJson, sha256Hex } from "../shared/canonical";
 import { DomainError } from "../shared/errors";
+import { formatVnd } from "../shared/money";
 
 // Self-adjusting budgets (D-026): proposals from real spending, one-tap apply, daily pacing ("mỗi ngày nên ~X"),
 // a calm pacing push and the monthly auto-apply that keeps budgets going without the owner re-entering them.
@@ -263,7 +263,7 @@ export async function runBudgetCron(d: BudgetDeps, owner: string, now: Date): Pr
               .filter((i) => i.category_id)
               .sort((a, b) => b.limit - a.limit)
               .slice(0, 2)
-              .map((i) => `${lastMonth.find((b) => b.category_id === i.category_id)?.category_name ?? ""} ${vnd(i.limit)}`)
+              .map((i) => `${lastMonth.find((b) => b.category_id === i.category_id)?.category_name ?? ""} ${formatVnd(i.limit)}`)
               .join(", ");
             const [y, m] = clock.month.split("-");
             await send(`Đã đặt ngân sách tháng ${m}/${y}`, `Theo thói quen chi tiêu của bạn${top ? `: ${top}…` : ""} Chạm để xem hoặc chỉnh.`, {

@@ -39,6 +39,7 @@ const _androidHelp =
 
 const _manualHelp =
     'Tiền mặt không có ngân hàng hay ứng dụng nào báo biến động. Hãy ghi tay hoặc nói với Trợ lý, '
+    // ui-guard-allow: example of what the owner types (the parser accepts it)
     'ví dụ "ăn sáng 30k tiền mặt".';
 
 /// One account with its two auto-record channels (bank sync and Android notifications).

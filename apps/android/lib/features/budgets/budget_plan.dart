@@ -178,14 +178,3 @@ final budgetPacingProvider = FutureProvider.autoDispose<Pacing?>((ref) async {
     return null;
   }
 });
-
-/// "5,2tr" / "120k" for tight spaces.
-String shortMoney(int n) {
-  if (n >= 1000000) {
-    final v = (n / 100000).round() / 10;
-    final s = v == v.roundToDouble() ? v.toInt().toString() : '$v';
-    return '${s.replaceAll('.', ',')}tr';
-  }
-  if (n >= 1000) return '${(n / 1000).round()}k';
-  return '$nđ';
-}

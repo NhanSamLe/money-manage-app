@@ -150,7 +150,7 @@ class QrOverlayActivity : Activity() {
             findViewById<TextView>(R.id.qo_bank).text = WidgetStore.str(this, "qr_bank")
             val masked = WidgetStore.str(this, "qr_masked")
             val holder = WidgetStore.str(this, "qr_holder")
-            findViewById<TextView>(R.id.qo_masked).text = if (holder.isEmpty()) masked else "$masked · $holder"
+            findViewById<TextView>(R.id.qo_masked).text = if (holder.isEmpty()) masked else "$masked - $holder"
             primary.setOnClickListener { open("receive") }
             bindCopy(masked)
         } else {

@@ -40,6 +40,7 @@ class _IntroPageState extends ConsumerState<IntroPage> {
     ),
     _Slide(
       'Ghi nhanh bằng câu nói tự nhiên',
+      // ui-guard-allow: example of what the owner types (the parser accepts it)
       'Gõ "ăn trưa 65k" hoặc nhờ Trợ lý AI. Trợ lý chỉ đề xuất, bạn xác nhận thì mới ghi vào sổ.',
       _IconArt(
         Symbols.auto_awesome_rounded,

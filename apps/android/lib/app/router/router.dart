@@ -221,7 +221,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings/capacity',
         builder: (_, _) => const CapacityPage(),
       ),
-      // Push "Nhắc Nam trả 535.000đ?" / "Sắp đến hạn trả…": message + QR / creditor bank (migration 019).
+      // Push "Nhắc Nam trả 535.000 ₫?" / "Sắp đến hạn trả…": message + QR / creditor bank (migration 019).
       GoRoute(
         path: '/debts/remind/:id',
         builder: (_, s) => ReminderPage(debtId: s.pathParameters['id']!),

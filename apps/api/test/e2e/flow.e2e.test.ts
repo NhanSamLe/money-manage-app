@@ -416,7 +416,7 @@ describe("bank connection via SePay (SePay faked, database real)", () => {
     const r1 = await hook();
     expect(r1.json.success).toBe(true);
     expect(pushes.length).toBe(pushedBefore + 1);
-    expect(pushes[pushes.length - 1]).toMatchObject({ title: "Tiền ra -65.000 đ", body: "Vietcombank • CAFE HIGHLANDS" });
+    expect(pushes[pushes.length - 1]).toMatchObject({ title: "Tiền ra -65.000 ₫", body: "Vietcombank\nCAFE HIGHLANDS" });
     expect(pushes[pushes.length - 1]!.external_id).toEqual([owner]); // OneSignal external_id = owner (Supabase auth user id)
     const r2 = await hook(); // SePay retry
     expect(r2.json.success).toBe(true);
@@ -432,9 +432,9 @@ describe("bank connection via SePay (SePay faked, database real)", () => {
     expect(stored).toBeGreaterThanOrEqual(1);
     const inbox = (await req("GET", "/v1/notifications")).json.data as { unread: number; items: any[] };
     const latestTx = (await h.db.query("select id from pf_tx order by created_at desc limit 1")).rows[0].id;
-    expect(inbox.items[0]).toMatchObject({ type: "bank_tx", title: "Tiền ra -65.000 đ", read: false });
+    expect(inbox.items[0]).toMatchObject({ type: "bank_tx", title: "Tiền ra -65.000 ₫", read: false });
     expect(inbox.items[0].data.route).toBe(`/tx/${latestTx}`);
-    expect(inbox.items.filter((i: any) => i.title === "Tiền ra -65.000 đ")).toHaveLength(1); // redelivery not stored twice
+    expect(inbox.items.filter((i: any) => i.title === "Tiền ra -65.000 ₫")).toHaveLength(1); // redelivery not stored twice
     expect((await req("POST", "/v1/notifications/read", { body: {} })).json.data.updated).toBeGreaterThanOrEqual(1);
     expect(((await req("GET", "/v1/notifications")).json.data as { unread: number }).unread).toBe(0);
   });
@@ -443,7 +443,7 @@ describe("bank connection via SePay (SePay faked, database real)", () => {
     const pushedBefore = pushes.length;
     await hook({ id: 92705, referenceCode: "FT-WEBHOOK-2", transactionDate: vnAfter(2), transferType: "in", transferAmount: 1000000, content: "LUONG THANG 11", accumulated: 3435000 });
     expect(pushes.length).toBe(pushedBefore + 1);
-    expect(pushes[pushes.length - 1]!.title).toBe("Tiền vào +1.000.000 đ");
+    expect(pushes[pushes.length - 1]!.title).toBe("Tiền vào +1.000.000 ₫");
     const accounts = (await call("GET", "/v1/accounts")).json.data as any[];
     expect(accounts.find((a) => a.name === "VCB chinh").balance).toBe("3435000");
     const before = (await h.db.query("select count(*)::int as n from pf_tx")).rows[0].n;

@@ -61,7 +61,7 @@ class OfflineBanner extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Đang offline · ${updatedLabel(net.dataAt)}',
+                  'Đang offline, ${updatedLabel(net.dataAt)}',
                   style: TextStyle(
                     color: pal.warnInk,
                     fontWeight: FontWeight.w600,
