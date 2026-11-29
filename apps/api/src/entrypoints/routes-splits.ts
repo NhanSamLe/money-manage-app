@@ -339,6 +339,14 @@ function noteReplaceable(tx: SplitContext["tx"]): boolean {
   return !tx.note?.trim() || tx.source === "BANK" || tx.source === "NOTIFICATION";
 }
 
+/** Read-only look at a bill (the split sheet's second opinion on who is named): nothing is written or proposed. */
+export async function previewBill(d: SplitDeps, owner: string, txId: string, text: string): Promise<{ reading: BillReading }> {
+  const ctx = await sgOf(d).context(owner, txId);
+  if (!ctx) throw new DomainError("NOT_FOUND");
+  const [cats, contacts] = await Promise.all([expenseCategories(d, owner), contactsOf(d, owner)]);
+  return { reading: await readBill(d, owner, text, cats.map((x) => x.name), contacts.map((x) => x.alias)) };
+}
+
 export async function analyzeBill(d: SplitDeps, owner: string, txId: string, text: string): Promise<BillAnalysis> {
   const sg = sgOf(d);
   const ctx = await sg.context(owner, txId);
@@ -588,10 +596,12 @@ export function registerSplitRoutes(app: Hono<any>, getDeps: (env: any) => Split
   // 2. bill total different from the transaction amount: reported (never changes money by itself);
   // 3. a recurring rule for this bill applies at once (split debts included);
   // 4. otherwise a group bill becomes a split proposal (people named on the bill, or empty = "chọn người").
+  // `preview: true` skips all of that and only returns the reading (nothing is written).
   app.post("/v1/bills/analyze", auth, async (c) => {
     const d = getDeps(c.env);
     const owner = ownerOf(c);
-    const b = parseOr(z.object({ tx_id: UUID, text: z.string().min(1).max(12000) }).strict(), await c.req.json().catch(() => null));
+    const b = parseOr(z.object({ tx_id: UUID, text: z.string().min(1).max(12000), preview: z.boolean().optional() }).strict(), await c.req.json().catch(() => null));
+    if (b.preview) return ok(c, await previewBill(d, owner, b.tx_id, b.text));
     return ok(c, await analyzeBill(d, owner, b.tx_id, b.text));
   });
   // "Có vẻ bạn trả 1.600.000đ vào ngày 6 hằng tháng — tạo quy tắc?"

@@ -498,4 +498,16 @@ describe("routes", () => {
     expect(an.status).toBe(200);
     expect(((await an.json()) as any).data.updated.category_id).toBe(FOOD);
   });
+  it("analyze preview only reads: nothing is annotated, proposed or applied", async () => {
+    const sg = fakeSg(ctx({ kind: "EXPENSE" }, []));
+    const a = app(sg, aiReturning({ category: "Ăn uống", confidence: 0.9, group: true, people: [{ name: "Trần Gia Thiên", amount: null }] }));
+    const res = await a.request("/v1/bills/analyze", { method: "POST", headers, body: JSON.stringify({ tx_id: TX, text: "Trần Gia Thiên", preview: true }) }, env);
+    expect(res.status).toBe(200);
+    const data = ((await res.json()) as any).data;
+    expect(data.reading.people[0].name).toBe("Trần Gia Thiên");
+    expect(Object.keys(data)).toEqual(["reading"]);
+    expect(sg.billAnnotate).not.toHaveBeenCalled();
+    expect(sg.propose).not.toHaveBeenCalled();
+    expect(sg.apply).not.toHaveBeenCalled();
+  });
 });

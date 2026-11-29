@@ -28,8 +28,9 @@ MoMa reference implementation: `apps/android/lib/core/bo/bo_assist.dart`. LiMa s
 ### 2.1 `BoSentenceBar`
 - Placement: first element of the form, above every field. Card with `tintSoft` background, radius 20, padding 12.
 - Label: "Bơ điền giúp", with a "?" that opens the standard info dialog. The dialog text has 3 lines: what the bar does, one example sentence for this form ("Ví dụ: …"), and "Bơ không tự lưu". Examples go only in this dialog, never in placeholders.
-- Text field placeholder: "Nhập hoặc nói một câu cho Bơ". Max 300 characters. Submit with the keyboard's done key or the arrow button.
+- Text field placeholder: "Nhập hoặc nói". Max 300 characters. Submit with the keyboard's done key or the arrow button.
 - Mic button: the existing voice flow (permission rationale sheet, Vietnamese recognizer, auto-stop after 1.5 s of silence). The final words fill the field and submit.
+- Mic tooltip: "Nói thay vì gõ". The ⓘ dialog says what the mic does, plus the camera (`photo: true`) and any form-specific line (`extraHelp`).
 - Camera button (optional, `photo: true`): picks a photo, reads its text on the phone (ML Kit), then fills from rules only (`boFillFromReceipt`). The photo text never goes to the AI and never triggers anything.
 - While working: a 2 px progress line. After the fill, one summary line: "Bơ đã điền 4 ô. Kiểm tra rồi bấm Lưu." or "… 1 ô cần bạn xem lại …". If nothing was understood: "Bơ chưa hiểu câu này. Bạn nói rõ hơn hoặc nhập từng ô nhé."
 - API: `form`, `onFill(fill, form, {fromPhoto})`, optional `formFor(text)` to choose the form from the words (for example, "lương 20tr" on the expense tab becomes an income), optional `onSentence(text, context)` to run a second form's rules (for example, people for a split rule), optional `context()`.
@@ -134,7 +135,7 @@ Response (`data`):
 | Ngân sách | features/planning/budgets_view.dart (_BudgetSheet) | the last 30 days' spending, tagged | budget | "Như 30 ngày qua …", round amounts |
 | Khoản định kỳ | features/planning/recurring_view.dart (_RecurringSheet) | usual account, tagged | recurring | common names, "Ngày 1/5/10/15 hàng tháng" |
 | Quy tắc chia tự động | features/splits/recurring_split_sheet.dart | (from the suggestion, existing) | recurring, then split rules for the people | contacts (existing FilterChips) |
-| Chia tiền | features/splits/split_sheet.dart | (preselected group, existing) | split (people) | contacts (existing FilterChips) |
+| Chia tiền | features/splits/split_sheet.dart | preselected group, or people read from the attached bill photo (5.1) | split (people) | contacts (existing FilterChips) |
 | Dự toán sự kiện | features/plans/plans_view.dart (EventPlanSheet) | 19:00 (existing) | plan_event | time chips (existing), any parsed time added |
 | Kế hoạch lớn | plans_view.dart (LifePlanSheet) | (none) | goal (name and price) | kind chips (existing) |
 | Thêm tài khoản | features/accounts/add_account_sheet.dart | preset (existing) | account (kind, bank, name, balance) | (none) |
@@ -150,6 +151,12 @@ Not given a sentence bar, on purpose:
 - CSV paste: a file import.
 - assistant memory "Từ viết tắt": the owner's own dictionary.
 - forms already filled automatically: notification capture, share capture, balance-gap sheets, onboarding.
+
+### 5.1 Split sheet reads the attached bill photo
+- When `SplitSheet` opens with no people (nothing preselected, no shares) and the transaction has pictures, up to 3 are read: cached bytes or the attachment download, then ML Kit on the phone. The photo never leaves the app's own storage path; no picture bytes go to the AI.
+- Rules first (`features/splits/bill_people.dart`): a person is a line starting with a Vietnamese family name, a saved contact, or the owner's profile name. The owner is never a debtor ("Tính cả phần của bạn" is on when the owner is named). The bill's per-person amounts are used only when they add up to the transaction amount; otherwise an equal split, with a line saying so. Names and amounts read as separate columns are paired by order when the counts match.
+- Only when the rules find nobody else: `POST /v1/bills/analyze` with `preview: true` (OCR text only; returns `{reading}` and writes nothing). Names that are not in the text are dropped. An older server rejects the field and the sheet falls back to the manual flow.
+- Banner "Bơ đọc từ ảnh chứng từ: N người" with "Bỏ gợi ý". Nothing is saved before "Xác nhận chia". Offline or unreadable: the manual flow is unchanged.
 
 ## 6. LiMa: inventory and mapping (to implement)
 

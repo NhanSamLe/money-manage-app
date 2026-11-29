@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/network/api_client.dart';
 import '../../core/planning_providers.dart';
 import '../../core/providers.dart';
+import 'bill_people.dart';
 import 'split_models.dart';
 
 List<Map<String, dynamic>> _list(dynamic data) => [
@@ -104,6 +105,25 @@ class SplitApi {
   Future<BillAnalysis> analyzeBill(String txId, String text) async {
     final r = await _api.post('/bills/analyze', {'tx_id': txId, 'text': text});
     return BillAnalysis.fromJson((r as Map).cast<String, dynamic>());
+  }
+
+  /// Second opinion on who is named on a bill. `preview` only reads: the server changes nothing. Only the text
+  /// goes up, never the photo.
+  Future<List<BillPerson>> previewBillPeople(String txId, String text) async {
+    final r = await _api.post('/bills/analyze', {
+      'tx_id': txId,
+      'text': text.length > 12000 ? text.substring(0, 12000) : text,
+      'preview': true,
+    });
+    final reading = ((r as Map)['reading'] as Map?) ?? const {};
+    return [
+      for (final p in (reading['people'] as List? ?? const []))
+        if (p is Map && '${p['name'] ?? ''}'.trim().isNotEmpty)
+          BillPerson(
+            '${p['name']}'.trim(),
+            num.tryParse('${p['amount']}')?.round(),
+          ),
+    ];
   }
 }
 

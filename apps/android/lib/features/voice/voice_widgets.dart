@@ -74,7 +74,7 @@ class _VoiceMicButtonState extends State<VoiceMicButton>
       button: true,
       label: on ? 'Dừng nghe' : 'Nói với Trợ lý',
       child: Tooltip(
-        message: on ? 'Dừng nghe' : 'Nói (giữ để nói)',
+        message: on ? 'Dừng nghe' : 'Nói thay vì gõ',
         child: GestureDetector(
           onTap: enabled ? widget.onTap : null,
           onLongPressStart: enabled && !on ? (_) => widget.onHoldStart() : null,

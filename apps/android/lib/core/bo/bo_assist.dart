@@ -319,6 +319,7 @@ class BoSentenceBar extends ConsumerStatefulWidget {
     this.context,
     this.example,
     this.photo = false,
+    this.extraHelp,
     this.allowAi = true,
   });
 
@@ -339,6 +340,9 @@ class BoSentenceBar extends ConsumerStatefulWidget {
 
   /// Show the camera button (receipts, bills): the picture's text is read on the phone, rules only.
   final bool photo;
+
+  /// One more line for the ⓘ explanation (what else Bơ does on this form).
+  final String? extraHelp;
   final bool allowAi;
 
   @override
@@ -463,6 +467,9 @@ class _BoSentenceBarState extends ConsumerState<BoSentenceBar> {
             'Bơ điền giúp',
             help: [
               'Nói hoặc nhập một câu, Bơ điền các ô bên dưới.',
+              'Nút micro bên phải: nói thay vì gõ.',
+              if (widget.photo) 'Nút máy ảnh: Bơ đọc chữ trên ảnh hóa đơn, ảnh không rời khỏi máy.',
+              if (widget.extraHelp != null) widget.extraHelp!,
               if (widget.example != null) 'Ví dụ: "${widget.example}".',
               'Ô nào Bơ đoán có nhãn "Bơ đoán". Bạn xem lại rồi bấm Lưu, Bơ không tự lưu.',
             ].join('\n'),
@@ -481,7 +488,7 @@ class _BoSentenceBarState extends ConsumerState<BoSentenceBar> {
                   decoration: InputDecoration(
                     isDense: true,
                     counterText: '',
-                    hintText: 'Nhập hoặc nói một câu cho Bơ',
+                    hintText: 'Nhập hoặc nói',
                     prefixIcon: Icon(Symbols.auto_awesome_rounded, color: pal.accentInk),
                     suffixIcon: IconButton(
                       key: const ValueKey('bo-send'),
