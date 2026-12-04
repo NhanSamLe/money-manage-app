@@ -54,7 +54,7 @@ dependencies:
   crypto: ^3.0.8
   excel: ^4.0.6
   share_plus: ^13.3.1
-  local_auth_android: ^2.3.0
+  local_auth_android: ^2.3.1
   speech_to_text: ^7.5.0
   flutter_tts: ^4.2.5
   sqflite: ^2.4.6
