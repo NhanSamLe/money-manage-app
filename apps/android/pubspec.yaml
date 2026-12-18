@@ -37,7 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
-  supabase_flutter: ^2.18.3
+  supabase_flutter: ^2.18.5
   http: ^1.6.0
   intl: ^0.20.3
   uuid: ^4.6.0
